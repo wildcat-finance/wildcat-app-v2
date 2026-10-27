@@ -90,6 +90,16 @@ jest.mock("@/hooks/useMarketSummary", () => ({
   useMarketSummary: () => ({}),
 }))
 jest.mock("@/hooks/useMarketMla", () => ({ useMarketMla: () => ({}) }))
+// The analytics section has its own tests; here it has no record to show.
+jest.mock("@/components/GlassDoor/api", () => ({
+  useMarketAnalytics: () => ({ data: undefined, isError: false }),
+}))
+jest.mock("@/components/GlassDoor/MarketAnalytics", () => ({
+  MarketAnalytics: () => null,
+}))
+jest.mock("@/app/[locale]/borrower/hooks/useBorrowerNames", () => ({
+  useBorrowerNameOrAddress: () => "Borrower",
+}))
 jest.mock("@/hooks/wrapper/useWrapperForMarket", () => ({
   useWrapperForMarket: jest.fn(),
 }))

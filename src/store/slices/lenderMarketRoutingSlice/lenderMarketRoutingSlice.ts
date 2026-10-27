@@ -9,6 +9,7 @@ export enum LenderMarketSections {
   BORROWER_PROFILE = "borrowerProfile",
   WRAP_DEBT_TOKEN = "wrapDebtToken",
   DESTINATIONS = "destinations",
+  ANALYTICS = "analytics",
 }
 
 export type LenderMarketRoutingSliceType = {

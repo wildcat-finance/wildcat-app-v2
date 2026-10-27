@@ -1,5 +1,7 @@
 import { Theme, SxProps } from "@mui/material"
 
+import { COLORS } from "@/theme/colors"
+
 export const LenderBannerWrapper: SxProps<Theme> = {
   padding: "4px 32.3% 0 44px",
   flex: "0 0 auto",
@@ -60,6 +62,25 @@ export const MarketContentColumn = (theme: Theme): SxProps<Theme> => ({
     overflow: "visible",
   },
 })
+
+// Analytics rows run five cards across, so the section takes the full width.
+export const AnalyticsContainer = (theme: Theme): SxProps<Theme> => ({
+  width: "100%",
+  padding: "0 44px 32px 44px",
+  [theme.breakpoints.down("md")]: {
+    padding: "12px 0px 0px",
+  },
+})
+
+// On mobile each section is its own white panel on the page gradient.
+export const MobileAnalyticsContainer: SxProps<Theme> = {
+  display: "flex",
+  flexDirection: "column",
+  gap: "12px",
+  backgroundColor: COLORS.white,
+  borderRadius: "14px",
+  padding: "12px 16px",
+}
 
 export const SectionContainer = (theme: Theme): SxProps<Theme> => ({
   width: "100%",

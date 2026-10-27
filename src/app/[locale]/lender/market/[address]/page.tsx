@@ -35,6 +35,8 @@ import {
 } from "@/components/DefaultNotice"
 import { MarketDestinationsSection } from "@/components/Destinations"
 import { Footer } from "@/components/Footer"
+import { useMarketAnalytics } from "@/components/GlassDoor/api"
+import { MarketAnalytics } from "@/components/GlassDoor/MarketAnalytics"
 import { ConnectWalletDialog } from "@/components/Header/HeaderButton/ConnectWalletDialog"
 import { LeadBanner } from "@/components/LeadBanner"
 import {
@@ -67,7 +69,10 @@ import { useWrapperForMarket } from "@/hooks/wrapper/useWrapperForMarket"
 import { useWrapperLimits } from "@/hooks/wrapper/useWrapperLimits"
 import { ROUTES } from "@/routes"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
-import { hideDescriptionSection } from "@/store/slices/hideMarketSectionsSlice/hideMarketSectionsSlice"
+import {
+  hideAnalyticsSection,
+  hideDescriptionSection,
+} from "@/store/slices/hideMarketSectionsSlice/hideMarketSectionsSlice"
 import {
   LenderMarketSections,
   setIsLender,
@@ -92,10 +97,12 @@ import { WrapDebtToken } from "./components/WrapDebtToken"
 import { useBorrowerPenaltyWarning } from "./hooks/useBorrowerPenaltyWarning"
 import { useGetLenderWithdrawals } from "./hooks/useGetLenderWithdrawals"
 import {
+  AnalyticsContainer,
   DefaultNoticeWrapper,
   LenderBannerWrapper,
   MarketContentColumn,
   MarketPageContainer,
+  MobileAnalyticsContainer,
   SectionContainer,
   StandaloneActionsDivider,
   StandaloneActionsWrapper,
@@ -535,6 +542,16 @@ export default function LenderMarketDetails({
 
   const isMobile = useMobileResolution()
 
+  // The Analytics section appears once this market has a published record.
+  const { data: analytics } = useMarketAnalytics(
+    market?.chainId,
+    market?.address,
+  )
+  const hasAnalytics = analytics?.status === "ok"
+  useEffect(() => {
+    dispatch(hideAnalyticsSection(!hasAnalytics))
+  }, [hasAnalytics, dispatch])
+
   const { data: mla, isLoading: mlaLoading } = useMarketMla(
     market?.address,
     market?.chainId,
@@ -854,6 +871,19 @@ export default function LenderMarketDetails({
             />
           </Box>
 
+          {hasAnalytics && (
+            <Box id="analytics" sx={MobileAnalyticsContainer}>
+              <Typography variant="mobH3">
+                {t("lenderMarketDetails.sidebar.analytics")}
+              </Typography>
+              <MarketAnalytics
+                chainId={market.chainId}
+                address={market.address}
+                borrowerAddress={market.borrower}
+              />
+            </Box>
+          )}
+
           <Box id="requests">
             <WithdrawalRequests
               withdrawals={withdrawals}
@@ -1014,7 +1044,31 @@ export default function LenderMarketDetails({
           </Box>
         )}
 
-        <Box sx={SectionContainer(theme)}>
+        <Box
+          sx={
+            desktopSection === LenderMarketSections.ANALYTICS
+              ? AnalyticsContainer(theme)
+              : SectionContainer(theme)
+          }
+        >
+          {desktopSection === LenderMarketSections.ANALYTICS && (
+            <Box
+              marginTop="12px"
+              display="flex"
+              flexDirection="column"
+              gap="16px"
+            >
+              <Typography variant="title3">
+                {t("lenderMarketDetails.sidebar.analytics")}
+              </Typography>
+              <MarketAnalytics
+                chainId={market.chainId}
+                address={market.address}
+                borrowerAddress={market.borrower}
+              />
+            </Box>
+          )}
+
           {desktopSection === LenderMarketSections.TRANSACTIONS && (
             <Box>
               {isTransactionsLoading ||
