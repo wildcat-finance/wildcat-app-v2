@@ -22,6 +22,7 @@ import { ProfileNamePageBlock } from "./components/ProfileNamePageBlock"
 import { ProfilePageProps } from "./interface"
 import {
   DefaultNoticeContainer,
+  MobileAnalyticsContainer,
   MobileContentContainer,
   MobileDefaultNoticeContainer,
   PageContentContainer,
@@ -54,7 +55,13 @@ export const ProfilePage = ({ type, profileAddress }: ProfilePageProps) => {
     analytics?.status === "ok" ||
     analytics?.status === "preparing" ||
     analyticsError ? (
-      <Box id="analytics" display="flex" flexDirection="column" gap="16px">
+      <Box
+        id="analytics"
+        display="flex"
+        flexDirection="column"
+        gap="16px"
+        sx={isMobile ? MobileAnalyticsContainer : undefined}
+      >
         <BorrowerAnalytics chainId={chainId} address={profileAddress} />
       </Box>
     ) : null
