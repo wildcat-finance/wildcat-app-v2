@@ -1,14 +1,17 @@
 import { useCallback } from "react"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useAccount } from "wagmi"
 
 import {
   isLenderType,
   LENDER_KYC_SIGNATURE_MAX_AGE_MS,
 } from "@/config/lender-kyc"
 import { QueryKeys } from "@/config/query-keys"
+import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersSigner } from "@/hooks/useEthersSigner"
 import { useSafeMessageSigning } from "@/hooks/useSafeMessageSigning"
+import { useWagmiHydrated } from "@/hooks/useWagmiHydrated"
 import {
   isLenderKycNonceConsumed,
   lenderKycApi,
@@ -133,6 +136,20 @@ type SignLenderKycInput = {
 export type SignLenderKycResult =
   | { kind: "details"; result: LenderKycDetailsResult }
   | { kind: "ownership"; profile: LenderKycSavedProfile }
+
+export const useLenderKycEntryAvailable = () => {
+  const { address, isConnected, isConnecting, isReconnecting } = useAccount()
+  const isWalletHydrated = useWagmiHydrated()
+  const { isWrongNetwork } = useCurrentNetwork()
+  return (
+    isWalletHydrated &&
+    !isConnecting &&
+    !isReconnecting &&
+    isConnected &&
+    !!address &&
+    !isWrongNetwork
+  )
+}
 
 export const useLenderKycWalletStatus = (
   address: string | undefined,

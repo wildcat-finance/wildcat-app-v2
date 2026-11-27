@@ -382,8 +382,7 @@ export const TerminatedMarketsTables = ({
         sx={{
           display: "flex",
           flexDirection: "column",
-          flex: "1 0 0",
-          minHeight: "320px",
+          height: "calc(100vh - 250px)",
           width: "100%",
           overflow: "auto",
           overflowY: "auto",

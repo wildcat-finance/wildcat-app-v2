@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next"
 import { useAccount, useDisconnect } from "wagmi"
 
 import { useGetBorrowerProfile } from "@/app/[locale]/borrower/profile/hooks/useGetBorrowerProfile"
+import { useLenderKycEntryAvailable } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { useLenderKycStatusDot } from "@/app/[locale]/lender/hooks/useLenderKycStatusDot"
 import Avatar from "@/assets/icons/avatar_icon.svg"
 import BackArrow from "@/assets/icons/backArrow_icon.svg"
@@ -101,7 +102,11 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
   }
 
   const { chainId } = useSelectedNetwork()
-  const kycStatusDot = useLenderKycStatusDot(address, chainId)
+  const showKycEntry = useLenderKycEntryAvailable()
+  const kycStatusDot = useLenderKycStatusDot(
+    showKycEntry ? address : undefined,
+    chainId,
+  )
 
   const handleOpenKycDialog = () => {
     dispatch(setLenderKycDialogOpen(true))
@@ -610,36 +615,40 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
                     </Box>
                     <Divider sx={{ borderColor: COLORS.whiteLilac }} />
 
-                    <Box
-                      onClick={handleOpenKycDialog}
-                      sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        padding: "12px 6px",
-                        cursor: "pointer",
-                        borderRadius: "8px",
-                        "&:hover": { backgroundColor: COLORS.whiteSmoke },
-                      }}
-                    >
-                      <Box sx={{ display: "flex", alignItems: "center" }}>
-                        <Typography variant="text3">
-                          {t("lenderKyc.sidebar.button")}
-                        </Typography>
-                        {kycStatusDot && <StatusDot {...kycStatusDot} />}
-                      </Box>
-                      <SvgIcon
-                        aria-hidden="true"
-                        sx={{
-                          transform: "rotate(-180deg)",
-                          fontSize: "16px",
-                          "& path": { fill: COLORS.santasGrey },
-                        }}
-                      >
-                        <Arrow />
-                      </SvgIcon>
-                    </Box>
-                    <Divider sx={{ borderColor: COLORS.whiteLilac }} />
+                    {showKycEntry && (
+                      <>
+                        <Box
+                          onClick={handleOpenKycDialog}
+                          sx={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            padding: "12px 6px",
+                            cursor: "pointer",
+                            borderRadius: "8px",
+                            "&:hover": { backgroundColor: COLORS.whiteSmoke },
+                          }}
+                        >
+                          <Box sx={{ display: "flex", alignItems: "center" }}>
+                            <Typography variant="text3">
+                              {t("lenderKyc.sidebar.button")}
+                            </Typography>
+                            {kycStatusDot && <StatusDot {...kycStatusDot} />}
+                          </Box>
+                          <SvgIcon
+                            aria-hidden="true"
+                            sx={{
+                              transform: "rotate(-180deg)",
+                              fontSize: "16px",
+                              "& path": { fill: COLORS.santasGrey },
+                            }}
+                          >
+                            <Arrow />
+                          </SvgIcon>
+                        </Box>
+                        <Divider sx={{ borderColor: COLORS.whiteLilac }} />
+                      </>
+                    )}
                   </>
                 )}
 

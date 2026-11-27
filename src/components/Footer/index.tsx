@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import { useAccount } from "wagmi"
 
+import { useLenderKycEntryAvailable } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { useLenderKycStatusDot } from "@/app/[locale]/lender/hooks/useLenderKycStatusDot"
 import { StatusDot } from "@/components/StatusDot"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
@@ -101,7 +102,11 @@ export const Footer = ({
   // "Get Verified" opens the verification dialog; the dot is explained in
   // useLenderKycStatusDot.
   const { chainId } = useSelectedNetwork()
-  const kycStatusDot = useLenderKycStatusDot(address, chainId)
+  const showKycEntry = useLenderKycEntryAvailable() && isMobile
+  const kycStatusDot = useLenderKycStatusDot(
+    showKycEntry ? address : undefined,
+    chainId,
+  )
   const handleOpenKycDialog = () => dispatch(setLenderKycDialogOpen(true))
   const kycDot = kycStatusDot && <StatusDot {...kycStatusDot} />
 
@@ -156,7 +161,7 @@ export const Footer = ({
             </Button>
           )}
 
-          {address && showFooterOnPage && (
+          {showKycEntry && showFooterOnPage && (
             <Button
               size="small"
               variant="contained"
@@ -232,22 +237,6 @@ export const Footer = ({
               >
                 Terms of Use status
                 {touDot}
-              </Button>
-            )}
-
-            {address && (
-              <Button
-                size="small"
-                variant="contained"
-                color="secondary"
-                sx={{
-                  borderRadius: "8px",
-                  marginBottom: "8px",
-                }}
-                onClick={handleOpenKycDialog}
-              >
-                {t("lenderKyc.sidebar.button")}
-                {kycDot}
               </Button>
             )}
 

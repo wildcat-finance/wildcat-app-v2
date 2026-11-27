@@ -1,8 +1,10 @@
 "use client"
 
-import { Box, useTheme } from "@mui/material"
+import { Box, Divider, useTheme } from "@mui/material"
 import { usePathname } from "next/navigation"
 
+import { LenderKycSidebarCard } from "@/app/[locale]/lender/components/LenderKyc/LenderKycSidebarCard"
+import { useLenderKycEntryAvailable } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { Footer } from "@/components/Footer"
 import { BorrowerDashboardSidebar } from "@/components/Sidebar/BorrowerDashboardSidebar"
 import { BorrowerSidebar } from "@/components/Sidebar/BorrowerSidebar"
@@ -12,6 +14,7 @@ import { LenderMarketSidebar } from "@/components/Sidebar/LenderMarketSidebar"
 import { LenderNavSidebar } from "@/components/Sidebar/LenderNavSidebar"
 import { LenderListSidebar } from "@/components/Sidebar/LendersListSidebar"
 import { MarketSidebar } from "@/components/Sidebar/MarketSidebar"
+import { isLenderPath } from "@/hooks/useNetworkGate"
 import { ROUTES } from "@/routes"
 import { useAppSelector } from "@/store/hooks"
 import { COLORS } from "@/theme/colors"
@@ -24,6 +27,8 @@ export const Sidebar = () => {
   const pathname = usePathname()
   const theme = useTheme()
   const isAgreementPath = isServiceAgreementPath(pathname)
+  const showVerification =
+    useLenderKycEntryAvailable() && isLenderPath(pathname)
 
   if (isAgreementPath) return null
 
@@ -61,7 +66,26 @@ export const Sidebar = () => {
       </Box>
 
       <Box sx={{ width: "100%", marginTop: "auto" }}>
-        <TelegramBanner />
+        <Box sx={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+          <TelegramBanner />
+          {showVerification && (
+            <Box sx={{ width: "232px", mx: "auto" }}>
+              <LenderKycSidebarCard />
+            </Box>
+          )}
+        </Box>
+
+        {showVerification && (
+          <Divider
+            sx={{
+              width: "232px",
+              mx: "auto",
+              mt: "12px",
+              mb: "16px",
+              borderColor: COLORS.whiteLilac,
+            }}
+          />
+        )}
 
         <Footer />
       </Box>

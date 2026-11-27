@@ -82,13 +82,10 @@
     "compact": "Market’s Updates in Our Bot"
   },
   "lenderKyc": {
-    "card": {
-      "title": "Verified Lender",
-      "description": "Some markets accept only verified lenders. Wildcat verification runs on SOMA.finance.",
-      "button": "Get verified"
-    },
     "sidebar": {
-      "button": "Get Verified",
+      "title": "Get verified",
+      "description": "Some markets accept only verified lenders. Wildcat verification runs on SOMA.finance.",
+      "button": "Get verified",
       "signed": "Signed. Verification continues on SOMA.finance.",
       "termsUpdated": "The verification terms were updated. Sign again to accept them."
     },

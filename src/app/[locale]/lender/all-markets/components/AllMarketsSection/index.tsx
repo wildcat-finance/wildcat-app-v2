@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next"
 import { useAccount } from "wagmi"
 
 import { getAllMarketsAmounts } from "@/app/[locale]/lender/components/LenderDataProvider/allMarketsAmounts"
-import { LenderKycCard } from "@/app/[locale]/lender/components/LenderKyc/LenderKycCard"
 import { LenderMarketsMobileHeader } from "@/app/[locale]/lender/components/LenderMarketsMobileHeader"
 import { useLenderMarketsContext } from "@/app/[locale]/lender/context"
 import { ComposableOnlySwitch } from "@/components/Destinations"
@@ -328,20 +327,7 @@ export const AllMarketsSection = () => {
     )
 
   return (
-    <Box
-      sx={{
-        width: "100%",
-        overflowX: { xs: "auto", md: "hidden" },
-        overflowY: "auto",
-        display: { md: "flex" },
-        flexDirection: { md: "column" },
-        flex: { md: "1 1 0" },
-        minHeight: { md: 0 },
-      }}
-    >
-      {!isWrongNetwork && (
-        <LenderKycCard sx={{ padding: { xs: "0 0 4px", md: "20px 16px 0" } }} />
-      )}
+    <Box sx={{ width: "100%", overflow: { xs: "auto", md: "visible" } }}>
       {!isMobile && (
         <Box
           sx={{

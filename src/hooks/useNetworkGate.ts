@@ -57,7 +57,7 @@ const isNotPublicPath = (pathname: string) => {
 const isLenderMarketPath = (pathname: string) =>
   pathname.startsWith(`${ROUTES.lender.market}/`)
 
-const isLenderPath = (pathname: string) =>
+export const isLenderPath = (pathname: string) =>
   pathname === ROUTES.lender.root ||
   pathname.startsWith(`${ROUTES.lender.root}/`)
 

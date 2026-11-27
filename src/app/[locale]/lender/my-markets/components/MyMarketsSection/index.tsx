@@ -6,7 +6,6 @@ import { Box, Skeleton, Typography } from "@mui/material"
 import { LenderRole, MarketAccount } from "@wildcatfi/wildcat-sdk"
 import { useTranslation } from "react-i18next"
 
-import { LenderKycCard } from "@/app/[locale]/lender/components/LenderKyc/LenderKycCard"
 import { LenderMarketsMobileHeader } from "@/app/[locale]/lender/components/LenderMarketsMobileHeader"
 import { useLenderMarketsContext } from "@/app/[locale]/lender/context"
 import { DefaultedPositionsHeading } from "@/components/DefaultedPositionsHeading"
@@ -362,19 +361,7 @@ export const MyMarketsSection = () => {
     )
 
   return (
-    <Box
-      sx={{
-        overflowX: { xs: "auto", md: "hidden" },
-        overflowY: "auto",
-        display: { md: "flex" },
-        flexDirection: { md: "column" },
-        flex: { md: "1 1 0" },
-        minHeight: { md: 0 },
-      }}
-    >
-      {!isWrongNetwork && (
-        <LenderKycCard sx={{ padding: { xs: "0 0 4px", md: "20px 16px 0" } }} />
-      )}
+    <Box sx={{ overflow: { xs: "auto", md: "visible" } }}>
       {/* Mobile Version */}
       {isMobile && <LenderMarketsMobileHeader page="yours" />}
 
