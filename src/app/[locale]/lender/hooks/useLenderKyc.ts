@@ -1,10 +1,14 @@
 import { useCallback } from "react"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useAccount } from "wagmi"
+import { Address } from "viem"
+import { useAccount, usePublicClient } from "wagmi"
 
 import {
   isLenderType,
+  LENDER_KYC_LIST_POLL_INTERVAL_MS,
+  LENDER_KYC_ROLE_PROVIDER_ABI,
+  LENDER_KYC_ROLE_PROVIDERS,
   LENDER_KYC_SIGNATURE_MAX_AGE_MS,
 } from "@/config/lender-kyc"
 import { QueryKeys } from "@/config/query-keys"
@@ -174,7 +178,37 @@ export const useLenderKycCurrentTerms = (enabled: boolean) =>
     refetchOnWindowFocus: false,
   })
 
-export type LenderKycVerificationState = "notStarted" | "pending"
+export const useLenderKycListMembership = (
+  address: string | undefined,
+  chainId: number,
+  pollUntilListed = false,
+) => {
+  const roleProvider = LENDER_KYC_ROLE_PROVIDERS[chainId]
+  const publicClient = usePublicClient({ chainId })
+
+  return useQuery({
+    queryKey: QueryKeys.LenderKyc.GET_LIST_MEMBERSHIP(chainId, address),
+    queryFn: async () => {
+      if (!publicClient || !roleProvider || !address) return false
+      const addedAt = await publicClient.readContract({
+        address: roleProvider,
+        abi: LENDER_KYC_ROLE_PROVIDER_ABI,
+        functionName: "addedAt",
+        args: [address as Address],
+      })
+      return addedAt > BigInt(0)
+    },
+    enabled: !!address && !!roleProvider && !!publicClient,
+    retry: false,
+    refetchOnWindowFocus: true,
+    refetchInterval: (query) =>
+      pollUntilListed && !query.state.data
+        ? LENDER_KYC_LIST_POLL_INTERVAL_MS
+        : false,
+  })
+}
+
+export type LenderKycVerificationState = "notStarted" | "pending" | "verified"
 
 export const useLenderKycVerificationState = (
   enabled: boolean,
@@ -182,14 +216,21 @@ export const useLenderKycVerificationState = (
   const { address } = useAccount()
   const { chainId } = useSelectedNetwork()
   const isActive = useLenderKycEntryAvailable() && enabled
-  const { data, isError } = useLenderKycWalletStatus(
+  const status = useLenderKycWalletStatus(
     isActive ? address : undefined,
     chainId,
   )
+  const membership = useLenderKycListMembership(
+    isActive ? address : undefined,
+    chainId,
+    status.data?.hasSigned === true,
+  )
 
   if (!isActive) return undefined
-  if (data) return data.hasSigned ? "pending" : "notStarted"
-  return isError ? "notStarted" : undefined
+  if (membership.data) return "verified"
+  if (membership.isLoading) return undefined
+  if (status.data) return status.data.hasSigned ? "pending" : "notStarted"
+  return status.isError ? "notStarted" : undefined
 }
 
 export const useSignLenderKyc = () => {

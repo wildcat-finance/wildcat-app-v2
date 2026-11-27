@@ -15,6 +15,7 @@ import { Trans, useTranslation } from "react-i18next"
 
 import {
   useLenderKycCurrentTerms,
+  useLenderKycListMembership,
   useLenderKycWalletStatus,
 } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import Cross from "@/assets/icons/cross_icon.svg"
@@ -91,6 +92,11 @@ export const LenderKycDialog = ({
     !!walletStatus?.acceptedTerms &&
     walletStatus.acceptedTerms.version !== walletStatus.currentTerms.version &&
     !state.isVerified
+  const { data: isListed } = useLenderKycListMembership(address, chainId)
+  const isVerifiedWallet = isListed === true
+  const title = isVerifiedWallet
+    ? t("lenderKyc.modal.verifiedTitle")
+    : t("lenderKyc.modal.title")
 
   const trimmedAddress = trimAddress(address)
   const [openPanel, setOpenPanel] = useState<DisclosureId | null>(null)
@@ -203,6 +209,8 @@ export const LenderKycDialog = ({
 
   const primaryLabel = (() => {
     if (state.isSigning) return t("lenderKyc.modal.buttons.confirming")
+    if (state.canContinue && isVerifiedWallet)
+      return t("lenderKyc.modal.buttons.done")
     if (state.canContinue) return t("lenderKyc.modal.buttons.continue")
     if (state.signError === "walletMismatch")
       return t("lenderKyc.modal.buttons.signAgain")
@@ -214,6 +222,7 @@ export const LenderKycDialog = ({
       return safeConnected
         ? t("lenderKyc.modal.captions.confirmingSafe")
         : t("lenderKyc.modal.captions.confirming")
+    if (state.canContinue && isVerifiedWallet) return null
     if (state.canContinue) return t("lenderKyc.modal.captions.continue")
     if (state.isReturningLocked) return null
     if (!state.termsAccepted) return t("lenderKyc.modal.captions.tickTerms")
@@ -221,6 +230,10 @@ export const LenderKycDialog = ({
   })()
 
   const handlePrimaryClick = () => {
+    if (state.canContinue && isVerifiedWallet) {
+      onClose()
+      return
+    }
     if (state.canContinue) {
       state.continueToSoma()
       return
@@ -372,12 +385,27 @@ export const LenderKycDialog = ({
         )}
         {state.isReturningLocked && (
           <Alert
-            color="blue"
+            color={isVerifiedWallet ? "green" : "blue"}
             variant="text3"
             sx={{ maxWidth: "none" }}
-            text={t("lenderKyc.modal.notices.returning")}
+            text={t(
+              isVerifiedWallet
+                ? "lenderKyc.modal.notices.verified"
+                : "lenderKyc.modal.notices.returning",
+            )}
           />
         )}
+        {isVerifiedWallet &&
+          state.mode === "new" &&
+          !state.isVerified &&
+          !state.isUnavailable && (
+            <Alert
+              color="green"
+              variant="text3"
+              sx={{ maxWidth: "none" }}
+              text={t("lenderKyc.modal.notices.verifiedNoRecord")}
+            />
+          )}
         {state.mode === "returning" && state.isVerified && state.savedAt && (
           <Alert
             color="blue"
@@ -426,7 +454,7 @@ export const LenderKycDialog = ({
             textAlign="center"
             color={COLORS.blackRock}
           >
-            {t("lenderKyc.modal.title")}
+            {title}
           </Typography>
           <IconButton
             disableRipple
@@ -446,7 +474,7 @@ export const LenderKycDialog = ({
             variant="title3"
             color={COLORS.bunker}
           >
-            {t("lenderKyc.modal.title")}
+            {title}
           </Typography>
           <IconButton
             disableRipple
@@ -565,7 +593,7 @@ export const LenderKycDialog = ({
         >
           {state.isSigning && <MiniLoader />}
           {primaryLabel}
-          {state.canContinue && (
+          {state.canContinue && !isVerifiedWallet && (
             <SvgIcon viewBox="0 0 16 16" sx={ContinueIconSx}>
               <ExternalLink />
             </SvgIcon>

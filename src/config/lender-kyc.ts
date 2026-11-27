@@ -1,3 +1,22 @@
+import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
+import { Address } from "viem"
+
+export const LENDER_KYC_ROLE_PROVIDERS: Partial<Record<number, Address>> = {
+  [SupportedChainId.Sepolia]: "0x231ee08A700DdAe6FeD989D797BCa1e18f198aA8",
+}
+
+export const LENDER_KYC_LIST_POLL_INTERVAL_MS = 60 * 1000
+
+export const LENDER_KYC_ROLE_PROVIDER_ABI = [
+  {
+    type: "function",
+    name: "addedAt",
+    stateMutability: "view",
+    inputs: [{ name: "account", type: "address" }],
+    outputs: [{ name: "timestamp", type: "uint256" }],
+  },
+] as const
+
 export const LENDER_KYC_DOMAIN = "app.wildcat.finance"
 
 export const LENDER_KYC_URI = "https://app.wildcat.finance"

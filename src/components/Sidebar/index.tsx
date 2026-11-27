@@ -4,6 +4,7 @@ import { Box, Divider, useTheme } from "@mui/material"
 import { usePathname } from "next/navigation"
 
 import { LenderKycSidebarCard } from "@/app/[locale]/lender/components/LenderKyc/LenderKycSidebarCard"
+import { LenderKycVerifiedBadge } from "@/app/[locale]/lender/components/LenderKyc/LenderKycVerifiedBadge"
 import { useLenderKycVerificationState } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { Footer } from "@/components/Footer"
 import { BorrowerDashboardSidebar } from "@/components/Sidebar/BorrowerDashboardSidebar"
@@ -67,9 +68,16 @@ export const Sidebar = () => {
       </Box>
 
       <Box sx={{ width: "100%", marginTop: "auto" }}>
-        <Box sx={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "4px",
+            "&:empty + hr": { display: "none" },
+          }}
+        >
           <TelegramBanner />
-          {verificationState && (
+          {verificationState && verificationState !== "verified" && (
             <Box sx={{ width: "232px", mx: "auto" }}>
               <LenderKycSidebarCard state={verificationState} />
             </Box>
@@ -82,10 +90,16 @@ export const Sidebar = () => {
               width: "232px",
               mx: "auto",
               mt: "12px",
-              mb: "16px",
+              mb: verificationState === "verified" ? "12px" : "16px",
               borderColor: COLORS.whiteLilac,
             }}
           />
+        )}
+
+        {verificationState === "verified" && (
+          <Box sx={{ width: "232px", mx: "auto", mb: "2px" }}>
+            <LenderKycVerifiedBadge />
+          </Box>
         )}
 
         <Footer />

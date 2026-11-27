@@ -91,10 +91,13 @@
       "pending": {
         "title": "Verification in progress",
         "description": "We add your wallet once <somaLink>SOMA.finance</somaLink> confirms."
-      }
+      },
+      "verified": "Verification completed",
+      "verifiedAction": "Verification completed. View or change your details"
     },
     "modal": {
       "title": "Get verified via SOMA.finance",
+      "verifiedTitle": "Verification completed",
       "close": "Close",
       "connectedWallet": "Connected wallet",
       "fields": {
@@ -137,7 +140,8 @@
         "sign": "Sign with wallet",
         "signAgain": "Sign again",
         "confirming": "Confirm in your wallet…",
-        "continue": "Continue to SOMA.finance"
+        "continue": "Continue to SOMA.finance",
+        "done": "Done"
       },
       "captions": {
         "tickTerms": "Tick the terms box to enable signing. One signature, no gas, no transaction.",
@@ -148,6 +152,8 @@
       },
       "notices": {
         "returning": "Welcome back. This wallet has a saved record. Sign once to confirm you own it: your details load and you can continue to SOMA.finance.",
+        "verified": "Your wallet is verified and your details are confirmed. Sign to view or change them.",
+        "verifiedNoRecord": "Your wallet is verified. Add your details below and sign to save them.",
         "loaded": "Wallet confirmed. Your saved details are loaded (last saved {{date}}).",
         "invalid": "Fix or clear the highlighted field, then sign.",
         "walletMismatch": "The signature did not come from the connected wallet. Switch accounts in your wallet and sign again. Nothing was saved.",

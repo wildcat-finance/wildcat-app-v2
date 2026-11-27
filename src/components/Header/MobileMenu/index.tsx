@@ -21,7 +21,7 @@ import { useTranslation } from "react-i18next"
 import { useAccount, useDisconnect } from "wagmi"
 
 import { useGetBorrowerProfile } from "@/app/[locale]/borrower/profile/hooks/useGetBorrowerProfile"
-import { useLenderKycEntryAvailable } from "@/app/[locale]/lender/hooks/useLenderKyc"
+import { useLenderKycVerificationState } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { useLenderKycStatusDot } from "@/app/[locale]/lender/hooks/useLenderKycStatusDot"
 import Avatar from "@/assets/icons/avatar_icon.svg"
 import BackArrow from "@/assets/icons/backArrow_icon.svg"
@@ -102,9 +102,14 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
   }
 
   const { chainId } = useSelectedNetwork()
-  const showKycEntry = useLenderKycEntryAvailable()
+  const kycState = useLenderKycVerificationState(true)
+  const showKycEntry = !!kycState
+  const kycEntryLabel =
+    kycState === "verified"
+      ? t("lenderKyc.sidebar.verified")
+      : t("lenderKyc.sidebar.button")
   const kycStatusDot = useLenderKycStatusDot(
-    showKycEntry ? address : undefined,
+    showKycEntry && kycState !== "verified" ? address : undefined,
     chainId,
   )
 
@@ -631,7 +636,7 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
                         >
                           <Box sx={{ display: "flex", alignItems: "center" }}>
                             <Typography variant="text3">
-                              {t("lenderKyc.sidebar.button")}
+                              {kycEntryLabel}
                             </Typography>
                             {kycStatusDot && <StatusDot {...kycStatusDot} />}
                           </Box>

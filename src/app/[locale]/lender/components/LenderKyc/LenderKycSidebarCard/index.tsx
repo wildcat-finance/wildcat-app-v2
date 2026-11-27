@@ -129,7 +129,7 @@ const PendingContent = () => {
 export const LenderKycSidebarCard = ({
   state,
 }: {
-  state: LenderKycVerificationState
+  state: Exclude<LenderKycVerificationState, "verified">
 }) => {
   const { t } = useTranslation()
   const pending = state === "pending"
