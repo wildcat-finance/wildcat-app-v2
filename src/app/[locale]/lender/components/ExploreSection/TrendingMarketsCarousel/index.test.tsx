@@ -20,6 +20,9 @@ jest.mock("viem", () => ({
 jest.mock("@/app/[locale]/lender/hooks/useRecentDeposits", () => ({
   useRecentDeposits: jest.fn(),
 }))
+jest.mock("@/app/[locale]/lender/hooks/useLenderKyc", () => ({
+  useLenderKycVerificationState: () => undefined,
+}))
 jest.mock("@/hooks/useMobileResolution", () => ({
   useMobileResolution: jest.fn(),
 }))

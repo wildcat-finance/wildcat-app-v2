@@ -25,6 +25,7 @@ import {
   LenderKycDetailsResult,
   LenderKycSavedProfile,
   LenderKycTermsRef,
+  LenderKycVerificationState,
 } from "@/lib/lenderKyc/types"
 import {
   buildLenderKycMessage,
@@ -208,7 +209,7 @@ export const useLenderKycListMembership = (
   })
 }
 
-export type LenderKycVerificationState = "notStarted" | "pending" | "verified"
+export type { LenderKycVerificationState }
 
 export const useLenderKycVerificationState = (
   enabled: boolean,

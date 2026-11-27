@@ -11,6 +11,7 @@ import { MarketTypeChip } from "@/components/@extended/MarketTypeChip"
 import { LenderMobileMarketItem } from "@/components/Mobile/MobileMarketCard"
 import { MobileMarketList } from "@/components/Mobile/MobileMarketList"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
+import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { ROUTES } from "@/routes"
 import {
@@ -23,6 +24,7 @@ import {
   formatSecsToHours,
   formatTokenWithCommas,
 } from "@/utils/formatters"
+import { isVerifiedOnlyMarket } from "@/utils/marketCapabilities"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
 import { getMarketStatusChip } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
@@ -74,6 +76,7 @@ export const MarketsBlock = ({
         capacity: maxTotalSupply,
         capacityLeft: maxTotalSupply.sub(totalSupply),
         withdrawalBatchDuration,
+        verifiedOnly: isVerifiedOnlyMarket(market),
       }
     },
   )
@@ -153,8 +156,15 @@ export const MarketsBlock = ({
             justifyContent: "flex-start",
           }}
         >
-          <Box minWidth="170px">
+          <Box
+            minWidth="170px"
+            display="flex"
+            flexDirection="column"
+            alignItems="flex-start"
+            gap="4px"
+          >
             <MarketTypeChip type="table" {...params.value} />
+            {params.row.verifiedOnly && <VerifiedOnlyChip />}
           </Box>
         </Link>
       ),

@@ -3,7 +3,7 @@
 import { ButtonBase, Typography } from "@mui/material"
 import { useTranslation } from "react-i18next"
 
-import ShieldIcon from "@/assets/icons/verificationBadgeShield_icon.svg"
+import { VerificationShieldIcon } from "@/components/VerifiedOnly/VerificationShieldIcon"
 import { useAppDispatch } from "@/store/hooks"
 import { setLenderKycDialogOpen } from "@/store/slices/lenderKycDialogSlice/lenderKycDialogSlice"
 import { COLORS } from "@/theme/colors"
@@ -37,7 +37,7 @@ export const LenderKycVerifiedBadge = () => {
         },
       }}
     >
-      <ShieldIcon aria-hidden="true" />
+      <VerificationShieldIcon tone="blue" />
       <Typography
         variant="text4"
         color={COLORS.ultramarineBlue}

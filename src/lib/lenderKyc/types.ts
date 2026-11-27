@@ -2,6 +2,8 @@ import { LenderKycDetails } from "@/utils/lenderKycMessage"
 
 export type LenderKycOutcome = "submitted" | "updated" | "unchanged" | "skipped"
 
+export type LenderKycVerificationState = "notStarted" | "pending" | "verified"
+
 export type LenderKycSavedProfile = {
   details: LenderKycDetails
   savedAt: string

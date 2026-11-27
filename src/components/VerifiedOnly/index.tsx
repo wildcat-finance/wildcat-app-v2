@@ -1,0 +1,134 @@
+"use client"
+
+import { MouseEvent } from "react"
+
+import { Box, Button, Typography } from "@mui/material"
+import { useTranslation } from "react-i18next"
+
+import { FilterSwitch } from "@/components/FilterSwitch"
+import { useAppDispatch } from "@/store/hooks"
+import { setLenderKycDialogOpen } from "@/store/slices/lenderKycDialogSlice/lenderKycDialogSlice"
+import { COLORS } from "@/theme/colors"
+import { LenderMarketAction } from "@/utils/marketOnboarding"
+
+import { VerificationShieldIcon } from "./VerificationShieldIcon"
+
+export const VerifiedOnlyChip = () => {
+  const { t } = useTranslation()
+
+  return (
+    <Box
+      component="span"
+      sx={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "3px",
+        width: "fit-content",
+        padding: "0 4px 0 2px",
+        borderRadius: "20px",
+        boxShadow: `inset 0 0 0 1px ${COLORS.hawkesBlue}`,
+        flexShrink: 0,
+      }}
+    >
+      <VerificationShieldIcon tone="blue" />
+      <Typography
+        component="span"
+        variant="text4"
+        color={COLORS.ultramarineBlue}
+        sx={{ whiteSpace: "nowrap" }}
+      >
+        {t("lenderKyc.markets.verifiedOnly")}
+      </Typography>
+    </Box>
+  )
+}
+
+export const VerifiedOnlyMarker = ({ tone }: { tone: "light" | "muted" }) => {
+  const { t } = useTranslation()
+  const isLight = tone === "light"
+
+  return (
+    <Box
+      component="span"
+      sx={{ display: "inline-flex", alignItems: "center", gap: "4px" }}
+    >
+      <VerificationShieldIcon tone={isLight ? "light" : "muted"} />
+      <Typography
+        component="span"
+        variant={isLight ? "caption" : "text4"}
+        color={isLight ? COLORS.white : COLORS.manate}
+        sx={{ opacity: 0.8, whiteSpace: "nowrap" }}
+      >
+        {t("lenderKyc.markets.verifiedOnly")}
+      </Typography>
+    </Box>
+  )
+}
+
+export const useOpenVerificationDialog = () => {
+  const dispatch = useAppDispatch()
+
+  return (event?: MouseEvent) => {
+    event?.preventDefault()
+    event?.stopPropagation()
+    dispatch(setLenderKycDialogOpen(true))
+  }
+}
+
+export const VerificationActionButton = ({
+  action,
+}: {
+  action:
+    | LenderMarketAction.GetVerified
+    | LenderMarketAction.VerificationInProgress
+}) => {
+  const { t } = useTranslation()
+  const openDialog = useOpenVerificationDialog()
+
+  if (action === LenderMarketAction.VerificationInProgress) {
+    return (
+      <Button size="small" variant="contained" color="secondary" disabled>
+        {t("lenderKyc.markets.inProgress")}
+      </Button>
+    )
+  }
+
+  return (
+    <Button
+      size="small"
+      variant="contained"
+      color="secondary"
+      aria-haspopup="dialog"
+      onClick={openDialog}
+      sx={{ color: COLORS.blackRock }}
+    >
+      {t("lenderKyc.markets.getVerified")}
+    </Button>
+  )
+}
+
+export const isVerificationAction = (
+  action: LenderMarketAction,
+): action is
+  | LenderMarketAction.GetVerified
+  | LenderMarketAction.VerificationInProgress =>
+  action === LenderMarketAction.GetVerified ||
+  action === LenderMarketAction.VerificationInProgress
+
+export const VerifiedOnlySwitch = ({
+  checked,
+  onChange,
+}: {
+  checked: boolean
+  onChange: (checked: boolean) => void
+}) => {
+  const { t } = useTranslation()
+
+  return (
+    <FilterSwitch
+      label={t("lenderKyc.markets.filter")}
+      checked={checked}
+      onChange={onChange}
+    />
+  )
+}

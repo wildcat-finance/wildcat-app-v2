@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next"
 import { TypeSafeColDef } from "@/app/[locale]/borrower/components/MarketsSection/сomponents/MarketsTables/interface"
 import { LinkCell } from "@/app/[locale]/borrower/components/MarketsTables/style"
 import { useLenderMarketsContext } from "@/app/[locale]/lender/context"
+import { useLenderKycVerificationState } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { MarketStatusChip } from "@/components/@extended/MarketStatusChip"
 import { MarketTypeChip } from "@/components/@extended/MarketTypeChip"
 import {
@@ -34,6 +35,11 @@ import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
 import { MobileMarketList } from "@/components/Mobile/MobileMarketList"
 import { TablePagination } from "@/components/TablePagination"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
+import {
+  isVerificationAction,
+  VerificationActionButton,
+  VerifiedOnlyChip,
+} from "@/components/VerifiedOnly"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { ROUTES } from "@/routes"
 import { useAppSelector } from "@/store/hooks"
@@ -51,6 +57,7 @@ import {
   formatTokenWithCommas,
   trimAddress,
 } from "@/utils/formatters"
+import { isVerifiedOnlyMarket } from "@/utils/marketCapabilities"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
 import {
   getLenderMarketAction,
@@ -118,6 +125,7 @@ export const OtherMarketsTable = ({
     (state) => state.lenderDashboard.allMarketsTab,
   )
   const isDefaultedTab = allMarketsTab === LenderAllMarketsTab.DEFAULTED
+  const verificationState = useLenderKycVerificationState(true)
 
   const rows: GridRowsProp<OtherMarketsTableModel> = marketAccounts.map(
     (account) => {
@@ -171,6 +179,7 @@ export const OtherMarketsTable = ({
         destinationsCount:
           destinationsByMarket[address.toLowerCase()]?.length ?? 0,
         marketTokenSymbol: market.marketToken.symbol,
+        verifiedOnly: isVerifiedOnlyMarket(market),
       }
     },
   )
@@ -312,8 +321,17 @@ export const OtherMarketsTable = ({
             justifyContent: "flex-start",
           }}
         >
-          <Box minWidth="170px">
+          <Box
+            minWidth="170px"
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "flex-start",
+              gap: "4px",
+            }}
+          >
             <MarketTypeChip type="table" {...params.value} />
+            {params.row.verifiedOnly && <VerifiedOnlyChip />}
           </Box>
         </Box>
       ),
@@ -464,6 +482,10 @@ export const OtherMarketsTable = ({
         const action = getLenderMarketAction(
           params.row.onboardingMode,
           params.row.depositStatus,
+          {
+            verifiedOnly: params.row.verifiedOnly,
+            state: verificationState,
+          },
         )
 
         return (
@@ -503,6 +525,9 @@ export const OtherMarketsTable = ({
                   : "Unavailable"}
               </Button>
             )}
+            {isVerificationAction(action) && (
+              <VerificationActionButton action={action} />
+            )}
           </Box>
         )
       },
@@ -526,6 +551,7 @@ export const OtherMarketsTable = ({
     nameFilter,
     withdrawalCycleFilter,
     composableOnly,
+    verifiedOnly,
   } = filters
 
   useEffect(() => {
@@ -537,13 +563,17 @@ export const OtherMarketsTable = ({
     nameFilter,
     withdrawalCycleFilter,
     composableOnly,
+    verifiedOnly,
   ])
 
   let noMarketsTitle = t("dashboard.markets.noMarkets.explore.title")
   let noMarketsSubtitle: string | undefined = t(
     "dashboard.markets.noMarkets.explore.subtitle",
   )
-  if (composableOnly) {
+  if (verifiedOnly) {
+    noMarketsTitle = t("lenderKyc.markets.noVerifiedMarkets")
+    noMarketsSubtitle = undefined
+  } else if (composableOnly) {
     noMarketsTitle = t("destinations.noComposableMarkets")
     noMarketsSubtitle = undefined
   } else if (isDefaultedTab && isDefaultsError) {
@@ -577,9 +607,12 @@ export const OtherMarketsTable = ({
           statusFilter,
           withdrawalCycleFilter?.map((cycle) => cycle.id),
           composableOnly,
+          verifiedOnly,
         ])}
         emptyTitle={
-          composableOnly || showDefaultedEmpty ? noMarketsTitle : undefined
+          composableOnly || verifiedOnly || showDefaultedEmpty
+            ? noMarketsTitle
+            : undefined
         }
         emptySubtitle={showDefaultedEmpty ? noMarketsSubtitle : undefined}
       />

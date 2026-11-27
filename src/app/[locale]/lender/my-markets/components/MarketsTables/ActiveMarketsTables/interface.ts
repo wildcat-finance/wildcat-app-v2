@@ -1,6 +1,10 @@
 import type { ReactNode } from "react"
 
-import { MarketAccount, TokenAmount } from "@wildcatfi/wildcat-sdk"
+import {
+  DepositStatus,
+  MarketAccount,
+  TokenAmount,
+} from "@wildcatfi/wildcat-sdk"
 
 import { BorrowerWithName } from "@/app/[locale]/borrower/hooks/useBorrowerNames"
 import { SmallFilterSelectItem } from "@/components/SmallFilterSelect"
@@ -28,6 +32,8 @@ export type ActiveMarketsTableModel = {
   chainId: number
   destinationsCount: number
   marketTokenSymbol: string
+  depositStatus: DepositStatus
+  verifiedOnly: boolean
   button?: string
 }
 
@@ -38,6 +44,7 @@ export type ActiveMarketsTableProps = {
   isLoading: boolean
   destinations: DestinationsState
   composableOnly: boolean
+  verifiedOnly: boolean
   filters: {
     nameFilter: string
     assetFilter: SmallFilterSelectItem[]

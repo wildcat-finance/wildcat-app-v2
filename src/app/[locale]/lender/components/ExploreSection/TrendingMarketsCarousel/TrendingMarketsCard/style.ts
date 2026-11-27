@@ -65,6 +65,31 @@ export const MarketContainerStyle = {
   cursor: "pointer",
 }
 
+export const VerificationCtaStyle = {
+  width: "100%",
+  boxSizing: "border-box",
+  justifyContent: "space-between",
+  padding: "4px 12px",
+  border: "none",
+  borderRadius: "10px",
+  font: "inherit",
+  textAlign: "left",
+}
+
+export const VerificationPendingCtaStyle = {
+  justifyContent: "space-between",
+  padding: "8px 12px",
+  borderRadius: "10px",
+  backgroundColor: COLORS.athensGrey,
+  cursor: "default",
+}
+
+export const CtaAprColumnStyle = {
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "flex-start",
+}
+
 export const SupplyProgressTrackStyle = {
   width: "100%",
   height: { xs: "3px", md: "4px" },

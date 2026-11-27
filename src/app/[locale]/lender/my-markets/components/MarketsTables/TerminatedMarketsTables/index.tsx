@@ -39,6 +39,7 @@ import {
   formatTokenWithCommas,
   trimAddress,
 } from "@/utils/formatters"
+import { isVerifiedOnlyMarket } from "@/utils/marketCapabilities"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
 import { getMarketStatusChip } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
@@ -82,6 +83,7 @@ export const TerminatedMarketsTables = ({
   isLoading,
   destinations,
   composableOnly,
+  verifiedOnly,
   filters,
   mobileHeader,
 }: TerminatedMarketsTableProps) => {
@@ -108,6 +110,7 @@ export const TerminatedMarketsTables = ({
     nameFilter,
     withdrawalCycleFilter,
     composableOnly,
+    verifiedOnly,
   ])
 
   const rows: GridRowsProp<TerminatedMarketsTableModel> = marketAccounts.map(
@@ -152,6 +155,7 @@ export const TerminatedMarketsTables = ({
         destinationsCount:
           destinationsByMarket[address.toLowerCase()]?.length ?? 0,
         marketTokenSymbol: marketToken.symbol,
+        verifiedOnly: isVerifiedOnlyMarket(market),
       }
     },
   )
@@ -162,6 +166,13 @@ export const TerminatedMarketsTables = ({
   const terminatedRows = [...prevActive, ...neverActive]
 
   const showComposableColumn = destinations.showDestinations
+
+  let emptyFilterTitle: string | undefined
+  if (verifiedOnly) {
+    emptyFilterTitle = t("lenderKyc.markets.noVerifiedMarkets")
+  } else if (composableOnly) {
+    emptyFilterTitle = t("destinations.noComposableMarkets")
+  }
 
   const columns: TypeSafeColDef<TerminatedMarketsTableModel>[] = [
     {
@@ -369,10 +380,9 @@ export const TerminatedMarketsTables = ({
           statusFilter,
           withdrawalCycleFilter?.map((cycle) => cycle.id),
           composableOnly,
+          verifiedOnly,
         ])}
-        emptyTitle={
-          composableOnly ? t("destinations.noComposableMarkets") : undefined
-        }
+        emptyTitle={emptyFilterTitle}
       />
     )
 
@@ -402,12 +412,10 @@ export const TerminatedMarketsTables = ({
           statusFilter={filters.statusFilter}
           showNoFilteredMarkets
           noMarketsTitle={
-            composableOnly
-              ? t("destinations.noComposableMarkets")
-              : t("dashboard.markets.noMarkets.closed.title")
+            emptyFilterTitle ?? t("dashboard.markets.noMarkets.closed.title")
           }
           noMarketsSubtitle={
-            composableOnly
+            emptyFilterTitle
               ? undefined
               : t("dashboard.markets.noMarkets.closed.subtitle")
           }

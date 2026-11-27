@@ -32,6 +32,15 @@ jest.mock("viem", () => ({
 jest.mock("@/app/[locale]/lender/context", () => ({
   useLenderMarketsContext: jest.fn(),
 }))
+jest.mock("@/app/[locale]/lender/hooks/useLenderKyc", () => ({
+  useLenderKycVerificationState: () => undefined,
+}))
+jest.mock("@/components/VerifiedOnly", () => ({
+  isVerificationAction: () => false,
+  VerificationActionButton: () => null,
+  VerifiedOnlyChip: () => null,
+  VerifiedOnlySwitch: () => null,
+}))
 jest.mock("@/hooks/destinations/useDestinations", () => ({
   useDestinations: jest.fn(),
 }))

@@ -55,6 +55,17 @@ jest.mock("@/components/WrongNetworkAlert", () => ({
 jest.mock("@/components/Destinations", () => ({
   ComposableOnlySwitch: () => null,
 }))
+jest.mock("@/components/VerifiedOnly", () => ({
+  VerifiedOnlySwitch: () => null,
+  VerifiedOnlyChip: () => null,
+  VerifiedOnlyMarker: () => null,
+  VerificationActionButton: () => null,
+  isVerificationAction: () => false,
+  useOpenVerificationDialog: () => jest.fn(),
+}))
+jest.mock("@/app/[locale]/lender/hooks/useLenderKyc", () => ({
+  useLenderKycVerificationState: jest.fn(() => undefined),
+}))
 jest.mock("@/hooks/destinations/useDestinations", () => ({
   useDestinations: jest.fn(),
 }))
@@ -88,6 +99,7 @@ const emptyFilters = {
   statuses: [],
   withdrawalCycles: [],
   composableOnly: false,
+  verifiedOnly: false,
 }
 
 const lenderDashboard = {

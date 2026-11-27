@@ -14,6 +14,7 @@ import { getAdsTooltipComponent } from "@/components/AdsBanners/adsHelpers"
 import { BorrowerProfileChip } from "@/components/BorrowerProfileChip"
 import { MobileComposableBlock } from "@/components/Destinations"
 import { NetworkIcon } from "@/components/NetworkIcon"
+import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
 import type { Destination } from "@/lib/destinations/types"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
@@ -43,6 +44,7 @@ export type LenderMobileMarketItem = {
   deposited?: TokenAmount
   capacity?: TokenAmount
   capacityLeft?: TokenAmount
+  verifiedOnly?: boolean
 }
 
 const formatCompactToken = (amount: TokenAmount | undefined) =>
@@ -369,6 +371,8 @@ export const MobileMarketCard = ({
           />
           <WithdrawalCycleText seconds={marketItem.withdrawalBatchDuration} />
         </Box>
+
+        {marketItem.verifiedOnly && <VerifiedOnlyChip />}
 
         <Box
           sx={{
