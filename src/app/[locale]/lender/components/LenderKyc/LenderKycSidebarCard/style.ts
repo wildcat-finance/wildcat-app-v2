@@ -1,17 +1,27 @@
 import { COLORS } from "@/theme/colors"
 
-export const CardSx = {
+const CardBaseSx = {
   position: "relative",
   overflow: "hidden",
   display: "flex",
   flexDirection: "column",
   justifyContent: "center",
-  gap: "10px",
   width: "100%",
   boxSizing: "border-box",
-  padding: "10px 12px 12px",
   borderRadius: "14px",
   backgroundColor: COLORS.bunker,
+}
+
+export const NotStartedCardSx = {
+  ...CardBaseSx,
+  gap: "10px",
+  padding: "10px 12px 12px",
+}
+
+export const PendingCardSx = {
+  ...CardBaseSx,
+  gap: "12px",
+  padding: "10px 12px",
 }
 
 export const BackgroundLayerSx = {
@@ -21,10 +31,8 @@ export const BackgroundLayerSx = {
   pointerEvents: "none",
 }
 
-export const BackgroundSx = {
+const BackgroundBaseSx = {
   position: "absolute",
-  left: "calc(50% + 204.36px)",
-  top: "690.73px",
   width: "752.722px",
   height: "1445.456px",
   transform: "translate(-50%, -50%)",
@@ -33,17 +41,39 @@ export const BackgroundSx = {
   justifyContent: "center",
 }
 
+export const NotStartedBackgroundSx = {
+  ...BackgroundBaseSx,
+  left: "calc(50% + 204.36px)",
+  top: "690.73px",
+}
+
+export const PendingBackgroundSx = {
+  ...BackgroundBaseSx,
+  left: "calc(50% - 59.64px)",
+  top: "-202.27px",
+}
+
 export const BackgroundRotationSx = {
   flex: "none",
   transform: "rotate(88.12deg)",
 }
 
-export const BackgroundImageSx = {
+const BackgroundImageBaseSx = {
   width: "1423.035px",
   height: "706.391px",
   opacity: 0.6,
-  backgroundSize: "100% 100%",
   backgroundRepeat: "no-repeat",
+}
+
+export const NotStartedBackgroundImageSx = {
+  ...BackgroundImageBaseSx,
+  backgroundSize: "100% 100%",
+}
+
+export const PendingBackgroundImageSx = {
+  ...BackgroundImageBaseSx,
+  backgroundSize: "100% 113.16%",
+  backgroundPosition: "left top",
 }
 
 export const ContentSx = {
@@ -74,4 +104,32 @@ export const ButtonSx = {
     outline: `2px solid ${COLORS.white}`,
     outlineOffset: "2px",
   },
+}
+
+export const PendingRowSx = {
+  display: "flex",
+  alignItems: "flex-start",
+  gap: "10px",
+}
+
+export const PendingIconSx = {
+  display: "flex",
+  alignItems: "center",
+  flexShrink: 0,
+  padding: "4px 0",
+}
+
+export const PendingTextSx = {
+  display: "flex",
+  flexDirection: "column",
+  gap: "4px",
+  flex: "1 0 0",
+  minWidth: 0,
+}
+
+export const SomaLinkSx = {
+  color: "inherit",
+  textDecorationColor: "currentColor",
+  textUnderlinePosition: "from-font",
+  textDecorationThickness: "from-font",
 }

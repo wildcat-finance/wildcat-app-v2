@@ -11,6 +11,7 @@ import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersSigner } from "@/hooks/useEthersSigner"
 import { useSafeMessageSigning } from "@/hooks/useSafeMessageSigning"
+import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 import { useWagmiHydrated } from "@/hooks/useWagmiHydrated"
 import {
   isLenderKycNonceConsumed,
@@ -172,6 +173,24 @@ export const useLenderKycCurrentTerms = (enabled: boolean) =>
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   })
+
+export type LenderKycVerificationState = "notStarted" | "pending"
+
+export const useLenderKycVerificationState = (
+  enabled: boolean,
+): LenderKycVerificationState | undefined => {
+  const { address } = useAccount()
+  const { chainId } = useSelectedNetwork()
+  const isActive = useLenderKycEntryAvailable() && enabled
+  const { data, isError } = useLenderKycWalletStatus(
+    isActive ? address : undefined,
+    chainId,
+  )
+
+  if (!isActive) return undefined
+  if (data) return data.hasSigned ? "pending" : "notStarted"
+  return isError ? "notStarted" : undefined
+}
 
 export const useSignLenderKyc = () => {
   const signer = useEthersSigner()

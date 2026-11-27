@@ -1,10 +1,10 @@
 {
   "counts": {
-    "bytes_binary": 4332692,
+    "bytes_binary": 5816176,
     "bytes_generated": 9016117,
     "bytes_lockfile": 2178869,
     "files_skipped_unreadable": 0,
-    "files_walked": 1305
+    "files_walked": 1307
   },
   "entries": [
     {
@@ -104,6 +104,13 @@
       "evidence": "file signature png",
       "grade": "hard",
       "path": "src/assets/pictures/verificationCard_bg.png"
+    },
+    {
+      "bytes": 1483484,
+      "category": "binary",
+      "evidence": "file signature png",
+      "grade": "hard",
+      "path": "src/assets/pictures/verificationPendingCard_bg.png"
     },
     {
       "bytes": 1448802,

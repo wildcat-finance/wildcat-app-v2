@@ -87,7 +87,11 @@
       "description": "Some markets accept only verified lenders. Wildcat verification runs on SOMA.finance.",
       "button": "Get verified",
       "signed": "Signed. Verification continues on SOMA.finance.",
-      "termsUpdated": "The verification terms were updated. Sign again to accept them."
+      "termsUpdated": "The verification terms were updated. Sign again to accept them.",
+      "pending": {
+        "title": "Verification in progress",
+        "description": "We add your wallet once <somaLink>SOMA.finance</somaLink> confirms."
+      }
     },
     "modal": {
       "title": "Get verified via SOMA.finance",

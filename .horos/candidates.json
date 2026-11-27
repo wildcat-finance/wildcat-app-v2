@@ -1,6 +1,6 @@
 {
   "counts": {
-    "bytes_asset": 209327,
+    "bytes_asset": 216242,
     "bytes_binary": 102801,
     "bytes_blob": 186479,
     "bytes_generated": 318553
@@ -859,6 +859,13 @@
       "evidence": "svg root element in the first 4096 bytes",
       "grade": "candidate",
       "path": "src/assets/icons/upArrow_icon.svg"
+    },
+    {
+      "bytes": 6915,
+      "category": "asset",
+      "evidence": "svg root element in the first 4096 bytes",
+      "grade": "candidate",
+      "path": "src/assets/icons/verificationLoader_icon.svg"
     },
     {
       "bytes": 988,

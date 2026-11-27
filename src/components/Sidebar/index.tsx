@@ -4,7 +4,7 @@ import { Box, Divider, useTheme } from "@mui/material"
 import { usePathname } from "next/navigation"
 
 import { LenderKycSidebarCard } from "@/app/[locale]/lender/components/LenderKyc/LenderKycSidebarCard"
-import { useLenderKycEntryAvailable } from "@/app/[locale]/lender/hooks/useLenderKyc"
+import { useLenderKycVerificationState } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { Footer } from "@/components/Footer"
 import { BorrowerDashboardSidebar } from "@/components/Sidebar/BorrowerDashboardSidebar"
 import { BorrowerSidebar } from "@/components/Sidebar/BorrowerSidebar"
@@ -27,8 +27,9 @@ export const Sidebar = () => {
   const pathname = usePathname()
   const theme = useTheme()
   const isAgreementPath = isServiceAgreementPath(pathname)
-  const showVerification =
-    useLenderKycEntryAvailable() && isLenderPath(pathname)
+  const verificationState = useLenderKycVerificationState(
+    isLenderPath(pathname),
+  )
 
   if (isAgreementPath) return null
 
@@ -68,14 +69,14 @@ export const Sidebar = () => {
       <Box sx={{ width: "100%", marginTop: "auto" }}>
         <Box sx={{ display: "flex", flexDirection: "column", gap: "4px" }}>
           <TelegramBanner />
-          {showVerification && (
+          {verificationState && (
             <Box sx={{ width: "232px", mx: "auto" }}>
-              <LenderKycSidebarCard />
+              <LenderKycSidebarCard state={verificationState} />
             </Box>
           )}
         </Box>
 
-        {showVerification && (
+        {verificationState && (
           <Divider
             sx={{
               width: "232px",
