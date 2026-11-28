@@ -13,7 +13,11 @@ import { LenderMarketAction } from "@/utils/marketOnboarding"
 
 import { VerificationShieldIcon } from "./VerificationShieldIcon"
 
-export const VerifiedOnlyChip = () => {
+export const VerifiedOnlyChip = ({
+  size = "small",
+}: {
+  size?: "small" | "medium"
+}) => {
   const { t } = useTranslation()
 
   return (
@@ -24,7 +28,7 @@ export const VerifiedOnlyChip = () => {
         alignItems: "center",
         gap: "3px",
         width: "fit-content",
-        padding: "0 4px 0 2px",
+        padding: size === "medium" ? "2px 8px 2px 4px" : "0 4px 0 2px",
         borderRadius: "20px",
         boxShadow: `inset 0 0 0 1px ${COLORS.hawkesBlue}`,
         flexShrink: 0,
@@ -108,7 +112,7 @@ export const VerificationActionButton = ({
 }
 
 export const isVerificationAction = (
-  action: LenderMarketAction,
+  action: LenderMarketAction | undefined,
 ): action is
   | LenderMarketAction.GetVerified
   | LenderMarketAction.VerificationInProgress =>

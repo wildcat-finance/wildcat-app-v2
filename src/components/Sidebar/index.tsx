@@ -31,6 +31,13 @@ export const Sidebar = () => {
   const verificationState = useLenderKycVerificationState(
     isLenderPath(pathname),
   )
+  const isVerifiedOnlyMarket = useAppSelector(
+    (state) => state.lenderMarketRouting.isVerifiedOnly,
+  )
+  const showKycCard =
+    !!verificationState &&
+    verificationState !== "verified" &&
+    !(pathname.includes(ROUTES.lender.market) && isVerifiedOnlyMarket)
 
   if (isAgreementPath) return null
 
@@ -77,7 +84,7 @@ export const Sidebar = () => {
           }}
         >
           <TelegramBanner />
-          {verificationState && verificationState !== "verified" && (
+          {showKycCard && (
             <Box sx={{ width: "232px", mx: "auto" }}>
               <LenderKycSidebarCard state={verificationState} />
             </Box>
@@ -90,7 +97,7 @@ export const Sidebar = () => {
               width: "232px",
               mx: "auto",
               mt: "12px",
-              mb: verificationState === "verified" ? "12px" : "16px",
+              mb: showKycCard ? "16px" : "12px",
               borderColor: COLORS.whiteLilac,
             }}
           />

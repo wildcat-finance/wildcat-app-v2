@@ -23,12 +23,14 @@ import {
 } from "@/components/BorrowerProfileChip"
 import { MarketCycleChip } from "@/components/MarketCycleChip"
 import { MobileMoreButton } from "@/components/Mobile/MobileMoreButton"
+import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
 import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
 import { lh, pxToRem } from "@/theme/units"
 import { trimAddress } from "@/utils/formatters"
+import { isVerifiedOnlyMarket } from "@/utils/marketCapabilities"
 import { getMarketStatusChip, MarketStatus } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
 
@@ -104,6 +106,7 @@ export const MarketHeader = ({
     !!marketStatus && Boolean(remainingTime) && !market.isClosed
 
   const isBorrowerView = variant === "borrower"
+  const showVerifiedOnlyChip = !isBorrowerView && isVerifiedOnlyMarket(market)
   const penaltyDays = Math.floor(marketStatus?.penaltyPeriod ?? 0)
   const isOpenTerm = getMarketTypeChip(market).kind !== HooksKind.FixedTerm
   const baseApr = (market.annualInterestBips / 100).toFixed(2)
@@ -263,6 +266,8 @@ export const MarketHeader = ({
                 )}
               </Box>
             </Link>
+
+            {showVerifiedOnlyChip && <VerifiedOnlyChip size="medium" />}
           </Box>
         </Box>
 
@@ -461,6 +466,8 @@ export const MarketHeader = ({
               <Typography variant="text2">{baseApr}%</Typography>
             </Box>
           </Box>
+
+          {showVerifiedOnlyChip && <VerifiedOnlyChip size="medium" />}
         </Box>
       </Box>
     </Box>

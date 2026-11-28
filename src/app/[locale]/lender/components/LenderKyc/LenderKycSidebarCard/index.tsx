@@ -1,6 +1,13 @@
 "use client"
 
-import { Box, Button, Link as MuiLink, Typography } from "@mui/material"
+import {
+  Box,
+  Button,
+  Link as MuiLink,
+  SxProps,
+  Theme,
+  Typography,
+} from "@mui/material"
 import { Trans, useTranslation } from "react-i18next"
 
 import { LenderKycVerificationState } from "@/app/[locale]/lender/hooks/useLenderKyc"
@@ -31,23 +38,47 @@ import {
   TitleRowSx,
 } from "./style"
 
-const CardBackground = ({ pending }: { pending: boolean }) => (
+export const KycCardBackground = ({
+  frameSx,
+  imageSx,
+  picture,
+}: {
+  frameSx: SxProps<Theme>
+  imageSx: SxProps<Theme>
+  picture: string
+}) => (
   <Box aria-hidden="true" sx={BackgroundLayerSx}>
-    <Box sx={pending ? PendingBackgroundSx : NotStartedBackgroundSx}>
+    <Box sx={frameSx}>
       <Box sx={BackgroundRotationSx}>
-        <Box
-          sx={{
-            ...(pending
-              ? PendingBackgroundImageSx
-              : NotStartedBackgroundImageSx),
-            backgroundImage: `url(${
-              (pending ? PendingBackground : NotStartedBackground).src
-            })`,
-          }}
-        />
+        <Box sx={imageSx} style={{ backgroundImage: `url(${picture})` }} />
       </Box>
     </Box>
   </Box>
+)
+
+const CardBackground = ({ pending }: { pending: boolean }) => (
+  <KycCardBackground
+    frameSx={pending ? PendingBackgroundSx : NotStartedBackgroundSx}
+    imageSx={pending ? PendingBackgroundImageSx : NotStartedBackgroundImageSx}
+    picture={(pending ? PendingBackground : NotStartedBackground).src}
+  />
+)
+
+export const KycPendingDescription = () => (
+  <Trans
+    i18nKey="lenderKyc.sidebar.pending.description"
+    components={{
+      somaLink: (
+        <MuiLink
+          href={EXTERNAL_LINKS.SOMA_FINANCE}
+          target="_blank"
+          rel="noopener noreferrer"
+          underline="always"
+          sx={SomaLinkSx}
+        />
+      ),
+    }}
+  />
 )
 
 const NotStartedContent = () => {
@@ -75,6 +106,7 @@ const NotStartedContent = () => {
         variant="contained"
         size="small"
         fullWidth
+        aria-haspopup="dialog"
         onClick={() => dispatch(setLenderKycDialogOpen(true))}
         sx={{ ...ContentSx, ...ButtonSx }}
       >
@@ -106,20 +138,7 @@ const PendingContent = () => {
           {t("lenderKyc.sidebar.pending.title")}
         </Typography>
         <Typography variant="text4" color={COLORS.white} sx={{ opacity: 0.8 }}>
-          <Trans
-            i18nKey="lenderKyc.sidebar.pending.description"
-            components={{
-              somaLink: (
-                <MuiLink
-                  href={EXTERNAL_LINKS.SOMA_FINANCE}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  underline="always"
-                  sx={SomaLinkSx}
-                />
-              ),
-            }}
-          />
+          <KycPendingDescription />
         </Typography>
       </Box>
     </Box>

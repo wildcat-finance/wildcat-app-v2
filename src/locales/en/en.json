@@ -102,6 +102,12 @@
       "filter": "Verified only",
       "noVerifiedMarkets": "No verified-only markets match these filters"
     },
+    "marketPage": {
+      "verificationRequired": "Verification required",
+      "verificationInProgress": "Verification in progress",
+      "depositAccess": "Deposit access",
+      "verifiedLenders": "Verified lenders"
+    },
     "modal": {
       "title": "Get verified via SOMA.finance",
       "verifiedTitle": "Verification completed",

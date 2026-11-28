@@ -19,12 +19,14 @@ import { LenderWithdrawalsForMarketResult } from "@/app/[locale]/lender/market/[
 import Clock from "@/assets/icons/clock_icon.svg"
 import { toastError } from "@/components/Toasts"
 import { TooltipButton } from "@/components/TooltipButton"
+import { isVerificationAction } from "@/components/VerifiedOnly"
 import { useDepositAgreementGate } from "@/hooks/useDepositAgreementGate"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
 import { useWrapperLimits } from "@/hooks/wrapper/useWrapperLimits"
 import { COLORS } from "@/theme/colors"
 import { hasManuallyDisabledMarketActions } from "@/utils/constants"
 import { formatTokenWithCommas } from "@/utils/formatters"
+import { LenderMarketAction } from "@/utils/marketOnboarding"
 
 export type MobileMarketActionsProps = {
   marketAccount: MarketAccount
@@ -40,6 +42,7 @@ export type MobileMarketActionsProps = {
   isLiveMarketReady: boolean
   isMarketDefaulted?: boolean
   isDefaultStatusUnknown?: boolean
+  verificationAction?: LenderMarketAction
 }
 
 export type MobileMarketTransactionItemProps = {
@@ -141,6 +144,7 @@ export const MobileMarketActions = ({
   isLiveMarketReady,
   isMarketDefaulted,
   isDefaultStatusUnknown,
+  verificationAction,
 }: MobileMarketActionsProps) => {
   const { t } = useTranslation()
   const { market } = marketAccount
@@ -193,9 +197,12 @@ export const MobileMarketActions = ({
   const hideDeposit =
     market.isClosed ||
     marketAccount.maximumDeposit.raw.isZero() ||
-    marketAccount.depositAvailability !== DepositStatus.Ready
+    (marketAccount.depositAvailability !== DepositStatus.Ready &&
+      verificationAction !== LenderMarketAction.Deposit)
+  const isVerificationRequired = isVerificationAction(verificationAction)
 
   const showFaucet =
+    !isVerificationRequired &&
     !isMarketDefaulted &&
     !isDefaultStatusUnknown &&
     hideDeposit &&
@@ -208,6 +215,7 @@ export const MobileMarketActions = ({
 
   const agreementGate = useDepositAgreementGate(market.address, market.chainId)
   const mlaRequiredAndUnsigned =
+    !isVerificationRequired &&
     !isMarketDefaulted &&
     !isDefaultStatusUnknown &&
     agreementGate.state === "requires-mla-signature"
@@ -222,7 +230,12 @@ export const MobileMarketActions = ({
     marketAccount.withdrawalAvailability !== QueueWithdrawalStatus.Ready
 
   const handleClickDeposit = () => {
-    if (!isLiveMarketReady || isMarketDefaulted || isDefaultStatusUnknown)
+    if (
+      !isLiveMarketReady ||
+      isMarketDefaulted ||
+      isDefaultStatusUnknown ||
+      isVerificationRequired
+    )
       return
 
     if (touRetryAvailable) {
@@ -530,11 +543,29 @@ export const MobileMarketActions = ({
                           isDefaultStatusUnknown ||
                           (touActionBlocked && !touRetryAvailable) ||
                           marketActionsManuallyDisabled ||
-                          marketAccount.maximumDeposit.raw.isZero()
+                          marketAccount.maximumDeposit.raw.isZero() ||
+                          isVerificationRequired
                         }
-                        sx={{ padding: "10px 20px", marginTop: "16px" }}
+                        sx={{
+                          padding: "10px 20px",
+                          marginTop: "16px",
+                          ...(isVerificationRequired && {
+                            minHeight: "40px",
+                            padding: "4px 12px",
+                            lineHeight: "16px",
+                          }),
+                        }}
                       >
-                        ↓ {t("lenderMarketDetails.transactions.deposit.button")}
+                        {isVerificationRequired
+                          ? t(
+                              verificationAction ===
+                                LenderMarketAction.GetVerified
+                                ? "lenderKyc.marketPage.verificationRequired"
+                                : "lenderKyc.marketPage.verificationInProgress",
+                            )
+                          : `↓ ${t(
+                              "lenderMarketDetails.transactions.deposit.button",
+                            )}`}
                       </Button>
                     )}
                   </Box>
