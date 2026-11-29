@@ -33,24 +33,32 @@ import english from "@/locales/en/en.json"
 import { theme } from "@/theme/theme"
 
 const mockBorrower = "0x0000000000000000000000000000000000000011"
+const testAsset = "0x0000000000000000000000000000000000000022"
+const mainnetUSDT = "0xdac17f958d2ee523a2206206994597c13d831ec7"
 let mockChainId = 1
 let mockAddress = mockBorrower
+let mockSafeConnected = false
 
 const mockReceipts = new Map<string, { status: string }>()
 let approveTx: jest.Mock
 const tokenInterface = new utils.Interface([
   "function approve(address,uint256)",
 ])
+const applyApproval = ({ data }: { data: string }) => {
+  const [spender, amount] = tokenInterface.decodeFunctionData("approve", data)
+  return approveTx(spender, amount)
+}
+const mockSafeSend = jest.fn(async ({ txs }: { txs: { data: string }[] }) => {
+  txs.forEach(applyApproval)
+  return { safeTxHash: "0xproposal" }
+})
 const mockSigner = {
   _isSigner: true,
   get chainId() {
     return mockChainId
   },
   getAddress: async () => mockAddress,
-  sendUncheckedTransaction: ({ data }: { data: string }) => {
-    const [spender, amount] = tokenInterface.decodeFunctionData("approve", data)
-    return approveTx(spender, amount)
-  },
+  sendUncheckedTransaction: applyApproval,
   provider: {
     send: async (method: string, params: unknown[]) =>
       method === "eth_getTransactionReceipt"
@@ -77,7 +85,19 @@ jest.mock("@/hooks/useCurrentNetwork", () => ({
   useCurrentNetwork: () => ({ targetChainId: mockChainId }),
 }))
 jest.mock("@safe-global/safe-apps-react-sdk", () => ({
-  useSafeAppsSDK: () => ({ connected: false, sdk: { txs: {} }, safe: {} }),
+  useSafeAppsSDK: () => ({
+    connected: mockSafeConnected,
+    safe: { chainId: mockChainId, safeAddress: mockAddress },
+    sdk: {
+      txs: {
+        send: mockSafeSend,
+        getBySafeTxHash: async () => ({
+          txStatus: "SUCCESS",
+          txHash: "0xapprove",
+        }),
+      },
+    },
+  }),
 }))
 jest.mock("@/hooks/useBlockExplorer", () => ({
   useBlockExplorer: () => ({
@@ -143,10 +163,13 @@ afterEach(() => {
   jest.restoreAllMocks()
   mockChainId = 1
   mockAddress = mockBorrower
+  mockSafeConnected = false
+  mockSafeSend.mockClear()
 })
 
 function mount({
   chainId = 1,
+  asset = testAsset,
   debt = "0",
   fixed = true,
   allowTermReduction = false,
@@ -163,7 +186,7 @@ function mount({
   if (nonBorrower) mockAddress = "0x0000000000000000000000000000000000000055"
   token = new Token(
     chainId,
-    "0x0000000000000000000000000000000000000022",
+    asset,
     "Token",
     "TEST",
     6,
@@ -214,10 +237,18 @@ function mount({
     underlyingApproval: token.parseAmount(allowance).raw,
   } as unknown as ConstructorParameters<typeof MarketAccount>[0])
   mockReceipts.clear()
-  approveTx = jest.fn(async (_spender: string, value: BigNumber) => {
+  approveTx = jest.fn((_spender: string, value: BigNumber) => {
+    if (
+      asset === mainnetUSDT &&
+      account.underlyingApproval.gt(0) &&
+      value.gt(0)
+    ) {
+      throw Error("USDT requires a zero allowance before reapproval")
+    }
     account.underlyingApproval = value
-    mockReceipts.set("0xapprove", { status: "0x1" })
-    return "0xapprove"
+    const hash = value.isZero() ? "0xreset" : "0xapprove"
+    mockReceipts.set(hash, { status: "0x1" })
+    return hash
   })
   Reflect.set(token, "_contract", {
     interface: tokenInterface,
@@ -362,6 +393,64 @@ it.each([
     expect(blocked()).toBeNull()
   },
 )
+
+it.each([
+  { asset: mainnetUSDT, allowance: "1", resetFirst: true, safe: false },
+  { asset: mainnetUSDT, allowance: "1", resetFirst: true, safe: true },
+  { asset: mainnetUSDT, allowance: "0", resetFirst: false, safe: false },
+  { asset: testAsset, allowance: "1", resetFirst: false, safe: false },
+])(
+  "approves the termination amount for $asset with allowance $allowance (Safe $safe)",
+  async ({ asset, allowance, resetFirst, safe }) => {
+    mockSafeConnected = safe
+    mount({ asset, allowance, debt: "50", fixed: false })
+    const step = account.previewCloseMarket()
+    if (step.status !== CloseMarketStatus.InsufficientAllowance) {
+      throw Error("Expected termination to require approval")
+    }
+    open()
+    fireEvent.click(dialog().getByRole("button", { name: "Approve" }))
+
+    await screen.findByText(
+      "https://example.test/tx/0xapprove",
+      {},
+      { timeout: 4000 },
+    )
+    const approval = [market.address, step.outstanding.raw]
+    const expectedApprovals = resetFirst
+      ? [[market.address, BigNumber.from(0)], approval]
+      : [approval]
+    expect(approveTx.mock.calls).toEqual(expectedApprovals)
+    expect(mockSafeSend.mock.calls.map(([{ txs }]) => txs.length)).toEqual(
+      safe ? [expectedApprovals.length] : [],
+    )
+    expect(
+      dialog().getByRole("button", { name: "Repay and Terminate" }),
+    ).toBeEnabled()
+  },
+)
+
+it("lets the borrower retry a rejected USDT reset", async () => {
+  mount({ asset: mainnetUSDT, allowance: "1", debt: "50", fixed: false })
+  approveTx.mockRejectedValueOnce(Error("User rejected approval"))
+  open()
+  const approve = dialog().getByRole("button", { name: "Approve" })
+  fireEvent.click(approve)
+  await waitFor(() =>
+    expect(approveTx).toHaveBeenCalledWith(market.address, BigNumber.from(0)),
+  )
+  await waitFor(() => expect(approve).toBeEnabled())
+  expect(approveTx).toHaveBeenCalledTimes(1)
+  expect(
+    dialog().getByRole("button", { name: "Repay and Terminate" }),
+  ).toBeDisabled()
+
+  fireEvent.click(approve)
+  await screen.findByText("https://example.test/tx/0xapprove")
+  expect(
+    dialog().getByRole("button", { name: "Repay and Terminate" }),
+  ).toBeEnabled()
+})
 
 it.each([false, true])(
   "keeps the repayment flow and approval hash when debt reaches zero (initiallyBlocked=%s)",
