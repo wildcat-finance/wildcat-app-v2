@@ -35,13 +35,22 @@ import { theme } from "@/theme/theme"
 const mockBorrower = "0x0000000000000000000000000000000000000011"
 let mockChainId = 1
 let mockAddress = mockBorrower
+
 const mockReceipts = new Map<string, { status: string }>()
+let approveTx: jest.Mock
+const tokenInterface = new utils.Interface([
+  "function approve(address,uint256)",
+])
 const mockSigner = {
   _isSigner: true,
   get chainId() {
     return mockChainId
   },
   getAddress: async () => mockAddress,
+  sendUncheckedTransaction: ({ data }: { data: string }) => {
+    const [spender, amount] = tokenInterface.decodeFunctionData("approve", data)
+    return approveTx(spender, amount)
+  },
   provider: {
     send: async (method: string, params: unknown[]) =>
       method === "eth_getTransactionReceipt"
@@ -68,7 +77,7 @@ jest.mock("@/hooks/useCurrentNetwork", () => ({
   useCurrentNetwork: () => ({ targetChainId: mockChainId }),
 }))
 jest.mock("@safe-global/safe-apps-react-sdk", () => ({
-  useSafeAppsSDK: () => ({ connected: false, sdk: {}, safe: {} }),
+  useSafeAppsSDK: () => ({ connected: false, sdk: { txs: {} }, safe: {} }),
 }))
 jest.mock("@/hooks/useBlockExplorer", () => ({
   useBlockExplorer: () => ({
@@ -117,7 +126,6 @@ let market: Market
 let account: MarketAccount
 let rerender: () => void
 let closeTx: jest.Mock
-let approveTx: jest.Mock
 
 beforeAll(async () => {
   await i18n.init({
@@ -209,10 +217,10 @@ function mount({
   approveTx = jest.fn(async (_spender: string, value: BigNumber) => {
     account.underlyingApproval = value
     mockReceipts.set("0xapprove", { status: "0x1" })
-    return { hash: "0xapprove" }
+    return "0xapprove"
   })
   Reflect.set(token, "_contract", {
-    approve: approveTx,
+    interface: tokenInterface,
     allowance: async () => account.underlyingApproval,
   })
   client = new QueryClient({

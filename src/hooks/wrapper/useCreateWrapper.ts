@@ -13,11 +13,7 @@ import {
 import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersProvider } from "@/hooks/useEthersSigner"
-import { useScreenedSafeAppsSDK as useSafeAppsSDK } from "@/hooks/useScreenedSafeAppsSDK"
-import {
-  SAFE_EXECUTION_WAIT_OPTIONS,
-  waitForSafeTransactionExecution,
-} from "@/utils/transactions"
+import { useSafeTransaction } from "@/hooks/useSafeTransaction"
 
 const WRAPPER_TRANSFERS_DISABLED_ERROR =
   "A wrapper cannot be deployed when market transfers are disabled"
@@ -35,7 +31,8 @@ export const useCreateWrapper = ({
 }: UseCreateWrapperParams) => {
   const { targetChainId } = useCurrentNetwork()
   const { signer } = useEthersProvider({ chainId: market?.chainId })
-  const { connected: safeConnected, sdk } = useSafeAppsSDK()
+  const { connected: safeConnected, submitSafeTransaction } =
+    useSafeTransaction()
   const client = useQueryClient()
 
   const transfersDisabled = market?.hooksConfig?.transfersDisabled === true
@@ -74,20 +71,12 @@ export const useCreateWrapper = ({
 
       const chainId = market.chainId as SupportedChainId
       if (safeConnected) {
-        if (!sdk) throw new Error("No Safe SDK")
         const tx = WrapperFactory.populateCreateWrapper(
           chainId,
           signer,
           market.address,
         )
-        const { safeTxHash } = await sdk.txs.send({ txs: [tx] })
-        const transactionHash = await waitForSafeTransactionExecution(
-          sdk,
-          safeTxHash,
-          SAFE_EXECUTION_WAIT_OPTIONS,
-        )
-        await sdk.eth.getTransactionReceipt([transactionHash])
-        return transactionHash
+        return submitSafeTransaction([market.address], [tx])
       }
 
       const { wrapper: createdWrapper } = await WrapperFactory.createWrapper(

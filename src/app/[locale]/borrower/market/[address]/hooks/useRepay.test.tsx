@@ -225,10 +225,11 @@ function setup({ safe = false, approvalRequired = false } = {}) {
   const send = jest.fn().mockResolvedValue({ safeTxHash: safeHash })
   const getBySafeTxHash = jest
     .fn()
-    .mockResolvedValue({ txHash: transactionHash })
+    .mockResolvedValue({ txStatus: "SUCCESS", txHash: transactionHash })
   const getTransactionReceipt = jest.fn().mockResolvedValue(receipt)
   jest.mocked(useSafeAppsSDK).mockReturnValue({
     connected: safe,
+    safe: { safeAddress: borrower, chainId: 1 },
     sdk: { txs: { send, getBySafeTxHash }, eth: { getTransactionReceipt } },
   } as unknown as ReturnType<typeof useSafeAppsSDK>)
   jest.mocked(useCurrentNetwork).mockReturnValue({
@@ -355,11 +356,23 @@ describe("useRepay", () => {
 
       await fixture.repay(amount)
 
-      expect(fixture.processBatches).toHaveBeenCalledTimes(1)
-      expect(fixture.processBatches).toHaveBeenCalledWith(
-        BigNumber.from(amount),
-        2,
-      )
+      if (safe) {
+        const [{ txs }] = fixture.send.mock.calls[0]
+        expect(txs.map((tx: { data: string }) => tx.data)).toEqual([
+          marketInterface.encodeFunctionData(
+            "repayAndProcessUnpaidWithdrawalBatches",
+            [amount, 2],
+          ),
+        ])
+        expect(fixture.processBatches).not.toHaveBeenCalled()
+      } else {
+        expect(fixture.processBatches).toHaveBeenCalledTimes(1)
+        expect(fixture.processBatches).toHaveBeenCalledWith(
+          BigNumber.from(amount),
+          2,
+        )
+        expect(fixture.send).not.toHaveBeenCalled()
+      }
       expect(fixture.simulateCombined).toHaveBeenCalledWith(
         BigNumber.from(amount),
         2,
@@ -367,7 +380,6 @@ describe("useRepay", () => {
       )
       expect(fixture.simulateRepay).not.toHaveBeenCalled()
       expect(fixture.contractRepay).not.toHaveBeenCalled()
-      expect(fixture.send).not.toHaveBeenCalled()
       expect(fixture.setTxHash).toHaveBeenCalledWith(transactionHash)
     },
   )
@@ -628,14 +640,63 @@ describe("useRepay", () => {
 
     await fixture.repay(4_000_000)
 
-    expect(fixture.contractRepay).toHaveBeenCalledTimes(1)
-    expect(fixture.send).not.toHaveBeenCalled()
+    const [{ txs }] = fixture.send.mock.calls[0]
+    expect(txs.map((tx: { data: string }) => tx.data)).toEqual([
+      marketInterface.encodeFunctionData("repay", [4_000_000]),
+    ])
+    expect(fixture.contractRepay).not.toHaveBeenCalled()
     expect(fixture.getBySafeTxHash).toHaveBeenCalledWith(safeHash)
     expect(fixture.getTransactionReceipt).toHaveBeenCalledWith([
       transactionHash,
     ])
     expect(fixture.setTxHash).toHaveBeenCalledWith(transactionHash)
     expect(fixture.processBatches).not.toHaveBeenCalled()
+  })
+
+  it("allows a fresh proposal after the Safe cancels its approval and repayment", async () => {
+    const fixture = setup({ safe: true, approvalRequired: true })
+    fixture.getBySafeTxHash.mockResolvedValueOnce({
+      txStatus: "CANCELLED",
+      txHash: null,
+    })
+    await expect(fixture.repay(4_000_000)).rejects.toThrow(
+      "Safe transaction cancelled",
+    )
+    expect(fixture.send).toHaveBeenCalledTimes(1)
+    expect(fixture.getTransactionReceipt).not.toHaveBeenCalled()
+
+    await fixture.repay(4_000_000)
+    expect(fixture.send).toHaveBeenCalledTimes(2)
+    expect(fixture.setTxHash).toHaveBeenCalledWith(transactionHash)
+  })
+
+  it("rechecks the same repayment after a receipt timeout, even if the market has since closed", async () => {
+    jest.useFakeTimers()
+    try {
+      const fixture = setup({ safe: true, approvalRequired: true })
+      fixture.getTransactionReceipt.mockResolvedValue(null)
+      await act(async () => {
+        const failure = expect(
+          fixture.result.current.mutateAsync(
+            fixture.token.getAmount(4_000_000),
+          ),
+        ).rejects.toThrow("Could not confirm the Safe transaction receipt")
+        await jest.advanceTimersByTimeAsync(123_000)
+        await failure
+      })
+      fixture.freshState.isClosed = true
+      fixture.getTransactionReceipt.mockResolvedValue({
+        transactionHash,
+        status: 1,
+      })
+
+      await fixture.repay(4_000_000)
+      expect(fixture.send).toHaveBeenCalledTimes(1)
+      expect(fixture.getBySafeTxHash).toHaveBeenCalledTimes(2)
+      expect(fixture.setTxHash).toHaveBeenLastCalledWith(transactionHash)
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it("does not submit on the wrong network", async () => {

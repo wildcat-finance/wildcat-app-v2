@@ -1,3 +1,8 @@
+import type { JsonRpcSigner } from "@ethersproject/providers"
+import type SafeAppsSDK from "@safe-global/safe-apps-sdk"
+import type { Token, TokenAmount } from "@wildcatfi/wildcat-sdk"
+import { BigNumber } from "ethers"
+
 const isRevertedReceiptStatus = (status: unknown): boolean =>
   status === "reverted" ||
   status === false ||
@@ -24,10 +29,13 @@ export const assertTransactionSucceeded = <T>(
     return receipt
   }
   if (isRevertedReceiptStatus(status)) {
-    throw Error(
-      transactionHash
-        ? `Transaction reverted: ${transactionHash}`
-        : "Transaction reverted",
+    throw Object.assign(
+      Error(
+        transactionHash
+          ? `Transaction reverted: ${transactionHash}`
+          : "Transaction reverted",
+      ),
+      { name: "TransactionRevertedError" },
     )
   }
   throw Error(
@@ -38,6 +46,7 @@ export const assertTransactionSucceeded = <T>(
 }
 
 export type SafeTransactionDetails = {
+  txId?: string
   txStatus?:
     | "AWAITING_CONFIRMATIONS"
     | "AWAITING_EXECUTION"
@@ -100,6 +109,7 @@ type TimedRead<T> =
 
 const createPolledRead = <T>(start: () => Promise<T>, retryAfterMs: number) => {
   let requestCount = 0
+  let lastCompleted = 0
   let current:
     | { id: number; startedAt: number; done: Promise<void> }
     | undefined
@@ -112,19 +122,19 @@ const createPolledRead = <T>(start: () => Promise<T>, retryAfterMs: number) => {
     ) {
       requestCount += 1
       const id = requestCount
+      const finish = (result: TimedRead<T>) => {
+        // A retry can still be in flight when the earlier read comes back.
+        if (id > lastCompleted) {
+          lastCompleted = id
+          settled = result
+        }
+        if (current?.id === id) current = undefined
+      }
       const done = Promise.resolve()
         .then(start)
         .then(
-          (value) => {
-            if (current?.id !== id) return
-            settled = { status: "value", value }
-            current = undefined
-          },
-          (error) => {
-            if (current?.id !== id) return
-            settled = { status: "error", error }
-            current = undefined
-          },
+          (value) => finish({ status: "value", value }),
+          (error) => finish({ status: "error", error }),
         )
       current = { id, startedAt: Date.now(), done }
     }
@@ -174,6 +184,10 @@ export class SafeTransactionTerminalError extends Error {
   }
 }
 
+export const isFinalSafeTransactionError = (error: unknown) =>
+  error instanceof SafeTransactionTerminalError ||
+  (error instanceof Error && error.name === "TransactionRevertedError")
+
 const SAFE_EXECUTION_POLL_INTERVAL_MS = 1000
 const SAFE_EXECUTION_SLOW_POLL_INTERVAL_MS = 5000
 const SAFE_EXECUTION_FAST_POLL_WINDOW_MS = 60_000
@@ -184,102 +198,92 @@ const SAFE_OUTCOME_GRACE_MS = 15_000
 const createSafeExecutionTimeoutError = (
   safeTxHash: string,
   timeoutMs: number,
-) => {
-  const error = Error(
-    `Safe transaction ${safeTxHash} has not executed after` +
-      ` ${Math.round(timeoutMs / 1000)}s. It may still be queued; check its` +
-      ` signature and execution status in Safe.`,
+  txId?: string,
+) =>
+  Object.assign(
+    Error(
+      `Safe transaction ${safeTxHash} has not executed after ${Math.round(
+        timeoutMs / 1000,
+      )}s. Check the proposal in Safe.`,
+    ),
+    { name: "SafeExecutionTimeoutError", txId },
   )
-  error.name = "SafeExecutionTimeoutError"
-  return error
-}
 
-export type SafeTransactionExecutionOptions = {
-  pollIntervalMs?: number
-  slowPollIntervalMs?: number
-  fastPollWindowMs?: number
-  serviceFailureGraceMs?: number
-  timeoutMs?: number
-  onWaiting?: (elapsedMs: number) => void
-}
-
-export const SAFE_EXECUTION_WAIT_OPTIONS: SafeTransactionExecutionOptions = {
-  slowPollIntervalMs: SAFE_EXECUTION_SLOW_POLL_INTERVAL_MS,
-  fastPollWindowMs: SAFE_EXECUTION_FAST_POLL_WINDOW_MS,
-  serviceFailureGraceMs: SAFE_EXECUTION_SERVICE_FAILURE_GRACE_MS,
-  timeoutMs: SAFE_EXECUTION_TIMEOUT_MS,
-}
-
-export const waitForSafeTransactionExecution = async (
-  sdk: SafeSdkLike,
-  safeTxHash: string,
-  {
-    pollIntervalMs = SAFE_EXECUTION_POLL_INTERVAL_MS,
-    slowPollIntervalMs = pollIntervalMs,
-    fastPollWindowMs = Number.POSITIVE_INFINITY,
-    serviceFailureGraceMs = 0,
-    timeoutMs,
-    onWaiting,
-  }: SafeTransactionExecutionOptions = {},
-): Promise<string> => {
-  const startedAt = Date.now()
-  let firstFailureAt: number | undefined
-
-  /* eslint-disable no-await-in-loop */
-  for (;;) {
-    const elapsedMs = Date.now() - startedAt
-    if (timeoutMs !== undefined && elapsedMs >= timeoutMs) {
-      throw createSafeExecutionTimeoutError(safeTxHash, timeoutMs)
-    }
-
-    try {
-      const request = sdk.txs.getBySafeTxHash(safeTxHash)
-      let transaction: SafeTransactionDetails | null | undefined
-      if (timeoutMs === undefined) {
-        transaction = await request
-      } else {
-        const result = await waitUpTo(request, timeoutMs - elapsedMs)
-        if (result === WAIT_TIMED_OUT) {
-          throw createSafeExecutionTimeoutError(safeTxHash, timeoutMs)
-        }
-        transaction = result
-      }
-      const resolution = getSafeTransactionResolution(transaction)
-      firstFailureAt = undefined
-      if (resolution.status === "executed") {
-        return resolution.transactionHash
-      }
-      if (resolution.status === "terminal") {
-        throw new SafeTransactionTerminalError(
-          safeTxHash,
-          resolution.transactionStatus,
-          resolution.transactionHash,
-        )
-      }
-    } catch (error) {
-      if (
-        error instanceof SafeTransactionTerminalError ||
-        (error instanceof Error && error.name === "SafeExecutionTimeoutError")
-      ) {
-        throw error
-      }
-      if (firstFailureAt === undefined) firstFailureAt = Date.now()
-      if (Date.now() - firstFailureAt >= serviceFailureGraceMs) throw error
-    }
-
-    onWaiting?.(elapsedMs)
-    await delay(
-      elapsedMs < fastPollWindowMs ? pollIntervalMs : slowPollIntervalMs,
-    )
-  }
-  /* eslint-enable no-await-in-loop */
-}
+export const isSafeExecutionTimeoutError = (
+  error: unknown,
+): error is Error & { txId?: string } =>
+  error instanceof Error && error.name === "SafeExecutionTimeoutError"
 
 const APPROVAL_CONFIRMATION_POLL_INTERVAL_MS = 1000
 const APPROVAL_CONFIRMATION_TIMEOUT_MS = 300_000
 const APPROVAL_ALLOWANCE_GRACE_MS = 15_000
 const APPROVAL_ALLOWANCE_RECONCILIATION_MS = 15_000
 const APPROVAL_READ_RETRY_MS = 15_000
+
+export const waitForSafeTransaction = async (
+  sdk: SafeAppsSDK,
+  safeTxHash: string,
+  onTransactionHash?: (hash: string) => void,
+): Promise<string> => {
+  const startedAt = Date.now()
+  let lastResponseAt = startedAt
+  let hash: string | undefined
+  const readStatus = createPolledRead(
+    () => sdk.txs.getBySafeTxHash(safeTxHash),
+    APPROVAL_READ_RETRY_MS,
+  )
+  /* eslint-disable no-await-in-loop */
+  for (;;) {
+    const read = await readStatus(SAFE_EXECUTION_POLL_INTERVAL_MS)
+    const elapsed = Date.now() - startedAt
+    if (read.status === "value" && read.value?.txStatus) {
+      lastResponseAt = Date.now()
+      const { txHash, txStatus } = read.value
+      if (txHash && hash !== txHash) {
+        hash = txHash
+        onTransactionHash?.(hash)
+      }
+      if (txStatus === "CANCELLED" || txStatus === "FAILED") {
+        throw new SafeTransactionTerminalError(safeTxHash, txStatus, hash)
+      }
+      // A mined Safe transaction can still have failed inside execTransaction.
+      if (txStatus === "SUCCESS" && hash) break
+    } else if (
+      Date.now() - lastResponseAt >=
+      SAFE_EXECUTION_SERVICE_FAILURE_GRACE_MS
+    ) {
+      throw read.status === "error"
+        ? read.error
+        : Error(`Safe service did not confirm ${safeTxHash}`)
+    }
+    if (elapsed >= SAFE_EXECUTION_TIMEOUT_MS)
+      throw createSafeExecutionTimeoutError(safeTxHash, elapsed)
+    await delay(
+      elapsed < SAFE_EXECUTION_FAST_POLL_WINDOW_MS
+        ? SAFE_EXECUTION_POLL_INTERVAL_MS
+        : SAFE_EXECUTION_SLOW_POLL_INTERVAL_MS,
+    )
+  }
+
+  const deadline = Date.now() + SAFE_EXECUTION_SERVICE_FAILURE_GRACE_MS
+  const executionHash = hash
+  const readReceipt = createPolledRead(
+    () => sdk.eth.getTransactionReceipt([executionHash]),
+    APPROVAL_READ_RETRY_MS,
+  )
+  while (Date.now() < deadline) {
+    const receipt = await readReceipt(SAFE_EXECUTION_POLL_INTERVAL_MS)
+    if (receipt.status === "value" && receipt.value != null) {
+      assertTransactionSucceeded(receipt.value, executionHash)
+      return executionHash
+    }
+    await delay(SAFE_EXECUTION_POLL_INTERVAL_MS)
+  }
+  /* eslint-enable no-await-in-loop */
+  throw Error(
+    `Could not confirm the Safe transaction receipt: ${executionHash}`,
+  )
+}
 
 const createApprovalConfirmationTimeoutError = (
   transactionHash: string,
@@ -330,7 +334,7 @@ export const waitForApproval = async ({
   safeSdk,
   onTransactionHash,
   onWaitingForSafeExecution,
-  cancelled,
+  replacement,
   pollingIntervalMs = APPROVAL_CONFIRMATION_POLL_INTERVAL_MS,
   timeoutMs = APPROVAL_CONFIRMATION_TIMEOUT_MS,
   safeExecutionTimeoutMs = SAFE_EXECUTION_TIMEOUT_MS,
@@ -345,7 +349,7 @@ export const waitForApproval = async ({
   safeSdk?: SafeSdkLike
   onTransactionHash?: (hash: string) => void
   onWaitingForSafeExecution?: (elapsedMs: number) => void
-  cancelled?: Promise<never>
+  replacement?: Promise<string | undefined>
   pollingIntervalMs?: number
   timeoutMs?: number
   safeExecutionTimeoutMs?: number
@@ -371,6 +375,7 @@ export const waitForApproval = async ({
   let allowanceReadyAt: number | undefined
   let allowanceObserved: boolean | undefined
   let safeOutcomeConfirmed = !safeConnected
+  let safeTxId: string | undefined
   let safeOutcomeGraceStartedAt: number | undefined
   let firstSafeFailureAt: number | undefined
   let lastSafeError: unknown
@@ -380,9 +385,17 @@ export const waitForApproval = async ({
   if (transactionHash) onTransactionHash?.(transactionHash)
 
   let cancellation: { error: unknown } | undefined
-  cancelled?.catch((error) => {
-    cancellation = { error }
-  })
+  replacement?.then(
+    (replacementHash) => {
+      if (replacementHash) {
+        transactionHash = replacementHash
+        onTransactionHash?.(replacementHash)
+      }
+    },
+    (error) => {
+      cancellation = { error }
+    },
+  )
 
   const readSafe = createPolledRead(() => {
     if (!safeSdk) throw Error("No Safe SDK")
@@ -410,7 +423,6 @@ export const waitForApproval = async ({
 
   /* eslint-disable no-await-in-loop */
   for (;;) {
-    if (cancellation) throw cancellation.error
     const readTimeoutMs = Math.max(1, pollingIntervalMs)
     const [allowanceRead, safeRead, receiptRead] = await Promise.all([
       readAllowance(readTimeoutMs),
@@ -420,11 +432,13 @@ export const waitForApproval = async ({
       transactionHash ? readReceipt(readTimeoutMs) : Promise.resolve(undefined),
     ])
     const observedAt = Date.now()
+    if (cancellation) throw cancellation.error
 
     if (safeRead) {
       if (safeRead.status === "value") {
         firstSafeFailureAt = undefined
         lastSafeError = undefined
+        safeTxId = safeRead.value?.txId ?? safeTxId
         const resolution = getSafeTransactionResolution(safeRead.value)
         if (resolution.status === "terminal") {
           const error = new SafeTransactionTerminalError(
@@ -483,7 +497,10 @@ export const waitForApproval = async ({
 
     if (allowanceReadyAt !== undefined) {
       if (successfulReceipt === undefined) {
-        if (observedAt - allowanceReadyAt >= allowanceGraceMs) {
+        if (
+          allowanceRead.status === "value" &&
+          observedAt - allowanceReadyAt >= allowanceGraceMs
+        ) {
           return {
             transactionHash: transactionHash ?? submittedHash,
             confirmedBy: "allowance",
@@ -523,6 +540,7 @@ export const waitForApproval = async ({
       throw createSafeExecutionTimeoutError(
         submittedHash,
         safeExecutionTimeoutMs,
+        safeTxId,
       )
     }
     if (
@@ -561,21 +579,129 @@ export const toReceiptRequestProvider = (
   request: ({ method, params }) => provider.send(method, params),
 })
 
-const isCancellingReplacement = (error: unknown): boolean =>
-  typeof error === "object" &&
-  error !== null &&
-  "code" in error &&
-  error.code === "TRANSACTION_REPLACED" &&
-  "cancelled" in error &&
-  error.cancelled === true
+// Ethers normally looks up the transaction before returning its hash. Run its
+// nonce replacement check alongside the receipt and allowance reads instead.
+const watchApprovalReplacement = async (
+  { provider }: JsonRpcSigner,
+  hash: string,
+  signal: AbortSignal,
+) => {
+  const deadline = Date.now() + APPROVAL_CONFIRMATION_TIMEOUT_MS
+  try {
+    const startBlock = await provider.getBlockNumber()
+    /* eslint-disable no-await-in-loop */
+    while (!signal.aborted && Date.now() < deadline) {
+      const tx = await provider.getTransaction(hash)
+      if (signal.aborted) return undefined
+      if (tx?.to) {
+        const { from, nonce, to, data, value } = tx
+        // Ethers v5's public hash-only wait omits the nonce replacement check.
+        // eslint-disable-next-line no-underscore-dangle
+        await provider._waitForTransaction(
+          hash,
+          1,
+          Math.max(1, deadline - Date.now()),
+          {
+            startBlock,
+            from,
+            nonce,
+            to,
+            data,
+            value,
+          },
+        )
+        return undefined
+      }
+      await delay(provider.pollingInterval)
+    }
+    /* eslint-enable no-await-in-loop */
+  } catch (error) {
+    const replacement = error as {
+      code?: string
+      cancelled?: boolean
+      receipt?: { transactionHash?: string }
+    } | null
+    if (!signal.aborted && replacement?.code === "TRANSACTION_REPLACED") {
+      if (replacement.cancelled) throw error
+      if (typeof replacement.receipt?.transactionHash === "string") {
+        return replacement.receipt.transactionHash
+      }
+    }
+  }
+  return undefined
+}
 
-export const rejectOnTransactionCancelled = (tx: {
-  wait: () => Promise<unknown>
-}): Promise<never> =>
-  new Promise<never>((_, reject) => {
-    Promise.resolve()
-      .then(() => tx.wait())
-      .catch((error) => {
-        if (isCancellingReplacement(error)) reject(error)
-      })
+export const approveToken = async ({
+  signer,
+  token,
+  owner,
+  spender,
+  amount,
+  resetFirst,
+  safeSdk,
+  onTransactionHash,
+  onWaitingForSafeExecution,
+}: {
+  signer: JsonRpcSigner
+  token: Token
+  owner: string
+  spender: string
+  amount: TokenAmount
+  resetFirst?: boolean
+  safeSdk?: SafeAppsSDK
+  onTransactionHash?: (hash: string) => void
+  onWaitingForSafeExecution?: (elapsedMs: number) => void
+}) => {
+  const approval = (value: BigNumber) => ({
+    to: token.address,
+    data: token.contract.interface.encodeFunctionData("approve", [
+      spender,
+      value,
+    ]),
+    value: "0",
   })
+  const confirm = (
+    hash: string,
+    value: BigNumber,
+    replacement?: Promise<string | undefined>,
+  ) =>
+    waitForApproval({
+      hash,
+      provider: toReceiptRequestProvider(signer.provider),
+      isAllowanceSufficient: async () => {
+        const allowance = await token.contract.allowance(owner, spender)
+        return isApprovalAllowanceSufficient(
+          allowance.toBigInt(),
+          value.toBigInt(),
+        )
+      },
+      safeConnected: !!safeSdk,
+      safeSdk,
+      onTransactionHash,
+      onWaitingForSafeExecution,
+      replacement,
+    })
+  const zero = BigNumber.from(0)
+  if (safeSdk) {
+    const txs = resetFirst
+      ? [approval(zero), approval(amount.raw)]
+      : [approval(amount.raw)]
+    const { safeTxHash } = await safeSdk.txs.send({ txs })
+    return confirm(safeTxHash, amount.raw)
+  }
+  const send = async (value: BigNumber) => {
+    const hash = await signer.sendUncheckedTransaction(approval(value))
+    const stop = new AbortController()
+    try {
+      return await confirm(
+        hash,
+        value,
+        watchApprovalReplacement(signer, hash, stop.signal),
+      )
+    } finally {
+      stop.abort()
+    }
+  }
+  if (resetFirst) await send(zero)
+  return send(amount.raw)
+}

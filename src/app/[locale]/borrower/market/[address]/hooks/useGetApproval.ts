@@ -1,4 +1,3 @@
-import { useSafeAppsSDK } from "@safe-global/safe-apps-react-sdk"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Market, Token, TokenAmount } from "@wildcatfi/wildcat-sdk"
 import { useAccount } from "wagmi"
@@ -7,13 +6,11 @@ import { toastRequest } from "@/components/Toasts"
 import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersSigner } from "@/hooks/useEthersSigner"
+import { useScreenedSafeAppsSDK as useSafeAppsSDK } from "@/hooks/useScreenedSafeAppsSDK"
 import {
-  isApprovalAllowanceSufficient,
+  approveToken,
   isApprovalAllowanceMismatchError,
   isApprovalConfirmationTimeoutError,
-  rejectOnTransactionCancelled,
-  toReceiptRequestProvider,
-  waitForApproval,
 } from "@/utils/transactions"
 
 export const useApprove = (
@@ -53,35 +50,16 @@ export const useApprove = (
         throw Error("Signing account does not match connected account")
       }
 
-      const approve = async () => {
-        const tx = await token.contract.approve(
-          market.address.toLowerCase(),
-          tokenAmount.raw,
-        )
-
-        return waitForApproval({
-          provider: toReceiptRequestProvider(signer.provider),
-          hash: tx.hash,
-          isAllowanceSufficient: async () => {
-            const allowance = await token.contract.allowance(
-              signingAddress,
-              market.address,
-            )
-            return isApprovalAllowanceSufficient(
-              allowance.toBigInt(),
-              tokenAmount.raw.toBigInt(),
-            )
-          },
-          safeConnected,
-          safeSdk: sdk,
-          onTransactionHash: setTxHash,
-          cancelled: safeConnected
-            ? undefined
-            : rejectOnTransactionCancelled(tx),
-        })
-      }
-
-      return approve()
+      if (safeConnected && !sdk) throw Error("No Safe SDK")
+      return approveToken({
+        signer,
+        token,
+        owner: signingAddress,
+        spender: market.address,
+        amount: tokenAmount,
+        safeSdk: safeConnected ? sdk : undefined,
+        onTransactionHash: setTxHash,
+      })
     },
     onSuccess() {
       client.invalidateQueries({

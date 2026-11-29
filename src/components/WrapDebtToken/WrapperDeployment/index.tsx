@@ -32,7 +32,7 @@ export const WrapperDeployment = ({
           pending: "Deploying wrapper...",
           success: "Wrapper deployed",
           error: "Failed to deploy wrapper",
-        })
+        }).catch(() => undefined)
       }
       isCreatingWrapper={isCreatingWrapper}
       disableCreateWrapper={!canCreateWrapper}
