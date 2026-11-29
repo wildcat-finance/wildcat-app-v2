@@ -17,6 +17,7 @@ export const useApprove = (
   token: Token,
   market: Market,
   setTxHash?: (hash: string) => void,
+  resetFirst = false,
 ) => {
   const { targetChainId } = useCurrentNetwork()
   const { address } = useAccount()
@@ -57,6 +58,7 @@ export const useApprove = (
         owner: signingAddress,
         spender: market.address,
         amount: tokenAmount,
+        resetFirst,
         safeSdk: safeConnected ? sdk : undefined,
         onTransactionHash: setTxHash,
       })
