@@ -1,14 +1,14 @@
 {
   "counts": {
-    "bytes_binary": 4102227,
+    "bytes_binary": 4572486,
     "bytes_generated": 9015991,
-    "bytes_lockfile": 2178869,
+    "bytes_lockfile": 1801152,
     "files_skipped_unreadable": 0,
-    "files_walked": 1272
+    "files_walked": 1584
   },
   "entries": [
     {
-      "bytes": 2178869,
+      "bytes": 1801152,
       "category": "lockfile",
       "evidence": "lockfile name package-lock.json",
       "grade": "hard",
@@ -111,6 +111,20 @@
       "evidence": "file signature gzip",
       "grade": "hard",
       "path": "src/lib/export/__fixtures__/reference-market-c-25632396.json.gz"
+    },
+    {
+      "bytes": 224139,
+      "category": "binary",
+      "evidence": "file signature gzip",
+      "grade": "hard",
+      "path": "src/lib/export/__fixtures__/v25-revolving.json.gz"
+    },
+    {
+      "bytes": 246120,
+      "category": "binary",
+      "evidence": "file signature gzip",
+      "grade": "hard",
+      "path": "src/lib/export/__fixtures__/v25-standard.json.gz"
     },
     {
       "bytes": 7567063,

@@ -1,9 +1,9 @@
 {
   "counts": {
-    "bytes_asset": 208339,
+    "bytes_asset": 208544,
     "bytes_binary": 102801,
-    "bytes_blob": 186479,
-    "bytes_generated": 308929
+    "bytes_blob": 183457,
+    "bytes_generated": 470131
   },
   "entries": [
     {
@@ -126,6 +126,13 @@
       "path": "prisma/migrations/20260623000000_non_mla_lender_acknowledgement/migration.sql"
     },
     {
+      "bytes": 161202,
+      "category": "generated",
+      "evidence": "sql file under a migrations directory segment",
+      "grade": "candidate",
+      "path": "prisma/migrations/20260728000000_v2_5_default_mla_templates/migration.sql"
+    },
+    {
       "bytes": 2417,
       "category": "generated",
       "evidence": "sql file under a migrations directory segment",
@@ -175,7 +182,7 @@
       "path": "public/wildcat-logo.svg"
     },
     {
-      "bytes": 166377,
+      "bytes": 163355,
       "category": "blob",
       "evidence": "mean line length above 400 in the first 4096 bytes",
       "grade": "candidate",
@@ -460,6 +467,13 @@
       "evidence": "svg root element in the first 4096 bytes",
       "grade": "candidate",
       "path": "src/assets/icons/edit_icon.svg"
+    },
+    {
+      "bytes": 205,
+      "category": "asset",
+      "evidence": "svg root element in the first 4096 bytes",
+      "grade": "candidate",
+      "path": "src/assets/icons/expand_icon.svg"
     },
     {
       "bytes": 778,
