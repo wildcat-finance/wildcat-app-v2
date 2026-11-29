@@ -1,4 +1,3 @@
-import { useSafeAppsSDK } from "@safe-global/safe-apps-react-sdk"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Market, Token, TokenAmount } from "@wildcatfi/wildcat-sdk"
 import { useAccount } from "wagmi"
@@ -7,6 +6,12 @@ import { toastRequest } from "@/components/Toasts"
 import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersSigner } from "@/hooks/useEthersSigner"
+import { useScreenedSafeAppsSDK as useSafeAppsSDK } from "@/hooks/useScreenedSafeAppsSDK"
+import {
+  approveToken,
+  isApprovalAllowanceMismatchError,
+  isApprovalConfirmationTimeoutError,
+} from "@/utils/transactions"
 
 export const useApprove = (
   token: Token,
@@ -45,31 +50,16 @@ export const useApprove = (
         throw Error("Signing account does not match connected account")
       }
 
-      const approve = async () => {
-        const tx = await token.contract.approve(
-          market.address.toLowerCase(),
-          tokenAmount.raw,
-        )
-
-        if (!safeConnected && setTxHash) setTxHash(tx.hash)
-
-        if (safeConnected) {
-          const checkTransaction = async () => {
-            const transactionBySafeHash = await sdk.txs.getBySafeTxHash(tx.hash)
-            if (transactionBySafeHash?.txHash) {
-              if (setTxHash) setTxHash(transactionBySafeHash.txHash)
-            } else {
-              setTimeout(checkTransaction, 1000)
-            }
-          }
-
-          await checkTransaction()
-        }
-
-        return tx.wait()
-      }
-
-      await approve()
+      if (safeConnected && !sdk) throw Error("No Safe SDK")
+      return approveToken({
+        signer,
+        token,
+        owner: signingAddress,
+        spender: market.address,
+        amount: tokenAmount,
+        safeSdk: safeConnected ? sdk : undefined,
+        onTransactionHash: setTxHash,
+      })
     },
     onSuccess() {
       client.invalidateQueries({
@@ -85,8 +75,17 @@ export const useApprove = (
   const approveWithToast = async (tokenAmount: TokenAmount) => {
     await toastRequest(mutation.mutateAsync(tokenAmount), {
       pending: `Approving ${tokenAmount.format()} ${token.symbol}...`,
-      success: `Successfully approved ${tokenAmount.format()} ${token.symbol}`,
-      error: "Failed to approve",
+      success: (confirmation) =>
+        confirmation.confirmedBy === "allowance"
+          ? `${tokenAmount.format()} ${token.symbol} allowance is ready`
+          : `Successfully approved ${tokenAmount.format()} ${token.symbol}`,
+      getErrorMessage: (error) => {
+        if (isApprovalAllowanceMismatchError(error))
+          return `Approved ${token.symbol} allowance is smaller than requested`
+        if (isApprovalConfirmationTimeoutError(error))
+          return `${token.symbol} approval not confirmed yet. Check the transaction and try again`
+        return "Failed to approve"
+      },
     })
   }
 
