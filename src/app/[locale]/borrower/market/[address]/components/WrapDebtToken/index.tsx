@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next"
 
 import { NoWrapperState } from "@/components/WrapDebtToken/NoWrapperState"
 import { WrapperDeployment } from "@/components/WrapDebtToken/WrapperDeployment"
+import { WrapperLookupError } from "@/components/WrapDebtToken/WrapperLookupError"
 import { WrapperSection } from "@/components/WrapDebtToken/WrapperSection"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
 import { useAppDispatch } from "@/store/hooks"
@@ -18,9 +19,9 @@ export type WrapDebtTokenProps = {
   wrapper: TokenWrapper | undefined
   hasWrapper: boolean
   hasFactory: boolean
-  isWrapperLookupLoading: boolean
   isWrapperLoading: boolean
   isWrapperError: boolean
+  onRetryWrapper?: () => void
 }
 
 export const WrapDebtToken = ({
@@ -28,9 +29,9 @@ export const WrapDebtToken = ({
   wrapper,
   hasWrapper,
   hasFactory,
-  isWrapperLookupLoading,
   isWrapperLoading,
   isWrapperError,
+  onRetryWrapper,
 }: WrapDebtTokenProps) => {
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
@@ -54,7 +55,7 @@ export const WrapDebtToken = ({
         />
       )}
 
-      {hasFactory && !hasWrapper && !isWrapperLookupLoading && (
+      {hasFactory && !hasWrapper && !isWrapperLoading && !isWrapperError && (
         <WrapperDeployment
           market={market}
           hasFactory={hasFactory}
@@ -62,7 +63,7 @@ export const WrapDebtToken = ({
         />
       )}
 
-      {hasFactory && isWrapperLookupLoading && (
+      {hasFactory && isWrapperLoading && !isWrapperError && (
         <Typography variant="text3" color={COLORS.manate}>
           {t("marketDetails.borrower.wrapper.checkingStatus")}
         </Typography>
@@ -77,10 +78,8 @@ export const WrapDebtToken = ({
         />
       )}
 
-      {hasWrapper && (isWrapperLoading || isWrapperError) && (
-        <Typography variant="text3" color={COLORS.manate}>
-          {t("marketDetails.borrower.wrapper.loadingDetails")}
-        </Typography>
+      {hasFactory && isWrapperError && onRetryWrapper && (
+        <WrapperLookupError onRetry={onRetryWrapper} />
       )}
     </Box>
   )

@@ -1,3 +1,5 @@
+import { useEffect } from "react"
+
 import { useQuery } from "@tanstack/react-query"
 import {
   hasDeploymentAddress,
@@ -12,7 +14,7 @@ import {
   getWrapperDiscoveryAttentionRefetch,
   getWrapperDiscoveryRefetchInterval,
 } from "@/hooks/wrapper/wrapperDiscoveryPolicy"
-import { useSubgraphClient } from "@/providers/SubgraphProvider"
+import { getAppSubgraphClient } from "@/lib/gateway/client"
 
 type UseWrapperForMarketResult = {
   wrapper: TokenWrapper | undefined
@@ -30,7 +32,6 @@ export const useWrapperForMarket = (
 ): UseWrapperForMarketResult => {
   const { provider, signer } = useEthersProvider({ chainId: market?.chainId })
   const signerOrProvider = signer ?? provider
-  const subgraphClient = useSubgraphClient()
 
   const chainId = market?.chainId as SupportedChainId | undefined
   const hasFactory =
@@ -47,12 +48,12 @@ export const useWrapperForMarket = (
     queryFn: async () => {
       if (!market || !signerOrProvider || !chainId) throw new Error("No market")
       const discovered = await TokenWrapper.fromMarketWithSubgraph(
-        subgraphClient,
+        getAppSubgraphClient(chainId),
         {
           chainId,
           signerOrProvider,
           market: market.address,
-          fetchPolicy: "cache-first",
+          fetchPolicy: "network-only",
           fallbackToFactory: true,
         },
       )
@@ -65,7 +66,12 @@ export const useWrapperForMarket = (
       getWrapperDiscoveryAttentionRefetch(!!currentQuery.state.data),
   })
 
-  const wrapper = query.data ?? undefined
+  const wrapper =
+    hasFactory && signerOrProvider ? query.data ?? undefined : undefined
+  useEffect(() => {
+    if (wrapper && signerOrProvider && wrapper.provider !== signerOrProvider)
+      wrapper.provider = signerOrProvider
+  }, [wrapper, signerOrProvider])
   const wrapperAddress = wrapper?.address
   const hasWrapper = !!wrapper
 

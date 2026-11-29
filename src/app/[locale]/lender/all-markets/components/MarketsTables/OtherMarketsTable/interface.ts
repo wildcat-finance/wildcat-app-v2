@@ -1,3 +1,5 @@
+import type { ReactNode } from "react"
+
 import {
   DepositStatus,
   MarketAccount,
@@ -6,7 +8,7 @@ import {
 
 import { BorrowerWithName } from "@/app/[locale]/borrower/hooks/useBorrowerNames"
 import { SmallFilterSelectItem } from "@/components/SmallFilterSelect"
-import { getMarketImplementationType } from "@/utils/marketImplementation"
+import type { DestinationsState } from "@/hooks/destinations/useDestinations"
 import {
   MarketOnboardingByAddress,
   MarketOnboardingMode,
@@ -16,24 +18,26 @@ import { getMarketTypeChip } from "@/utils/marketType"
 
 export type OtherMarketsTableModel = {
   id: string
-  implementationType: ReturnType<typeof getMarketImplementationType>
   chainId: number
   status: ReturnType<typeof getMarketStatusChip>
   term: ReturnType<typeof getMarketTypeChip>
   name: string
   borrower: string | undefined
   borrowerAddress: string | undefined
+  borrowerDefaultedCount: number
   asset: string
   debt: TokenAmount | undefined
   capacity: TokenAmount
   apr: number
   withdrawalBatchDuration: number
   onboardingMode: MarketOnboardingMode | undefined
+  depositStatus: DepositStatus
   acceptsKyc: boolean
   canRequestFromBorrower: boolean
-  depositStatus: DepositStatus
   button?: string
   capacityLeft: TokenAmount
+  destinationsCount: number
+  marketTokenSymbol: string
 }
 
 export type OtherMarketsTableProps = {
@@ -45,5 +49,9 @@ export type OtherMarketsTableProps = {
     nameFilter: string
     assetFilter: SmallFilterSelectItem[]
     statusFilter: MarketStatus[]
+    withdrawalCycleFilter?: SmallFilterSelectItem[]
+    composableOnly?: boolean
   }
+  destinations: DestinationsState
+  mobileHeader?: ReactNode
 }

@@ -8,8 +8,7 @@ import { currentReturnTarget } from "@/utils/returnTarget"
 
 /// Party-aware re-acceptance CTA for accounts that signed an older ToU version
 /// or declined the current one. Same flow as the re-acceptance modal (borrower
-/// accounts sign with their organization name); the legacy SignButton stays
-/// lender-only for first-time onboarding and its old-table dual-write.
+/// accounts sign with their organization name).
 export const ReacceptButton = ({
   party,
 }: {

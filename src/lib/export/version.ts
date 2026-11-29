@@ -1,0 +1,3 @@
+export const EXPORT_PIPELINE_VERSION = "12"
+export const EXPORT_BUNDLE_FORMAT_VERSION = "7"
+export const EXPORT_SCHEMA_VERSION = "2.1"

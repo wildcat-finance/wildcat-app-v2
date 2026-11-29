@@ -17,8 +17,8 @@ type FakeAmount = {
 const approveMock = jest.fn()
 const repayMock = jest.fn()
 
-jest.mock("@safe-global/safe-apps-react-sdk", () => ({
-  useSafeAppsSDK: () => ({ connected: false }),
+jest.mock("@/hooks/useScreenedSafeAppsSDK", () => ({
+  useScreenedSafeAppsSDK: () => ({ connected: false }),
 }))
 
 jest.mock("react-i18next", () => ({

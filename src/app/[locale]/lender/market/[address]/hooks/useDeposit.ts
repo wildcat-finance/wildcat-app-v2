@@ -1,6 +1,5 @@
 import { Dispatch } from "react"
 
-import { useSafeAppsSDK } from "@safe-global/safe-apps-react-sdk"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   MarketAccount,
@@ -15,11 +14,18 @@ import { useTranslation } from "react-i18next"
 import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersSigner } from "@/hooks/useEthersSigner"
+import { useSafeTransaction } from "@/hooks/useSafeTransaction"
 import { isUSDTLikeToken } from "@/utils/constants"
 import { SDK_ERRORS_MAPPING } from "@/utils/errors"
 import { acceptsKycForDeposit } from "@/utils/marketCapabilities"
 import { invalidateMarketStateQueries } from "@/utils/marketStateQueries"
 import { waitForSubmittedTransaction } from "@/utils/transactions"
+
+export type DepositRequest = {
+  amount: TokenAmount
+  // A maximum is an upper bound captured when the user submits.
+  mode: "exact" | "maximum"
+}
 
 export const useDeposit = (
   marketAccount: MarketAccount,
@@ -28,11 +34,16 @@ export const useDeposit = (
   const { t } = useTranslation()
   const signer = useEthersSigner()
   const client = useQueryClient()
-  const { connected: safeConnected, sdk, safe } = useSafeAppsSDK()
+  const {
+    connected: safeConnected,
+    safe,
+    resumeSafeTransaction,
+    submitSafeTransaction,
+  } = useSafeTransaction()
   const { targetChainId } = useCurrentNetwork()
 
   return useMutation({
-    mutationFn: async (tokenAmount: TokenAmount) => {
+    mutationFn: async ({ amount, mode }: DepositRequest) => {
       if (!marketAccount || !signer) throw Error()
       const signingChainId = safeConnected ? safe.chainId : signer.chainId
       const signingAddress = safeConnected
@@ -55,9 +66,42 @@ export const useDeposit = (
         throw Error("Signing account does not match market account")
       }
 
-      await marketAccount.market.update()
-      if (acceptsKycForDeposit(marketAccount.market))
+      const { market } = marketAccount
+      if (
+        amount.token.chainId !== market.chainId ||
+        amount.token.address.toLowerCase() !==
+          market.underlyingToken.address.toLowerCase()
+      )
+        throw Error("Deposit asset does not match market")
+      // Keep the SDK's transaction-signer check when calling depositUpTo directly.
+      const marketSignerAddress = await market.signer.getAddress()
+      if (
+        marketSignerAddress.toLowerCase() !==
+        marketAccount.account.toLowerCase()
+      ) {
+        throw Error("Market signer does not match market account")
+      }
+
+      const intent = [market.address, amount.raw.toString(), mode]
+      if (safeConnected) {
+        const pending = resumeSafeTransaction(intent, setTxHash)
+        if (pending) {
+          await pending
+          return
+        }
+      }
+      await market.update()
+      if (mode === "maximum" || acceptsKycForDeposit(market))
         await marketAccount.update()
+      const maximum = marketAccount.maximumDeposit
+      const tokenAmount =
+        mode === "maximum" && amount.gt(maximum) ? maximum : amount
+      if (!tokenAmount.gt(0)) throw Error("No amount available to deposit")
+      if (
+        market.hooksConfig?.minimumDeposit &&
+        tokenAmount.lt(market.hooksConfig.minimumDeposit)
+      )
+        throw Error("Deposit amount is below the market minimum")
       const step = marketAccount.previewDeposit(tokenAmount)
 
       const gnosisTransactions: SafeTransactionInput[] = []
@@ -93,38 +137,33 @@ export const useDeposit = (
       }
 
       const deposit = async () => {
-        if (gnosisTransactions.length) {
+        if (safeConnected) {
           gnosisTransactions.push(
             toSafeTransactionInput(
               prepareTransaction({
                 to: marketAccount.market.address,
                 abi: wildcatMarketAbi,
-                functionName: "deposit",
+                functionName: mode === "maximum" ? "depositUpTo" : "deposit",
                 args: [tokenAmount.raw],
               }),
             ),
           )
-          console.log(`Sending gnosis transactions...`)
-          console.log(gnosisTransactions)
-          const { safeTxHash } = await sdk.txs.send({
-            txs: gnosisTransactions,
-          })
-          console.log(`Got gnosis transaction:\n\tsafeTxHash: ${safeTxHash}`)
-          const { hash: transactionHash, receipt } =
-            await waitForSubmittedTransaction({
-              provider: signer.provider,
-              hash: safeTxHash,
-              safeConnected: true,
-              safeSdk: sdk,
-            })
-          setTxHash(transactionHash)
-          console.log(
-            `Got gnosis transaction receipt:\n\ttxHash: ${transactionHash}`,
-          )
-          return receipt
+          return submitSafeTransaction(intent, gnosisTransactions, setTxHash)
         }
 
-        const hash = await marketAccount.deposit(tokenAmount)
+        const hash =
+          mode === "maximum"
+            ? (
+                await signer.sendTransaction(
+                  prepareTransaction({
+                    to: market.address,
+                    abi: wildcatMarketAbi,
+                    functionName: "depositUpTo",
+                    args: [tokenAmount.raw],
+                  }),
+                )
+              ).hash
+            : await marketAccount.deposit(tokenAmount)
 
         if (!safeConnected) setTxHash(hash.toString())
 
@@ -132,8 +171,6 @@ export const useDeposit = (
           await waitForSubmittedTransaction({
             provider: signer.provider,
             hash,
-            safeConnected,
-            safeSdk: sdk,
           })
         setTxHash(transactionHash)
         return receipt

@@ -41,6 +41,7 @@ const STATUS_STYLE: Record<MarketStatus, { label: string; color: string }> = {
     label: "Delinquent",
     color: CHART_PALETTE.risk.grace,
   },
+  [MarketStatus.DEFAULTED]: { label: "Defaulted", color: COLORS.bunker },
   [MarketStatus.PENALTY]: {
     label: "Penalty",
     color: CHART_PALETTE.risk.penalty,

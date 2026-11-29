@@ -19,6 +19,8 @@ export const StepContainer = {
   overflowX: "hidden",
   overflowY: "auto",
   scrollbarGutter: "stable",
+  scrollPaddingTop: "145px",
+  scrollPaddingBottom: "129px",
 }
 
 export const StepHeader = {
@@ -26,7 +28,7 @@ export const StepHeader = {
   paddingBottom: "20px",
   position: "sticky",
   top: 0,
-  zIndex: 1,
+  zIndex: 2,
   pointerEvents: "none",
 }
 

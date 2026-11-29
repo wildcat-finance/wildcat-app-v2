@@ -1,3 +1,5 @@
+import { useMemo } from "react"
+
 import { useQuery } from "@tanstack/react-query"
 import {
   Market,
@@ -117,15 +119,40 @@ export function useLenderMarketAccountQuery({
     refetchOnMount: false,
   })
 
+  const accountWithHistory = useMemo(() => {
+    if (!updatedLender || !data) return updatedLender ?? data
+    if (
+      !data.totalDeposited &&
+      data.lastScaleFactor === undefined &&
+      !data.depositRecords?.length
+    )
+      return updatedLender
+    const account = new MarketAccount({
+      ...data,
+      ...updatedLender,
+      totalDeposited: data.totalDeposited,
+      totalInterestEarned: data.totalInterestEarned,
+      lastScaleFactor: data.lastScaleFactor,
+      lastUpdatedTimestamp: data.lastUpdatedTimestamp,
+      numPendingWithdrawalBatches: data.numPendingWithdrawalBatches,
+    })
+    account.depositRecords = data.depositRecords
+    if (
+      account.lastScaleFactor !== undefined &&
+      account.lastScaleFactor <= account.market.scaleFactor
+    )
+      account.processInterestAccrued()
+    return account
+  }, [data, updatedLender])
   let authoritativeStatus: LenderAccountResolutionStatus = "idle"
   if (authoritativeQueryEnabled) {
     if (updatedLender) authoritativeStatus = "resolved"
-    else if (isErrorUpdate) authoritativeStatus = "error"
+    else if (isErrorUpdate || isPendingUpdate) authoritativeStatus = "error"
     else authoritativeStatus = "resolving"
   }
 
   return {
-    data: updatedLender ?? data,
+    data: accountWithHistory,
     authoritativeAccount: updatedLender,
     authoritativeStatus,
     isLoadingInitial,

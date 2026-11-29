@@ -32,8 +32,8 @@ const mockMembers = jest.fn()
 const mockSelected = jest.fn()
 
 jest.mock("wagmi", () => ({ useAccount: () => mockWallet() }))
-jest.mock("@safe-global/safe-apps-react-sdk", () => ({
-  useSafeAppsSDK: () => mockSafe(),
+jest.mock("@/hooks/useScreenedSafeAppsSDK", () => ({
+  useScreenedSafeAppsSDK: () => mockSafe(),
 }))
 jest.mock("@/hooks/useEthersSigner", () => ({ useEthersProvider: jest.fn() }))
 jest.mock("@/hooks/useSelectedNetwork", () => ({

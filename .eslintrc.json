@@ -36,7 +36,7 @@
     }
   ],
   "plugins": ["react", "prettier", "@typescript-eslint", "import", "i18next"],
-  "ignorePatterns": ["node_modules/", "scripts/"],
+  "ignorePatterns": ["node_modules/", "src/app/.well-known/workflow/**", "scripts/"],
   "parserOptions": {
     "project": "./tsconfig.json",
     "ecmaVersion": "latest",

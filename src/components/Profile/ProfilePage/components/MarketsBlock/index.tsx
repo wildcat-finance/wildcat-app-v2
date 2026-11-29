@@ -37,6 +37,7 @@ export const MarketsBlock = ({
   markets,
   isLoading,
   mobileSort,
+  isDefaulted,
 }: MarketsBlockProps) => {
   const { t } = useTranslation()
   const isMobile = useMobileResolution()
@@ -47,7 +48,7 @@ export const MarketsBlock = ({
     : ROUTES.lender.market
 
   const rows: GridRowsProp = (markets ?? [])
-    .filter((market) => !market.isClosed)
+    .filter((market) => !market.isClosed || isDefaulted?.(market.address))
     .map((market) => {
       const {
         address: marketAddress,
@@ -59,7 +60,10 @@ export const MarketsBlock = ({
         chainId,
       } = market
 
-      const marketStatus = getMarketStatusChip(market)
+      const marketStatus = getMarketStatusChip(
+        market,
+        isDefaulted?.(market.address),
+      )
       const capRaw = maxTotalSupply.raw
       const utilisation =
         capRaw === BigInt(0)

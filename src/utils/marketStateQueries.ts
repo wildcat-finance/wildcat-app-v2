@@ -1,5 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query"
 
+import { QueryKeys } from "@/config/query-keys"
+
 import { invalidateMarketAccountQueries } from "./marketAccountQueries"
 import { invalidateMarketListQueries } from "./marketListQueries"
 
@@ -20,6 +22,9 @@ export const invalidateMarketStateQueries = ({
     chainId,
     marketAddress,
     accountAddress,
+  })
+  client.invalidateQueries({
+    queryKey: QueryKeys.Markets.GET_MARKET_RECORDS(chainId, marketAddress),
   })
   invalidateMarketListQueries({ client, chainId })
 }

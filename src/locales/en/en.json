@@ -111,6 +111,11 @@
     "signButton": {
       "reaccept": "Sign Terms of Use",
       "sign": "Sign And Continue"
+    },
+    "versions": {
+      "label": "Terms of Use versions",
+      "retryLoad": "Unable to load versions. Retry",
+      "viewCurrent": "View current"
     }
   },
   "auth": {
@@ -151,7 +156,10 @@
     "switchNetwork": "Switch Network",
     "switchNetworkToExplore": "Switch to {{network}} to explore the markets.",
     "switching": "Switching...",
-    "walletRequired": "Connect your wallet to continue."
+    "walletRequired": "Connect your wallet to continue.",
+    "sanctions": {
+      "disconnectError": "Couldn’t disconnect the wallet. Please try again."
+    }
   },
   "borrower": {
     "kyc": {
@@ -626,6 +634,18 @@
           "verifiedHeading": "Checked by Wildcat"
         }
       }
+    },
+    "dashboard": {
+      "markets": {
+        "mobileList": {
+          "sections": "Market sections",
+          "seeAllMarkets": "See All Markets"
+        },
+        "switcher": {
+          "others": "Others",
+          "yours": "Yours"
+        }
+      }
     }
   },
   "common": {
@@ -682,7 +702,8 @@
       "tryAgain": "Try Again",
       "undo": "Undo",
       "viewProfile": "View Profile",
-      "withdraw": "Withdraw"
+      "withdraw": "Withdraw",
+      "moreActions": "More actions"
     },
     "consent": {
       "allow": "Allow",
@@ -699,7 +720,6 @@
     },
     "fields": {
       "accessRequirements": "Access Requirements",
-      "activeMarkets": "Active Markets",
       "alias": "Alias/Trading Name",
       "allMarkets": "All Markets",
       "amount": "Amount",
@@ -764,7 +784,6 @@
       "tokenSymbol": "Token Symbol",
       "totalDebt": "Total Debt",
       "totalDebtTooltip": "What the borrower still owes lenders, including withdrawals from expired cycles that have not been funded yet. Excludes withdrawals already set aside in the market and waiting to be claimed, and protocol fees.",
-      "totalDebtRemaining": "Total Debt / Remaining",
       "transaction": "Transaction",
       "transactionId": "Transaction ID",
       "twitter": "Twitter/X",
@@ -821,7 +840,8 @@
       "total": "Total",
       "unableLoadMarketDetails": "Unable to load market details.",
       "view": "View",
-      "willPromptedExecuteTwoApproval": "You will be prompted to execute two approval transactions to first reset and then increase the allowance for this market."
+      "willPromptedExecuteTwoApproval": "You will be prompted to execute two approval transactions to first reset and then increase the allowance for this market.",
+      "wildcat": "Wildcat"
     },
     "links": {
       "privacyPolicy": "Privacy Policy",
@@ -829,7 +849,6 @@
     },
     "placeholders": {
       "borrowerHandle": "borrower_profile",
-      "dateExample": "01/02/1980",
       "dateExampleHint": "e.g. 25/12/2024",
       "enterName": "Enter name",
       "lenders": "Lenders",
@@ -853,7 +872,9 @@
       "time": {
         "oneYear": "one year",
         "twoYears": "two years"
-      }
+      },
+      "loadingEllipsis": "Loading…",
+      "loadingMarkets": "Loading markets"
     },
     "units": {
       "days": "Days",
@@ -1033,7 +1054,17 @@
           "repayRemaining": "You need to repay all outstanding debt before/when terminating a market.",
           "successSubtitle": "Any other message. You can close the window.",
           "terminateMarket": "Terminate Market",
-          "totalAssets": "Total Assets In Market"
+          "totalAssets": "Total Assets In Market",
+          "earlyClosure": {
+            "maturity": "Fixed term maturity: {{date}}",
+            "message": "This is a fixed term market that has not reached maturity, and early closure is not permitted. It can be terminated once the fixed term ends.",
+            "termReduction": "You can bring the maturity forward with Adjust Maturity, then terminate once the term ends.",
+            "title": "Market cannot be terminated early"
+          },
+          "notBorrower": {
+            "message": "Only the market's borrower can terminate this market.",
+            "title": "You cannot terminate this market"
+          }
         }
       },
       "numberLenders": "Number of Lenders",
@@ -1069,8 +1100,7 @@
         }
       },
       "wrapper": {
-        "checkingStatus": "Checking wrapper status...",
-        "loadingDetails": "Loading wrapper details..."
+        "checkingStatus": "Checking wrapper status..."
       }
     },
     "lender": {
@@ -1238,7 +1268,8 @@
       "sidebar": {
         "actions": "Deposit & Withdraw",
         "borrowerProfile": "About Borrower",
-        "wrapDebtToken": "Wrapped Debt Token"
+        "wrapDebtToken": "Wrapped Debt Token",
+        "destinations": "Composability"
       },
       "signAcknowledgementBeforeOpeningDeposit": "Sign this acknowledgement before opening the deposit window.",
       "signMlaBeforeDepositingInto": "Sign the MLA before depositing into this market.",
@@ -1558,6 +1589,114 @@
       "noSurplus": "There is no surplus available to recover.",
       "success": "Surplus recovered",
       "failed": "Surplus recovery was not completed. Refresh the quote before trying again."
+    },
+    "defaults": {
+      "borrowerBadge": {
+        "tooltip_one": "This borrower has {{count}} defaulted market",
+        "tooltip_other": "This borrower has {{count}} defaulted markets"
+      },
+      "borrowerNotice": {
+        "description": "At least one market deployed by this borrower has not honoured withdrawal requests for more than 90 days past their self-imposed grace period.",
+        "title": "The borrower has a defaulted market"
+      },
+      "chip": {
+        "label": "Default",
+        "penaltyDays": "Penalty: {{days}} d"
+      },
+      "jurisButton": "View Juris Docs",
+      "lenderNotice": {
+        "description": "Deposits are disabled. Withdrawals and claims continue to work as normal. We advise against further engagement with this borrower.",
+        "title": "This market is in default",
+        "unfulfilledRequest": {
+          "subtitle": "Please see how to document your position",
+          "title": "You have an unfulfilled withdrawal request"
+        }
+      },
+      "noMarkets": {
+        "subtitle": "None of the markets in this list have defaulted.",
+        "title": "No Defaulted Markets"
+      },
+      "otherMarketNotice": {
+        "title_one": "You have a defaulted market",
+        "title_other": "You have defaulted markets"
+      },
+      "ownMarketNotice": {
+        "description": "You can no longer borrow from this market. Lenders can still withdraw and claim funds as normal. You can repay and terminate the market at any time.",
+        "title": "Your market is in default"
+      },
+      "positions": {
+        "subtitle": "These markets have defaulted. Review each for details on what to do next.",
+        "title": "Defaulted positions"
+      },
+      "tab": "Defaulted",
+      "unavailable": {
+        "subtitle": "Defaulted markets could not be loaded. Try again later.",
+        "title": "Default Status Unavailable"
+      }
+    },
+    "destinations": {
+      "chip_one": "{{count}} integration",
+      "chip_other": "{{count}} integrations",
+      "column": "Composability",
+      "columns": {
+        "borrowApr": "Borrow APR",
+        "borrowAprTooltip": "Borrow APY: {{apy}}. APR is the same rate without compounding, so you can compare it with the market APR.",
+        "borrowApy": "Borrow APY",
+        "borrowableNow": "Borrowable now",
+        "lltv": "LLTV",
+        "type": "How it works"
+      },
+      "composableOnly": "Composable only",
+      "gate": {
+        "body": "{{platform}} is a third-party platform not affiliated with Wildcat. Listing it as an integration does not mean Wildcat reviews or endorses it. Its own terms, risks and smart contracts apply. The figures shown on Wildcat come from {{platform}} and may be out of date. Wildcat cannot recover funds lost there.",
+        "confirm": "I understand and want to continue",
+        "continue": "Continue to {{platform}}",
+        "title": "You are leaving Wildcat for {{platform}}"
+      },
+      "noComposableMarkets": "No composable markets match these filters",
+      "panel": {
+        "carry": "This market pays {{apr}}% APR. Compare it with the Borrow APR below.",
+        "collapse": "Hide integrations",
+        "curatedBy": "Curated by {{curators}}",
+        "disclaimer": "Integrations are run by third parties. Rates and liquidity come from {{platform}} and are not quoted or checked by Wildcat.",
+        "heading": "Use {{token}} in DeFi",
+        "loopable": "Max loop {{multiple}}×",
+        "loopableTooltip": "Maximum leverage if borrowed stablecoins are deposited back into this market, calculated as 1 / (1 − LLTV). Limited by Borrowable now.",
+        "open": "Open on {{platform}}",
+        "openAria": "Open {{title}} on {{platform}}",
+        "stale": "Couldn't refresh. Showing the last data we have.",
+        "summary_one": "{{token}} has 1 integration in DeFi. Third parties run it, not Wildcat.",
+        "summary_other": "{{token}} has {{count}} integrations in DeFi. Third parties run them, not Wildcat."
+      },
+      "route": {
+        "BORROW_AGAINST": "Borrow against"
+      },
+      "routeRisk": {
+        "BORROW_AGAINST": "Your collateral can be liquidated if its value falls below the LLTV."
+      },
+      "routeTooltip": {
+        "BORROW_AGAINST": "Use your token as collateral. You keep earning the market APR and can borrow stablecoins against it."
+      },
+      "section": {
+        "empty": "No third-party platform accepts this market's token right now.",
+        "error": "Couldn't load figures from {{platform}}.",
+        "loading": "Loading figures from {{platform}}…",
+        "title": "Composability",
+        "tryAgain": "Try again"
+      },
+      "tokenForm": {
+        "wrapper": "Wrap first: {{symbol}}",
+        "wrapperTooltip": "This integration accepts the wrapped version of your market token. You need to wrap it before use."
+      }
+    },
+    "header": {
+      "fixedTerm": "Fixed term",
+      "openTerm": "Open term",
+      "loadingStatus": "Loading market status"
+    },
+    "exportInfo": "Export Market Info",
+    "wrapper": {
+      "lookupError": "Unable to load wrapper details."
     }
   },
   "marketList": {
@@ -1602,7 +1741,6 @@
       }
     },
     "lender": {
-      "allMarketsHavePosition": "All markets you have a position in.",
       "explore": {
         "apr": "% APR",
         "earn": "Earn",
@@ -1611,7 +1749,6 @@
           "subtitle": "There are no markets to display at the moment.",
           "title": "No Markets Available"
         },
-        "showMoreMarkets": "Show more markets",
         "topMarkets": "Top Markets",
         "trendingMarketPosition": "Trending market position",
         "trendingMarkets": "Trending Markets"
@@ -1619,7 +1756,6 @@
     },
     "shared": {
       "addDebtTokenWalletPlease": "To add debt token to wallet please copy the token address and add it manually.",
-      "borrowerSubtitle": "All markets you’ve previously created.",
       "borrowerTitleButton": "+ Create New Market",
       "cards": {
         "amountDeposited": "{{amount}} {{asset}} <1>deposited</1>",
@@ -1629,10 +1765,8 @@
         "supplied": "{{supplied}} {{asset}} / {{capacity}} {{asset}} supplied"
       },
       "changeSelectedFiltersCheckOther": "Change selected filters or check other sections",
-      "docsLink": "Learn More (Documentation)",
       "fixed": "Fixed",
       "issues": "Issues",
-      "lenderSubtitle": "All markets you have a position in or are potentially eligible for.",
       "liveDataUnavailable": "Live market data is temporarily unavailable. Market links remain available.",
       "noMarkets": {
         "active": {
@@ -1670,7 +1804,9 @@
         }
       },
       "title": "Markets",
-      "walletActions": "Wallet Actions"
+      "walletActions": "Wallet Actions",
+      "deposited": "deposited",
+      "outOf": "out of"
     }
   },
   "marketParameters": {
@@ -1918,6 +2054,31 @@
         },
         "title": "Let's talk 👋"
       }
+    },
+    "export": {
+      "generate": "Generate export",
+      "cancel": "Cancel export",
+      "generateUpdated": "Generate updated ZIP",
+      "downloadExisting": "Download existing ZIP",
+      "download": "Download ZIP",
+      "generateFresh": "Generate fresh ZIP",
+      "title": "Export market data",
+      "close": "Close export dialog",
+      "contents": "CSV data pack and manifest are always included. Statements are optional extras.",
+      "chooseBorrower": "Choose a borrower",
+      "loadingBorrowers": "Loading borrowers",
+      "statements": "Statements",
+      "positionAddresses": "Position addresses",
+      "addressPlaceholder": "0x… - separate multiple addresses with commas or spaces",
+      "publicPositions": "No wallet connection or signature is required; positions are public on chain.",
+      "statementFormat": "Statement format",
+      "statementPeriod": "Statement period",
+      "calendarYear": "Calendar year",
+      "cancelled": "Export cancelled.",
+      "configurationChanged": "Your selections have changed. Generate an updated ZIP with the latest confirmed data, or download the existing ZIP unchanged.",
+      "downloadReady": "Your export is ready. Download it, or generate a fresh ZIP from the latest confirmed block.",
+      "existingBlock": "Existing export: block {{block}}",
+      "estimatedProgress": "Estimated export progress"
     }
   },
   "nav": {

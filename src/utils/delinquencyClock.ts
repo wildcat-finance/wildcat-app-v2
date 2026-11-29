@@ -1,4 +1,6 @@
 export type DelinquencyClockState = {
+  annualInterestBips?: number
+  delinquencyFeeBips?: number
   isClosed: boolean
   isDelinquent: boolean
   timeDelinquent: number
@@ -35,6 +37,13 @@ export const getLiveGracePeriodState = (
   const gracePeriodDelta = timeDelinquent - market.delinquencyGracePeriod
 
   return {
+    ...(market.annualInterestBips === undefined
+      ? {}
+      : {
+          effectiveLenderAprBips:
+            market.annualInterestBips +
+            (gracePeriodDelta > 0 ? market.delinquencyFeeBips ?? 0 : 0),
+        }),
     timeDelinquent,
     isIncurringPenalties: gracePeriodDelta > 0,
     timerSeconds: Math.abs(gracePeriodDelta),

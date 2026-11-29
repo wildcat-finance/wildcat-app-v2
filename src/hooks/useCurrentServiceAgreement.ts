@@ -10,6 +10,7 @@ const fetchCurrentServiceAgreement =
     const response = await fetch("/api/service-agreement/current", {
       method: "GET",
       headers: { "Content-Type": "application/json" },
+      cache: "no-store",
     })
     if (!response.ok) {
       throw new Error("Failed to fetch current Terms of Use")
@@ -21,6 +22,5 @@ export const useCurrentServiceAgreement = () =>
   useQuery<CurrentServiceAgreementResponse>({
     queryKey: QueryKeys.ServiceAgreement.GET_CURRENT(),
     queryFn: fetchCurrentServiceAgreement,
-    refetchOnMount: false,
     staleTime: 60_000,
   })

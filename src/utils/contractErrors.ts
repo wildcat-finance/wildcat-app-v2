@@ -37,7 +37,7 @@ type DecodedRevert = { errorName: string; args?: readonly unknown[] }
  * depends on whether the failure came from `eth_call`, gas estimation or the
  * wallet, and some RPCs bury it in a JSON body string.
  */
-const getContractRevert = (
+export const getContractRevert = (
   error: unknown,
   abi?: Abi,
 ): DecodedRevert | undefined => {

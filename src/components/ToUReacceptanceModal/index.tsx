@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 
 import {
   Box,
@@ -20,6 +20,7 @@ import { Loader } from "@/components/Loader"
 import { ServiceAgreementChip } from "@/components/ServiceAgreementVersionChip"
 import { TxModalFooterContainer } from "@/components/TxModalComponents/TxModalFooter/style"
 import { TxModalHeader } from "@/components/TxModalComponents/TxModalHeader"
+import { useGetIsRegisteredBorrower } from "@/hooks/useIsRegisteredBorrower"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
 import { useAcceptToU, useDeclineToU } from "@/hooks/useToUReacceptance"
 import { ROUTES } from "@/routes"
@@ -55,6 +56,8 @@ const formatChipDate = (iso: string) => dayjs(iso).utc().format("DD MMM YYYY")
 /// - staleExpired: forced choice - accept or decline (no dismiss).
 /// - declined: dismissible notice; actions for the active capacity stay
 ///   blocked (withdrawals are never blocked), and re-accepting reinstates.
+/// - neverSigned as Borrower: dismissible first-signature prompt, shown only
+///   to registered borrowers whose signing capacity resolves.
 /// Can also be opened manually (footer "Terms of Use status" button) for any
 /// state - that bypasses the session dismissal without erasing it, and adds
 /// read-only views for signedCurrent accounts and first-time Lenders.
@@ -94,6 +97,12 @@ export const ToUReacceptanceModal = () => {
   )
   const accept = useAcceptToU(touParty)
   const decline = useDeclineToU(touParty)
+  const {
+    data: isRegisteredBorrower,
+    isPlaceholderData: isRegistrationCarriedOver,
+    isError: isRegistrationError,
+    refetch: refetchRegistration,
+  } = useGetIsRegisteredBorrower()
 
   const [dismissed, setDismissed] = useState(false)
   const [pendingDismissed, setPendingDismissed] = useState(false)
@@ -134,6 +143,13 @@ export const ToUReacceptanceModal = () => {
     if (!hasPendingSafeAction) setPendingDismissed(false)
   }, [hasPendingSafeAction])
 
+  const wasWrongNetworkRef = useRef(isWrongNetwork)
+  useEffect(() => {
+    const returnedToNetwork = wasWrongNetworkRef.current && !isWrongNetwork
+    wasWrongNetworkRef.current = isWrongNetwork
+    if (returnedToNetwork && isRegistrationError) refetchRegistration()
+  }, [isRegistrationError, isWrongNetwork, refetchRegistration])
+
   // A manual open doesn't outlive the surface it applies to: reset it when
   // the wallet disconnects or the user lands on an agreement page (which has
   // the actions itself and always suppresses this modal).
@@ -156,9 +172,12 @@ export const ToUReacceptanceModal = () => {
     }
   }
 
-  const viewFullTerms = () => {
+  const viewFullTerms = (version?: string) => {
     if (forcedOpen) dispatch(setTouModalOpen(false))
-    router.push(getServiceAgreementRouteForParty(touParty))
+    const route = getServiceAgreementRouteForParty(touParty)
+    router.push(
+      version ? `${route}?version=${encodeURIComponent(version)}` : route,
+    )
   }
 
   // Agreement pages are where users review and re-sign - never cover them
@@ -243,7 +262,6 @@ export const ToUReacceptanceModal = () => {
     )
   }
 
-  const isGrace = touState === "staleWithinGrace"
   const isExpired = touState === "staleExpired"
   const isDeclined = touState === "declined"
   const isSignedCurrent = touState === "signedCurrent"
@@ -413,8 +431,13 @@ export const ToUReacceptanceModal = () => {
               }}
             >
               {isSignedCurrent && touAcceptedVersion && (
-                <Box
+                <Button
+                  variant="text"
+                  onClick={() => viewFullTerms(touAcceptedVersion.version)}
                   sx={{
+                    padding: 0,
+                    height: "auto",
+                    textAlign: "left",
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
@@ -434,12 +457,17 @@ export const ToUReacceptanceModal = () => {
                     label={formatChipDate(touAcceptedVersion.effectiveDate)}
                     tone="current"
                   />
-                </Box>
+                </Button>
               )}
               {showSignedRow && touAcceptedVersion && (
                 <>
-                  <Box
+                  <Button
+                    variant="text"
+                    onClick={() => viewFullTerms(touAcceptedVersion.version)}
                     sx={{
+                      padding: 0,
+                      height: "auto",
+                      textAlign: "left",
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "center",
@@ -458,13 +486,18 @@ export const ToUReacceptanceModal = () => {
                       label={formatChipDate(touAcceptedVersion.effectiveDate)}
                       tone="stale"
                     />
-                  </Box>
+                  </Button>
                   <Divider sx={{ borderColor: COLORS.whiteLilac }} />
                 </>
               )}
               {showNewRow && (
-                <Box
+                <Button
+                  variant="text"
+                  onClick={() => viewFullTerms(touCurrentVersion.version)}
                   sx={{
+                    padding: 0,
+                    height: "auto",
+                    textAlign: "left",
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
@@ -484,17 +517,16 @@ export const ToUReacceptanceModal = () => {
                     label={formatChipDate(touCurrentVersion.effectiveDate)}
                     tone="current"
                   />
-                </Box>
+                </Button>
               )}
             </Box>
-            <Typography
-              variant="text3"
-              color={COLORS.blueRibbon}
-              onClick={viewFullTerms}
-              sx={{ cursor: "pointer", alignSelf: "center" }}
+            <Button
+              variant="text"
+              onClick={() => viewFullTerms()}
+              sx={{ color: COLORS.blueRibbon, alignSelf: "center" }}
             >
               {t("agreement.reacceptance.viewFullTerms")}
-            </Typography>
+            </Button>
           </>
         )}
 
@@ -539,7 +571,7 @@ export const ToUReacceptanceModal = () => {
           <Button
             variant="contained"
             size="large"
-            onClick={viewFullTerms}
+            onClick={() => viewFullTerms()}
             fullWidth
           >
             {t("common.buttons.reviewTermsUse")}

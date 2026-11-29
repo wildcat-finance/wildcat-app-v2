@@ -55,6 +55,12 @@ export type MobileFilterButtonProps = {
     defaultField: string
     defaultDirection: MobileFilterSortDirection
   }
+  composableOnly?: {
+    label: string
+    checked: boolean
+    onChange: (checked: boolean) => void
+  }
+  size?: 28 | 32
 }
 
 const optionCheckboxSx = {
@@ -89,6 +95,8 @@ export const MobileFilterButton = ({
   setShowOnboardByBorrower,
   terms,
   sort,
+  composableOnly,
+  size = 32,
 }: MobileFilterButtonProps) => {
   const { t } = useTranslation()
 
@@ -435,6 +443,22 @@ export const MobileFilterButton = ({
             />
           )}
 
+          {composableOnly && (
+            <FormControlLabel
+              label={composableOnly.label}
+              control={
+                <ExtendedCheckbox
+                  checked={composableOnly.checked}
+                  onChange={(e) => composableOnly.onChange(e.target.checked)}
+                  sx={{
+                    "& ::before": {
+                      transform: "translate(-3px, -3px) scale(0.75)",
+                    },
+                  }}
+                />
+              }
+            />
+          )}
           {statusesOptions.length > 0 && (
             <>
               <FormControlLabel

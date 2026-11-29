@@ -1,10 +1,10 @@
 /* eslint-disable import/no-extraneous-dependencies */
 import { configureStore } from "@reduxjs/toolkit"
-import { useSafeAppsSDK } from "@safe-global/safe-apps-react-sdk"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { useAccount } from "wagmi"
 
 import { getLoginSignatureMessage } from "@/config/api"
+import { useScreenedSafeAppsSDK as useSafeAppsSDK } from "@/hooks/useScreenedSafeAppsSDK"
 import { proposeSafeMessage } from "@/lib/safeMessageSigning"
 import { useAppDispatch, useAppStore } from "@/store/hooks"
 import {
@@ -16,8 +16,8 @@ import {
 import { useEthersSigner } from "./useEthersSigner"
 import { MessageToSign, useSafeMessageSigning } from "./useSafeMessageSigning"
 
-jest.mock("@safe-global/safe-apps-react-sdk", () => ({
-  useSafeAppsSDK: jest.fn(),
+jest.mock("@/hooks/useScreenedSafeAppsSDK", () => ({
+  useScreenedSafeAppsSDK: jest.fn(),
 }))
 jest.mock("wagmi", () => ({ useAccount: jest.fn() }))
 jest.mock("./useEthersSigner", () => ({ useEthersSigner: jest.fn() }))

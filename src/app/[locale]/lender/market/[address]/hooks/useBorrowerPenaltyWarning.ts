@@ -26,6 +26,7 @@ export type BorrowerPenaltyWarningState =
   | "loading"
   | "clear"
   | "warning"
+  | "default"
   | "unknown"
 
 const borrowerPenaltyWarningStaleTime = 5 * 60 * 1000

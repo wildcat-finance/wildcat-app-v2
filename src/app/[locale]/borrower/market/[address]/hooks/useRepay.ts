@@ -1,11 +1,9 @@
 /* eslint-disable no-console */
 import { Dispatch } from "react"
 
-import { useSafeAppsSDK } from "@safe-global/safe-apps-react-sdk"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   MarketAccount,
-  MAX_UNPAID_BATCHES_PER_SETTLEMENT_TX,
   SafeTransactionInput,
   TokenAmount,
   toSafeTransactionInput,
@@ -14,9 +12,12 @@ import {
 import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersSigner } from "@/hooks/useEthersSigner"
+import { useSafeTransaction } from "@/hooks/useSafeTransaction"
 import { isUSDTLikeToken } from "@/utils/constants"
 import { invalidateMarketStateQueries } from "@/utils/marketStateQueries"
 import { waitForSubmittedTransaction } from "@/utils/transactions"
+
+import { getRepaymentMethod } from "./getRepaymentMethod"
 
 export const useRepay = (
   marketAccount: MarketAccount,
@@ -25,21 +26,12 @@ export const useRepay = (
 ) => {
   const signer = useEthersSigner()
   const client = useQueryClient()
-  const { connected: safeConnected, sdk } = useSafeAppsSDK()
+  const {
+    connected: safeConnected,
+    resumeSafeTransaction,
+    submitSafeTransaction,
+  } = useSafeTransaction()
   const { targetChainId } = useCurrentNetwork()
-
-  const shouldProcessUnpaidWithdrawals = (amount: TokenAmount): boolean => {
-    const { market } = marketAccount
-    const maxBatches = market.unpaidWithdrawalBatchExpiries.length
-    if (maxBatches === 0) return false
-
-    const projectedAssets = market.totalAssets.add(amount.raw)
-    const withdrawalObligations = market.normalizedUnclaimedWithdrawals.add(
-      market.lastAccruedProtocolFees.raw,
-    )
-
-    return projectedAssets.gte(withdrawalObligations)
-  }
 
   return useMutation({
     mutationFn: async (amount: TokenAmount) => {
@@ -54,6 +46,14 @@ export const useRepay = (
         )
       }
 
+      const intent = [marketAccount.market.address, amount.raw.toString()]
+      if (safeConnected) {
+        const pending = resumeSafeTransaction(intent, setTxHash)
+        if (pending) {
+          await pending
+          return
+        }
+      }
       const step = marketAccount.previewRepay(amount)
       const gnosisTransactions: SafeTransactionInput[] = []
       if (step.status !== "Ready") {
@@ -83,11 +83,14 @@ export const useRepay = (
       }
 
       const repay = async () => {
-        // Per-tx cap rather than the snapshot batch count: headroom is a no-op
-        // on-chain and a snapshot can go stale.
-        const maxBatches = MAX_UNPAID_BATCHES_PER_SETTLEMENT_TX
-        const processUnpaidWithdrawals = shouldProcessUnpaidWithdrawals(amount)
-        if (gnosisTransactions.length) {
+        const { maxBatches, processUnpaidWithdrawals } =
+          await getRepaymentMethod(
+            marketAccount.market,
+            amount,
+            signer,
+            gnosisTransactions,
+          )
+        if (safeConnected) {
           gnosisTransactions.push(
             toSafeTransactionInput(
               processUnpaidWithdrawals
@@ -98,24 +101,7 @@ export const useRepay = (
                 : await marketAccount.populateRepay(amount.raw),
             ),
           )
-          console.log(`Sending gnosis transactions...`)
-          console.log(gnosisTransactions)
-          const { safeTxHash } = await sdk.txs.send({
-            txs: gnosisTransactions,
-          })
-          console.log(`Got gnosis transaction:\n\tsafeTxHash: ${safeTxHash}`)
-          const { hash: transactionHash, receipt } =
-            await waitForSubmittedTransaction({
-              provider: signer.provider,
-              hash: safeTxHash,
-              safeConnected: true,
-              safeSdk: sdk,
-            })
-          setTxHash(transactionHash)
-          console.log(
-            `Got gnosis transaction receipt:\n\ttxHash: ${transactionHash}`,
-          )
-          return receipt
+          return submitSafeTransaction(intent, gnosisTransactions, setTxHash)
         }
         const hash = processUnpaidWithdrawals
           ? await marketAccount.market.repayAndProcessUnpaidWithdrawalBatches(
@@ -130,8 +116,6 @@ export const useRepay = (
           await waitForSubmittedTransaction({
             provider: signer.provider,
             hash,
-            safeConnected,
-            safeSdk: sdk,
           })
         setTxHash(transactionHash)
         return receipt

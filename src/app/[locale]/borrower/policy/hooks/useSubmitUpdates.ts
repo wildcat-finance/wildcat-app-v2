@@ -1,4 +1,3 @@
-import { useSafeAppsSDK } from "@safe-global/safe-apps-react-sdk"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   HooksInstance,
@@ -9,8 +8,10 @@ import {
 import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useWildcatClient } from "@/hooks/useEthersSigner"
+import { useScreenedSafeAppsSDK as useSafeAppsSDK } from "@/hooks/useScreenedSafeAppsSDK"
 import { useAppDispatch } from "@/store/hooks"
 import { resetPolicyLendersState } from "@/store/slices/policyLendersSlice/policyLendersSlice"
+import { describeContractError } from "@/utils/contractErrors"
 import {
   getLenderUpdateSafeBatch,
   isV2HooksInstance,
@@ -166,6 +167,6 @@ export function useSubmitUpdates(policy?: HooksInstance | MarketController) {
     isSubmitting,
     isSuccess,
     isError,
-    errorMessage: error?.message,
+    errorMessage: error ? describeContractError(error) : undefined,
   }
 }

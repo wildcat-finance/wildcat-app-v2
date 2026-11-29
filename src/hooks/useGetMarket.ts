@@ -319,6 +319,7 @@ export function useGetMarket({ address, chainId }: UseMarketProps) {
 
   return {
     ...liveQuery,
+    indexedMarket: indexedQuery.data,
     error,
     isError: !!error,
     isLoading,

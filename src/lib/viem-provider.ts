@@ -43,6 +43,10 @@ export type ViemProviderLike = SdkProvider & {
   ) => Promise<Hex>
   getCode: (address: string) => Promise<Hex>
   getBlockNumber: () => Promise<number>
+  approvalReplacement?: (
+    hash: string,
+    timeout: number,
+  ) => Promise<string | undefined>
   waitForTransaction: (hash: string) => Promise<TransactionReceipt>
 }
 
@@ -100,6 +104,30 @@ export const createViemProvider = (
     getCode: async (address) =>
       (await publicClient.getBytecode({ address: address as Address })) ?? "0x",
     getBlockNumber: async () => Number(await publicClient.getBlockNumber()),
+    approvalReplacement: async (hash, timeout) => {
+      let replacement: string | undefined
+      let cancelled = false
+      try {
+        await publicClient.waitForTransactionReceipt({
+          hash: hash as Hash,
+          timeout,
+          onReplaced: ({ reason, replacedTransaction, transaction }) => {
+            if (
+              reason === "repriced" &&
+              transaction.input === replacedTransaction.input
+            )
+              replacement = transaction.hash
+            else cancelled = true
+          },
+        })
+      } catch {
+        // Receipt and allowance polling continue after a transport failure.
+        return undefined
+      }
+      if (cancelled)
+        throw Error("Approval transaction was replaced or cancelled")
+      return replacement
+    },
     waitForTransaction: async (hash) => {
       const receipt = await publicClient.waitForTransactionReceipt({
         hash: hash as Hash,

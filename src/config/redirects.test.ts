@@ -9,7 +9,10 @@ type Redirect = {
 describe("legacy profile redirects", () => {
   it("sends lender-side borrower profile links to the public profile", async () => {
     const configPath = "../../next.config.mjs"
-    const nextConfig = (await import(configPath)).default as {
+    const configure = (await import(configPath)).default
+    const nextConfig = (await configure("phase-test", {
+      defaultConfig: {},
+    })) as {
       redirects: () => Promise<Redirect[]>
     }
 

@@ -9,12 +9,14 @@ import { COLORS } from "@/theme/colors"
 type BorrowerPenaltyWarningProps = {
   variant?: "page" | "modal"
   verificationUnavailable?: boolean
+  borrowerHasDefault?: boolean
   onClose?: () => void
 }
 
 export const BorrowerPenaltyWarning = ({
   variant = "page",
   verificationUnavailable = false,
+  borrowerHasDefault = false,
   onClose,
 }: BorrowerPenaltyWarningProps) => {
   const { t } = useTranslation()
@@ -38,11 +40,13 @@ export const BorrowerPenaltyWarning = ({
       </SvgIcon>
 
       <Typography variant="text3" color={COLORS.dullRed} sx={{ flex: 1 }}>
-        {t(
-          verificationUnavailable
-            ? "marketDetails.lender.borrowerPenaltyWarningUnavailable"
-            : "marketDetails.lender.borrowerPenaltyWarning",
-        )}
+        {borrowerHasDefault
+          ? t("marketDetails.defaults.borrowerNotice.title")
+          : t(
+              verificationUnavailable
+                ? "marketDetails.lender.borrowerPenaltyWarningUnavailable"
+                : "marketDetails.lender.borrowerPenaltyWarning",
+            )}
       </Typography>
       {onClose && (
         <IconButton

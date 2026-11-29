@@ -1,10 +1,11 @@
-import { Market, MarketAccount } from "@wildcatfi/wildcat-sdk"
+import { Market } from "@wildcatfi/wildcat-sdk"
 
 import { MasterLoanAgreementResponse } from "@/app/api/mla/interface"
 
 export type MarketHeaderProps = {
   market: Market
-  marketAccount?: MarketAccount
+  isLiveMarketReady?: boolean
   mla?: MasterLoanAgreementResponse | undefined | null | { noMLA: boolean }
   hasMarketDescription?: boolean
+  variant?: "lender" | "borrower"
 }

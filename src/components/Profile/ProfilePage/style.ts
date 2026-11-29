@@ -42,3 +42,11 @@ export const MobileVerificationCard: SxProps<Theme> = (theme) => ({
     marginTop: "12px",
   },
 })
+
+export const DefaultNoticeContainer: SxProps<Theme> = {
+  marginBottom: "28px",
+}
+
+export const MobileDefaultNoticeContainer = {
+  marginBottom: "4px",
+}

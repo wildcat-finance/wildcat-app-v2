@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next"
 
 import { NoWrapperState } from "@/components/WrapDebtToken/NoWrapperState"
 import { WrapperDeployment } from "@/components/WrapDebtToken/WrapperDeployment"
+import { WrapperLookupError } from "@/components/WrapDebtToken/WrapperLookupError"
 import { WrapperSection } from "@/components/WrapDebtToken/WrapperSection"
 import { WrapperSkeleton } from "@/components/WrapDebtToken/WrapperSkeleton"
 import { COLORS } from "@/theme/colors"
@@ -17,6 +18,7 @@ export type WrapDebtTokenProps = {
   hasFactory: boolean
   isWrapperLookupLoading: boolean
   isWrapperLoading: boolean
+  onRetryWrapper?: () => void
   isWrapperError: boolean
   isAuthorizedLender: boolean
   isDifferentChain: boolean
@@ -30,6 +32,7 @@ export const WrapDebtToken = ({
   isWrapperLookupLoading,
   isWrapperLoading,
   isWrapperError,
+  onRetryWrapper,
   isAuthorizedLender,
   isDifferentChain,
 }: WrapDebtTokenProps) => {
@@ -50,32 +53,37 @@ export const WrapDebtToken = ({
         />
       )}
 
-      {hasFactory && !hasWrapper && !isWrapperLookupLoading && (
-        <WrapperDeployment
-          market={market}
-          hasFactory={hasFactory}
-          isDifferentChain={isDifferentChain}
-        />
-      )}
-
-      {hasFactory && isWrapperLookupLoading && <WrapperSkeleton />}
-
-      {isAuthorizedLender &&
-        hasWrapper &&
-        wrapper &&
-        !isWrapperLoading &&
+      {hasFactory &&
+        !hasWrapper &&
+        !isWrapperLookupLoading &&
         !isWrapperError && (
-          <WrapperSection
+          <WrapperDeployment
             market={market}
-            wrapper={wrapper}
+            hasFactory={hasFactory}
             isDifferentChain={isDifferentChain}
-            isAuthorizedLender={isAuthorizedLender}
           />
         )}
 
-      {isAuthorizedLender &&
-        hasWrapper &&
-        (isWrapperLoading || isWrapperError) && <WrapperSkeleton />}
+      {hasFactory && isWrapperLookupLoading && !isWrapperError && (
+        <WrapperSkeleton />
+      )}
+
+      {hasWrapper && wrapper && !isWrapperLoading && !isWrapperError && (
+        <WrapperSection
+          market={market}
+          wrapper={wrapper}
+          isDifferentChain={isDifferentChain}
+          isAuthorizedLender={isAuthorizedLender}
+        />
+      )}
+
+      {hasWrapper &&
+        isWrapperLoading &&
+        !isWrapperLookupLoading &&
+        !isWrapperError && <WrapperSkeleton />}
+      {hasFactory && isWrapperError && (
+        <WrapperLookupError onRetry={() => onRetryWrapper?.()} />
+      )}
     </Box>
   )
 }

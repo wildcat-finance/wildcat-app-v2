@@ -29,6 +29,19 @@ const mockRefetchAccess = jest.fn()
 let mockWalletHydrated = true
 let mockMobile = false
 
+jest.mock("@/hooks/useDefaultedMarkets", () => ({
+  useDefaultedMarkets: () => ({
+    isDefaulted: () => false,
+    isDefaultedForDisplay: () => false,
+    defaultedMarketsOfBorrower: () => [],
+  }),
+}))
+jest.mock("@/hooks/destinations/useDestinations", () => ({
+  useMarketDestinations: () => ({ destinations: [], isPending: false }),
+}))
+jest.mock("@/components/MarketStandaloneActions", () => ({
+  MarketStandaloneActions: () => null,
+}))
 jest.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("chainId=11155111"),
 }))

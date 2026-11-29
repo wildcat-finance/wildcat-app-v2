@@ -16,7 +16,6 @@ import { MarketsTableAccordionProps } from "./interface"
 export const MarketsTableAccordion = ({
   isOpen,
   isLoading,
-  fillLoadingViewport,
 
   label,
   marketsLength,
@@ -29,6 +28,10 @@ export const MarketsTableAccordion = ({
   statusFilter,
   nameFilter,
 
+  minContentWidth,
+
+  hideSummary,
+
   children,
 }: MarketsTableAccordionProps) => {
   const defaultFilters =
@@ -36,22 +39,8 @@ export const MarketsTableAccordion = ({
 
   const { t } = useTranslation()
 
-  return (
-    <Accordion
-      defaultExpanded={isOpen}
-      sx={{
-        minHeight: isLoading && fillLoadingViewport ? "100%" : undefined,
-      }}
-    >
-      <AccordionSummary>
-        <Box display="flex" columnGap="4px">
-          <Typography variant="text3">{label}</Typography>
-          <Typography variant="text3" sx={{ color: COLORS.santasGrey }}>
-            {isLoading ? "Are Loading..." : marketsLength}
-          </Typography>
-        </Box>
-      </AccordionSummary>
-
+  const content = (
+    <>
       {isLoading && (
         <Box
           display="flex"
@@ -114,6 +103,43 @@ export const MarketsTableAccordion = ({
         )}
 
       {!isLoading && marketsLength !== 0 && children}
+    </>
+  )
+
+  const accordion = hideSummary ? (
+    <Box
+      sx={minContentWidth ? { minWidth: `${minContentWidth}px` } : undefined}
+    >
+      {content}
+    </Box>
+  ) : (
+    <Accordion
+      defaultExpanded={isOpen}
+      sx={
+        minContentWidth
+          ? { minWidth: `${minContentWidth}px !important` }
+          : undefined
+      }
+    >
+      <AccordionSummary
+        sx={
+          minContentWidth
+            ? { position: "sticky", left: 0, width: "100cqw" }
+            : undefined
+        }
+      >
+        <Box display="flex" columnGap="4px">
+          <Typography variant="text3">{label}</Typography>
+          <Typography variant="text3" sx={{ color: COLORS.santasGrey }}>
+            {isLoading ? "Are Loading..." : marketsLength}
+          </Typography>
+        </Box>
+      </AccordionSummary>
+      {content}
     </Accordion>
   )
+
+  if (!minContentWidth) return accordion
+
+  return <Box sx={{ containerType: "inline-size" }}>{accordion}</Box>
 }

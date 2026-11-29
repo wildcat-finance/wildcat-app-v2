@@ -19,8 +19,8 @@ const useEthersProviderMock = jest.fn()
 const useSafeAppsSDKMock = jest.fn()
 const waitForSafeTransactionExecutionMock = jest.fn()
 
-jest.mock("@safe-global/safe-apps-react-sdk", () => ({
-  useSafeAppsSDK: () => useSafeAppsSDKMock(),
+jest.mock("@/hooks/useScreenedSafeAppsSDK", () => ({
+  useScreenedSafeAppsSDK: () => useSafeAppsSDKMock(),
 }))
 
 jest.mock("@wildcatfi/wildcat-sdk", () => ({

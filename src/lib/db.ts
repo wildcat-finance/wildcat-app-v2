@@ -1,10 +1,13 @@
-import { PrismaClient } from "@prisma/client"
 import {
-  checkRegisteredBorrowers as checkRegisteredBorrowersOnChain,
   getArchControllerContract,
+  getDeploymentAddress,
   MakeOptional,
+  SignerOrProvider,
   SupportedChainId,
 } from "@wildcatfi/wildcat-sdk"
+// eslint-disable-next-line camelcase
+import { CheckBorrowersRegistered__factory } from "@wildcatfi/wildcat-sdk/dist/typechain"
+import { defaultAbiCoder } from "ethers/lib/utils"
 
 import { BorrowerInvitation } from "@/app/api/invite/interface"
 import {
@@ -18,46 +21,37 @@ import {
 import { BorrowerProfileUpdate } from "@/app/api/profiles/updates/interface"
 
 import { MlaTemplateField } from "./mla"
-import { getProviderForServer } from "./provider"
+import { prisma } from "./prisma"
+import { getProviderForServer, getViemPublicClientForServer } from "./provider"
+import { resolveRegisteredByMany, tryResolveRegisteredBy } from "./registrar"
 
-export const prisma = new PrismaClient()
+export { prisma } from "./prisma"
 
-async function getSeededLegacyWrapperHashes(): Promise<string[]> {
-  const versions = await prisma.serviceAgreement.findMany({
-    where: { NOT: { legacyWrapperHash: null } },
-    select: { legacyWrapperHash: true },
-  })
-  return versions.map(({ legacyWrapperHash }) => legacyWrapperHash as string)
-}
-
-// Prefer the versioned agreement table, while retaining the mapped legacy
-// table as a rolling-deployment fallback.
+/// Latest borrower-party ToU acceptance time per address on this chain.
 export async function getBorrowerAcceptanceTimes(
   chainId: SupportedChainId,
   addresses: string[],
 ): Promise<Map<string, Date>> {
   const acceptanceTimes = new Map<string, Date>()
   if (addresses.length === 0) return acceptanceTimes
-
   const lowered = addresses.map((address) => address.toLowerCase())
-  const newRows = await prisma.serviceAgreementSignature.findMany({
+  const signatures = await prisma.serviceAgreementSignature.findMany({
     where: { chainId, party: "Borrower", address: { in: lowered } },
+    select: { address: true, timeSigned: true },
     orderBy: { timeSigned: "asc" },
   })
-  newRows.forEach((row) => acceptanceTimes.set(row.address, row.timeSigned))
-
-  const missing = lowered.filter((address) => !acceptanceTimes.has(address))
-  if (missing.length > 0) {
-    const oldRows = await prisma.borrowerServiceAgreementSignature.findMany({
-      where: {
-        chainId,
-        address: { in: missing },
-        serviceAgreementHash: { in: await getSeededLegacyWrapperHashes() },
-      },
-    })
-    oldRows.forEach((row) => acceptanceTimes.set(row.address, row.timeSigned))
-  }
+  signatures.forEach((row) => acceptanceTimes.set(row.address, row.timeSigned))
   return acceptanceTimes
+}
+
+/// Display names of every borrower profile on the chain. Market tables, the
+/// export and the composability affiliation check all label borrowers from
+/// this one set, so a name shown in one place is the name matched in another.
+export async function findBorrowerNames(chainId: SupportedChainId) {
+  return prisma.borrower.findMany({
+    where: { chainId },
+    select: { address: true, name: true, alias: true },
+  })
 }
 
 export async function findBorrowerWithPendingInvitation(
@@ -86,11 +80,17 @@ export async function findBorrowerWithPendingInvitation(
   // on chain. If they are, update the borrower record and return undefined.
   if (timeSigned) {
     if (registeredOnChain) return undefined
+    const provider = getProviderForServer(chainId)
     const isRegistered = await getArchControllerContract(
       chainId,
-      getProviderForServer(chainId),
+      provider,
     ).isRegisteredBorrower(address)
     if (isRegistered) {
+      const registeredBy = await tryResolveRegisteredBy(
+        chainId,
+        address,
+        getViemPublicClientForServer(chainId),
+      )
       await prisma.borrower.update({
         where: {
           chainId_address: {
@@ -100,6 +100,7 @@ export async function findBorrowerWithPendingInvitation(
         },
         data: {
           registeredOnChain: true,
+          ...(registeredBy ? { registeredBy } : {}),
         },
       })
       return undefined
@@ -122,6 +123,24 @@ export async function findBorrowerWithPendingInvitation(
     timeSigned: timeSigned || undefined,
     registeredOnChain: false,
   }
+}
+
+async function checkRegisteredBorrowers(
+  provider: SignerOrProvider,
+  chainId: SupportedChainId,
+  borrowers: string[],
+): Promise<boolean[]> {
+  // eslint-disable-next-line camelcase
+  const bytecode = CheckBorrowersRegistered__factory.bytecode.concat(
+    defaultAbiCoder
+      .encode(
+        ["address", "address[]"],
+        [getDeploymentAddress(chainId, "WildcatArchController"), borrowers],
+      )
+      .slice(2),
+  )
+  const result = await provider.call({ data: bytecode })
+  return defaultAbiCoder.decode(["bool[]"], result)[0]
 }
 
 export async function findBorrowersWithPendingInvitations(
@@ -198,8 +217,9 @@ export async function tryUpdateBorrowerInvitationsWhereAcceptedButNotRegistered(
     `Found ${borrowerAddresses.length} borrowers with pending invitations`,
   )
   if (borrowerAddresses.length === 0) return
-  const registeredBorrowers = await checkRegisteredBorrowersOnChain(
-    getProviderForServer(chainId),
+  const provider = getProviderForServer(chainId)
+  const registeredBorrowers = await checkRegisteredBorrowers(
+    provider,
     chainId,
     borrowerAddresses,
   )
@@ -208,15 +228,29 @@ export async function tryUpdateBorrowerInvitationsWhereAcceptedButNotRegistered(
   )
   console.log(`Found ${borrowersToUpdate.length} borrowers to update`)
   if (borrowersToUpdate.length === 0) return
+  let registeredByMap = new Map<string, string>()
+  try {
+    registeredByMap = await resolveRegisteredByMany(
+      chainId,
+      borrowersToUpdate,
+      getViemPublicClientForServer(chainId),
+    )
+  } catch (err) {
+    console.error(`Failed to resolve registeredBy on chain ${chainId}:`, err)
+  }
   await prisma.$transaction(
-    borrowersToUpdate.map((borrower) =>
-      prisma.borrower.update({
+    borrowersToUpdate.map((borrower) => {
+      const registeredBy = registeredByMap.get(borrower.toLowerCase())
+      return prisma.borrower.update({
         where: {
           chainId_address: { chainId, address: borrower },
         },
-        data: { registeredOnChain: true },
-      }),
-    ),
+        data: {
+          registeredOnChain: true,
+          ...(registeredBy ? { registeredBy } : {}),
+        },
+      })
+    }),
   )
 }
 

@@ -21,6 +21,7 @@ import {
 } from "@/components/MarketDetailSkeletons"
 import { MarketHeader } from "@/components/MarketHeader"
 import { MarketParameters } from "@/components/MarketParameters"
+import { MarketStandaloneActions } from "@/components/MarketStandaloneActions"
 import { PaginatedMarketRecordsTable } from "@/components/PaginatedMarketRecordsTable"
 import { useIdlePrefetchMarketRecords } from "@/components/PaginatedMarketRecordsTable/hooks/usePrefetchMarketRecords"
 import { useGetMarket } from "@/hooks/useGetMarket"
@@ -57,6 +58,7 @@ import { MarketTransactions } from "./components/MarketTransactions"
 import { MarketWithdrawalRequests } from "./components/MarketWithdrawalRequests"
 import useScrollHandler from "./hooks/useScrollHandler"
 import {
+  MarketPageContainer,
   SlideContentContainer,
   SkeletonContainer,
   SkeletonStyle,
@@ -160,6 +162,7 @@ export default function MarketDetails({
     hasFactory,
     isLoading: isWrapperLookupLoading,
     isError: isWrapperError,
+    refetch: refetchWrapper,
   } = useWrapperForMarket(market)
   const isWrapperLoading = isWrapperLookupLoading
 
@@ -304,14 +307,18 @@ export default function MarketDetails({
             buttonText={t("marketDetails.borrower.goMlaSettings")}
             buttonOnClick={() => dispatch(setCheckBlock(MLA_SECTION))}
           />
+          {/* this gate replaces the actions row too, so its actions stand alone */}
+          <Box paddingTop="12px">
+            <MarketStandaloneActions market={market} />
+          </Box>
         </Box>
       </Box>
     )
 
   return (
-    <Box>
-      <Box>
-        <MarketHeader market={market} marketAccount={marketAccount} />
+    <Box sx={MarketPageContainer}>
+      <Box sx={MarketPageContainer}>
+        <MarketHeader market={market} variant="borrower" />
         {isDifferentChain && (
           <SwitchChainAlert desiredChainId={market?.chainId} />
         )}
@@ -322,11 +329,18 @@ export default function MarketDetails({
             overflow: "hidden",
             overflowY: "visible",
             padding: "0 32.3% 24px 44px",
-            height: `calc(100vh - ${pageCalcHeights.market}${
-              isDifferentChain ? " - 130px" : ""
-            })`,
+            flex: "1 1 0",
+            minHeight: 0,
           }}
         >
+          {/* the actions row, with its "..." menu, is only for the market owner on
+              the market's chain while the market is open; everyone else gets
+              its actions standalone */}
+          {!canBorrowAndRepay && (
+            <Box paddingBottom="12px">
+              <MarketStandaloneActions market={market} />
+            </Box>
+          )}
           {/* <Slide */}
           {/*  direction={direction} */}
           {/*  container={scrollContainer.current} */}
@@ -469,8 +483,8 @@ export default function MarketDetails({
                 hasWrapper={hasWrapper}
                 hasFactory={hasFactory}
                 isWrapperLoading={isWrapperLoading}
-                isWrapperLookupLoading={isWrapperLookupLoading}
                 isWrapperError={isWrapperError}
+                onRetryWrapper={refetchWrapper}
               />
             </Box>
           )}

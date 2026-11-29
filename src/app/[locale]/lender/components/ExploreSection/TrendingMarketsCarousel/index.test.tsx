@@ -20,10 +20,14 @@ import {
 } from "."
 import { useTrendingUsdPrices } from "./useTrendingUsdPrices"
 
+jest.mock("@/hooks/destinations/useDestinations", () => ({
+  useDestinations: () => ({ markets: {}, showDestinations: false }),
+}))
 jest.mock("@/app/[locale]/lender/context", () => ({
   useLenderMarketsContext: jest.fn(),
 }))
 jest.mock("viem", () => ({
+  ...jest.requireActual("viem"),
   formatUnits: (value: bigint) => value.toString(),
 }))
 jest.mock("@/app/[locale]/lender/hooks/useRecentDeposits", () => ({
@@ -34,6 +38,7 @@ jest.mock("@/hooks/useMobileResolution", () => ({
 }))
 jest.mock("@/hooks/useSelectedNetwork", () => ({
   useSelectedNetwork: jest.fn(),
+  useIsSelectedNetworkRehydrated: () => true,
 }))
 jest.mock("@/utils/marketStatus", () => ({
   getMarketStatusChip: jest.fn(() => ({})),
@@ -111,6 +116,15 @@ const makeMarketAccount = ({
 
 const lenderContextDefaults = {
   borrowers: [],
+  isPolicyMarketsLoading: false,
+  defaults: {
+    isLoading: false,
+    isError: false,
+    hasStatus: true,
+    isDefaulted: () => false,
+    isDefaultedForDisplay: () => false,
+    defaultedMarketsOfBorrower: () => [],
+  },
   isLoadingInitial: false,
   isLoadingUpdate: false,
   onboardingByMarket: {},

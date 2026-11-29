@@ -7,7 +7,8 @@ import {
 } from "@wildcatfi/wildcat-sdk"
 import { Dayjs } from "dayjs"
 import duration from "dayjs/plugin/duration"
-import { formatUnits } from "viem"
+import { formatUnits } from "ethers/lib/utils"
+import humanizeDuration from "humanize-duration"
 
 import { ROUTES } from "@/routes"
 import { dayjs } from "@/utils/dayjs"
@@ -162,6 +163,38 @@ export const formatSecsToHours = (seconds: number, short?: boolean) => {
   return timeString.trim()
 }
 
+let compactDurationHumanizer: humanizeDuration.Humanizer | undefined
+
+const getCompactDurationHumanizer = () => {
+  compactDurationHumanizer ??= humanizeDuration.humanizer({
+    language: "compactEn",
+    languages: {
+      compactEn: {
+        y: () => "y",
+        mo: () => "mo",
+        w: () => "w",
+        d: () => "d",
+        h: () => "h",
+        m: () => "m",
+        s: () => "s",
+      },
+    },
+    units: ["d", "h", "m", "s"],
+    spacer: "",
+    delimiter: " ",
+  })
+  return compactDurationHumanizer
+}
+
+export const formatCompactDuration = (
+  seconds: number,
+  largest: number = 4,
+): string =>
+  getCompactDurationHumanizer()(Math.max(0, seconds) * 1000, {
+    round: true,
+    largest,
+  })
+
 // <---- MARKET PARAMETERS FORMATTERS ---->
 export const TOKEN_FORMAT_DECIMALS = 5
 export const MARKET_PERCENTAGE_PARAM_DECIMALS = 2
@@ -230,11 +263,19 @@ export const formatTokenWithCommas = (
   }`
 }
 
+const compactNumberFormat = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 2,
+})
+
+export const formatCompactNumber = (value: number) =>
+  compactNumberFormat.format(value)
+
 export const formatNumberWithCommas = (
-  value: number | undefined,
+  value: number | string | undefined,
   fractionDigits: number = TOKEN_FORMAT_DECIMALS,
 ) =>
-  (value ?? 0).toLocaleString("en-US", {
+  Number(value ?? 0).toLocaleString("en-US", {
     maximumFractionDigits: fractionDigits,
   })
 

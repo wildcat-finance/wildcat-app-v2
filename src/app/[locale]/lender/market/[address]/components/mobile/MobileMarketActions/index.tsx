@@ -46,14 +46,17 @@ export type MobileMarketActionsProps = {
   marketAccount: MarketAccount
   withdrawals: LenderWithdrawalsForMarketResult
   accessState: LenderAccessState
-  wrapper?: TokenWrapper
-  hasWrapper?: boolean
   isMobileWithdrawalOpen: boolean
   setIsMobileDepositOpen: Dispatch<SetStateAction<boolean>>
   setIsMobileAcknowledgementOpen: Dispatch<SetStateAction<boolean>>
   setIsMobileWithdrawalOpen: Dispatch<SetStateAction<boolean>>
   isMLAOpen: boolean
   setIsMLAOpen: Dispatch<SetStateAction<boolean>>
+  wrapper?: TokenWrapper
+  hasWrapper?: boolean
+  isLiveMarketReady: boolean
+  isMarketDefaulted?: boolean
+  isDefaultStatusUnknown?: boolean
 }
 
 export type MobileMarketTransactionItemProps = {
@@ -171,14 +174,17 @@ export const MobileMarketActions = ({
   marketAccount,
   withdrawals,
   accessState,
-  wrapper,
-  hasWrapper,
   isMobileWithdrawalOpen,
   setIsMobileWithdrawalOpen,
   setIsMobileDepositOpen,
   setIsMobileAcknowledgementOpen,
   isMLAOpen,
   setIsMLAOpen,
+  wrapper,
+  hasWrapper,
+  isLiveMarketReady,
+  isMarketDefaulted,
+  isDefaultStatusUnknown,
 }: MobileMarketActionsProps) => {
   const { t } = useTranslation()
   const { market } = marketAccount
@@ -261,6 +267,8 @@ export const MobileMarketActions = ({
     marketAccount.depositAvailability === DepositStatus.RequiresAccess &&
     acceptsKycForDeposit(market)
   const showFaucet =
+    !isMarketDefaulted &&
+    !isDefaultStatusUnknown &&
     hideDeposit &&
     !kycDepositDenied &&
     isTestnet &&
@@ -276,6 +284,8 @@ export const MobileMarketActions = ({
     generation: market.provenance?.generation,
   })
   const mlaRequiredAndUnsigned =
+    !isMarketDefaulted &&
+    !isDefaultStatusUnknown &&
     agreementGate.state === "requires-mla-signature"
   const borrowerAgreementIncomplete =
     agreementGate.state === "requires-borrower-mla-selection"
@@ -312,6 +322,9 @@ export const MobileMarketActions = ({
   })
 
   const handleClickDeposit = () => {
+    if (!isLiveMarketReady || isMarketDefaulted || isDefaultStatusUnknown)
+      return
+
     if (touRetryAvailable) {
       toastError(t("agreement.gate.retryToast"))
       refetchAgreementStatus().catch(() => undefined)
