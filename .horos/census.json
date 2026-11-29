@@ -20,8 +20,8 @@
     },
     {
       "boundary_bytes": 0,
-      "bytes": 2249483,
-      "files": 394,
+      "bytes": 2253606,
+      "files": 395,
       "suffix": ".tsx"
     },
     {
@@ -32,8 +32,8 @@
     },
     {
       "boundary_bytes": 0,
-      "bytes": 1562797,
-      "files": 673,
+      "bytes": 1567239,
+      "files": 676,
       "suffix": ".ts"
     },
     {
@@ -147,6 +147,6 @@
   ],
   "schema": 1,
   "tool": "horos",
-  "total_bytes": 20139750,
-  "total_files": 1333
+  "total_bytes": 20148315,
+  "total_files": 1337
 }

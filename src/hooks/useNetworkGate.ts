@@ -51,7 +51,6 @@ const WALLET_ONLY_PATHS = [
   ROUTES.borrower.policy,
   ROUTES.borrower.notifications,
   ROUTES.borrower.profile,
-  ROUTES.borrower.editProfile,
 ]
 
 const isNotPublicPath = (pathname: string) => {
@@ -171,7 +170,9 @@ export const useNetworkGate = ({
 
     if (
       !address &&
-      (isNotPublicPath(pathname) || WALLET_ONLY_PATHS.includes(pathname))
+      (isNotPublicPath(pathname) ||
+        WALLET_ONLY_PATHS.includes(pathname) ||
+        pathname.startsWith(`${ROUTES.borrower.profile}/`))
     ) {
       return "/"
     }

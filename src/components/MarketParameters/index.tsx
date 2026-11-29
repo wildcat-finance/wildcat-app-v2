@@ -24,7 +24,6 @@ import {
 import {
   formatBps,
   formatCompactDuration,
-  formatRayAsPercentage,
   formatSecsToHours,
   formatTokenWithCommas,
   formatUtcMaturity,
@@ -193,6 +192,10 @@ export const MarketParameters = ({
 
   const nowSec = useLiveNowSeconds(hasLiveDelinquencyClock(market))
   const liveGracePeriod = getLiveGracePeriodState(market, nowSec)
+  const effectiveLenderApr = formatBps(
+    liveGracePeriod.effectiveLenderAprBips,
+    MARKET_PARAMS_DECIMALS.annualInterestBips,
+  )
 
   const [gracePeriodLabel, gracePeriodTimer] =
     liveGracePeriod.isIncurringPenalties
@@ -610,10 +613,7 @@ export const MarketParameters = ({
             <Divider sx={{ margin: "12px 0 12px" }} />
             <ParametersItem
               title={t("borrowerMarketDetails.parameters.effectiveAPR")}
-              value={`${formatRayAsPercentage(
-                market.effectiveLenderAPR,
-                MARKET_PARAMS_DECIMALS.annualInterestBips,
-              )}%`}
+              value={`${effectiveLenderApr}%`}
               tooltipText="The current interest rate being paid to lenders: the base APR plus penalty APR if applicable."
             />
             <Divider sx={{ margin: "12px 0 12px" }} />
@@ -627,10 +627,7 @@ export const MarketParameters = ({
               alarmState={liveGracePeriod.isIncurringPenalties}
               valueTooltipText={
                 liveGracePeriod.isIncurringPenalties
-                  ? `This market is incurring delinquency fees, leading to a total APR of ${formatRayAsPercentage(
-                      market.effectiveLenderAPR,
-                      MARKET_PARAMS_DECIMALS.annualInterestBips,
-                    )}%. Penalties will continue to apply until the delinquency timer is below the grace period.`
+                  ? `This market is incurring delinquency fees, leading to a total APR of ${effectiveLenderApr}%. Penalties will continue to apply until the delinquency timer is below the grace period.`
                   : undefined
               }
             />
