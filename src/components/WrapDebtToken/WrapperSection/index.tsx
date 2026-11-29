@@ -10,7 +10,6 @@ import {
   Switch,
   useTheme,
 } from "@mui/material"
-import { useSafeAppsSDK } from "@safe-global/safe-apps-react-sdk"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   Market,
@@ -37,6 +36,7 @@ import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersProvider } from "@/hooks/useEthersSigner"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { useScreenedSafeAppsSDK as useSafeAppsSDK } from "@/hooks/useScreenedSafeAppsSDK"
 import { useWrapperAccountState } from "@/hooks/wrapper/useWrapperAccountState"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import {

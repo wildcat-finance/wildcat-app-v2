@@ -18,16 +18,19 @@ import {
   RootScaffold,
 } from "@/app/[locale]/layout-style"
 import initTranslations from "@/app/i18n"
+import { DefaultedMarketsPrefetch } from "@/components/DefaultedMarketsPrefetch"
 import Header from "@/components/Header"
 import { HelpModal } from "@/components/HelpModal"
 import HotjarConsent from "@/components/HotjarConsent"
 import { SafeMessageCoordinator } from "@/components/SafeMessageCoordinator"
+import { SanctionsGate } from "@/components/SanctionsGate"
 import { Sidebar } from "@/components/Sidebar"
 import StoreProvider from "@/components/StoreProvider"
 import ThemeRegistry from "@/components/ThemeRegistry/ThemeRegistry"
 import { ToUReacceptanceModal } from "@/components/ToUReacceptanceModal"
 import TranslationsProvider from "@/components/TranslationsProvider"
 import { config } from "@/lib/config"
+import { getSanctionsDevOverride } from "@/lib/sanctionsDev"
 import { RedirectsProvider } from "@/providers/RedirectsProvider"
 import { SafeOwnerLoginProvider } from "@/providers/SafeOwnerLoginProvider"
 import { SafeProvider } from "@/providers/SafeProvider"
@@ -70,42 +73,45 @@ export default async function RootLayout({
         <link rel="preconnect" href="https://t.me" crossOrigin="anonymous" />
       </head>
       <body className={inter.className} style={{ height: "100dvh" }}>
-        <Toaster position="bottom-center" />
         <WagmiQueryProviders initialState={initialState}>
           <SafeProvider>
             <StoreProvider>
-              <RedirectsProvider>
-                <SubgraphProvider>
-                  <TranslationsProvider
-                    namespaces={i18nNamespaces}
-                    locale={locale}
-                    resources={resources}
-                  >
-                    <ThemeRegistry>
-                      <SafeOwnerLoginProvider>
-                        <Box sx={BackgroundContainer} />
-                        <Box sx={RootScaffold}>
-                          <Header />
-                          <Box sx={PageContainer}>
-                            <Box sx={ContentContainer}>
-                              <Suspense>
-                                <Sidebar />
-                              </Suspense>
-                              <Box sx={ContentArea}>{children}</Box>
-                              <Suspense>
-                                <HotjarConsent />
-                              </Suspense>
+              <TranslationsProvider
+                namespaces={i18nNamespaces}
+                locale={locale}
+                resources={resources}
+              >
+                <ThemeRegistry>
+                  <Box sx={BackgroundContainer} />
+                  <SanctionsGate devOverride={getSanctionsDevOverride()}>
+                    <DefaultedMarketsPrefetch />
+                    <RedirectsProvider>
+                      <SubgraphProvider>
+                        <SafeOwnerLoginProvider>
+                          <Toaster position="bottom-center" />
+                          <Box sx={RootScaffold}>
+                            <Header />
+                            <Box sx={PageContainer}>
+                              <Box sx={ContentContainer}>
+                                <Suspense>
+                                  <Sidebar />
+                                </Suspense>
+                                <Box sx={ContentArea}>{children}</Box>
+                                <Suspense>
+                                  <HotjarConsent />
+                                </Suspense>
+                              </Box>
                             </Box>
                           </Box>
-                        </Box>
-                        <HelpModal />
-                        <SafeMessageCoordinator />
-                        <ToUReacceptanceModal />
-                      </SafeOwnerLoginProvider>
-                    </ThemeRegistry>
-                  </TranslationsProvider>
-                </SubgraphProvider>
-              </RedirectsProvider>
+                          <HelpModal />
+                          <SafeMessageCoordinator />
+                          <ToUReacceptanceModal />
+                        </SafeOwnerLoginProvider>
+                      </SubgraphProvider>
+                    </RedirectsProvider>
+                  </SanctionsGate>
+                </ThemeRegistry>
+              </TranslationsProvider>
             </StoreProvider>
           </SafeProvider>
         </WagmiQueryProviders>

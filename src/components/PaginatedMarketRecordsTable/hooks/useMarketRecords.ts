@@ -196,8 +196,8 @@ export function useMarketRecords({
     queryFn: getMarketRecordsInternal,
     initialPageParam: market.eventIndex,
     getNextPageParam: getNextMarketRecordsWindowParam,
-    refetchOnMount: false,
     staleTime: MARKET_RECORDS_QUERY_STALE_TIME,
+    refetchOnMount: "always",
     refetchInterval: 2 * 60 * 1000, // 2min
   })
 

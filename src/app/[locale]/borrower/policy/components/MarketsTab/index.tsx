@@ -10,6 +10,7 @@ import { MarketImplementationChip } from "@/components/@extended/MarketImplement
 import { MarketStatusChip } from "@/components/@extended/MarketStatusChip"
 import { MarketTypeChip } from "@/components/@extended/MarketTypeChip"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
+import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
 import {
@@ -47,8 +48,16 @@ export type MarketsTableModel = {
   debt?: TokenAmount
 }
 
-export const MarketsTab = ({ markets, isLoading }: MarketsTabProps) => {
+export const MarketsTab = ({
+  markets,
+  isLoading: isMarketsLoading,
+}: MarketsTabProps) => {
   const { t } = useTranslation()
+  const { isLoading: isDefaultsLoading, isDefaulted } = useDefaultedMarkets(
+    markets[0]?.chainId,
+  )
+  const isLoading = isMarketsLoading || isDefaultsLoading
+
   const columns: GridColDef[] = [
     {
       field: "status",
@@ -223,17 +232,17 @@ export const MarketsTab = ({ markets, isLoading }: MarketsTabProps) => {
   ]
 
   const rows: GridRowsProp<MarketsTableModel> = markets.map((market) => {
-    const { address, name, underlyingToken } = market
-    const marketStatus = getMarketStatusChip(market)
-    const implementationType = getMarketImplementationType(market)
-    const term = getMarketTypeChip(market)
+    const { address, name, underlyingToken, annualInterestBips } = market
+
+    const marketStatus = getMarketStatusChip(market, isDefaulted(address))
+    const marketType = getMarketTypeChip(market)
 
     return {
       id: address,
       chainId: market.chainId,
-      implementationType,
+      implementationType: getMarketImplementationType(market),
       status: marketStatus,
-      term,
+      term: getMarketTypeChip(market),
       name,
       asset: underlyingToken.symbol,
       apr: getDisplayLenderAprBips(market),

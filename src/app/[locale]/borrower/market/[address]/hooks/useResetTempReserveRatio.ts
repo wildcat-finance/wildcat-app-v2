@@ -1,6 +1,5 @@
 import { Dispatch } from "react"
 
-import { useSafeAppsSDK } from "@safe-global/safe-apps-react-sdk"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   MarketAccount,
@@ -10,6 +9,7 @@ import {
 
 import { QueryKeys } from "@/config/query-keys"
 import { useEthersProvider } from "@/hooks/useEthersSigner"
+import { useScreenedSafeAppsSDK as useSafeAppsSDK } from "@/hooks/useScreenedSafeAppsSDK"
 import { getAprChangeError } from "@/utils/marketParameterChanges"
 import { invalidateMarketStateQueries } from "@/utils/marketStateQueries"
 import {

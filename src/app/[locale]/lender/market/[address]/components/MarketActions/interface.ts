@@ -12,4 +12,7 @@ export type MarketActionsProps = {
   hasWrapper?: boolean
   borrowerPenaltyWarningState: BorrowerPenaltyWarningState
   refreshBorrowerPenaltyWarning: () => Promise<BorrowerPenaltyWarningState>
+  isLiveMarketReady: boolean
+  isMarketDefaulted?: boolean
+  isDefaultStatusUnknown?: boolean
 }

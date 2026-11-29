@@ -8,7 +8,12 @@ import { TerminateMarketProps } from "@/app/[locale]/borrower/market/[address]/c
 import { TerminateFlow } from "@/app/[locale]/borrower/market/[address]/components/Modals/TerminateMarket/TerminateFlow"
 import { useTerminateMarket } from "@/app/[locale]/borrower/market/[address]/hooks/useTerminateMarket"
 import Cross from "@/assets/icons/cross_icon.svg"
+import {
+  routeTermination,
+  TerminateModalFlow,
+} from "@/utils/terminationBlockReason"
 
+import { BlockedFlow } from "./BlockedFlow"
 import { RepayAndTerminateFlow } from "./RepayAndTerminateFlow"
 
 export const TerminateMarket = ({ marketAccount }: TerminateMarketProps) => {
@@ -22,10 +27,22 @@ export const TerminateMarket = ({ marketAccount }: TerminateMarketProps) => {
   const [showErrorTerminationPopup, setShowErrorTerminationPopup] =
     useState(false)
 
-  const [flow, setFlow] = useState<"terminate" | "repayAndTerminate">()
+  const [transactionFlow, setTransactionFlow] =
+    useState<Exclude<TerminateModalFlow, "blocked">>()
+  const routing =
+    isModalOpen && !transactionFlow
+      ? routeTermination({
+          status: marketAccount.previewCloseMarket().status,
+          outstandingDebtIsZero: market.outstandingDebt.eq(0),
+          hooksConfig: market.hooksConfig,
+        })
+      : undefined
+  const flow = isModalOpen ? transactionFlow ?? routing?.flow : undefined
+  const blockDetails = routing?.block
 
   const terminateFlow = flow === "terminate"
   const repayAndTerminateFlow = flow === "repayAndTerminate"
+  const blockedFlow = flow === "blocked"
 
   const {
     mutateAsync: terminate,
@@ -35,21 +52,29 @@ export const TerminateMarket = ({ marketAccount }: TerminateMarketProps) => {
   } = useTerminateMarket(marketAccount, setTerminateTxHash)
 
   const handleOpenModal = () => {
-    const isReadyForTermination =
-      marketAccount.previewCloseMarket().status === "Ready"
-    setFlow(
-      isReadyForTermination && market.outstandingDebt.eq(0)
-        ? "terminate"
-        : "repayAndTerminate",
-    )
     setShowSuccessTerminationPopup(false)
     setShowErrorTerminationPopup(false)
+    setTransactionFlow(undefined)
     setIsModalOpen(true)
   }
 
   const handleCloseModal = () => {
     setIsModalOpen(false)
   }
+
+  // Keep blocked reasons current until the borrower can proceed. Once a
+  // transaction flow opens, preserve its step state and hashes through data
+  // refreshes, including a repayment bringing outstanding debt to zero.
+  useEffect(() => {
+    if (
+      isModalOpen &&
+      transactionFlow === undefined &&
+      routing?.flow &&
+      routing.flow !== "blocked"
+    ) {
+      setTransactionFlow(routing.flow)
+    }
+  }, [isModalOpen, transactionFlow, routing?.flow])
 
   useEffect(() => {
     if (isTerminatedError) {
@@ -76,7 +101,7 @@ export const TerminateMarket = ({ marketAccount }: TerminateMarketProps) => {
         </Button>
       )}
 
-      {isModalOpen && terminateFlow && (
+      {terminateFlow && (
         <TerminateFlow
           terminateFunc={terminate}
           isTerminating={isTerminating}
@@ -88,7 +113,15 @@ export const TerminateMarket = ({ marketAccount }: TerminateMarketProps) => {
         />
       )}
 
-      {isModalOpen && repayAndTerminateFlow && (
+      {blockedFlow && blockDetails && (
+        <BlockedFlow
+          block={blockDetails}
+          isOpen={isModalOpen}
+          onClose={handleCloseModal}
+        />
+      )}
+
+      {repayAndTerminateFlow && (
         <RepayAndTerminateFlow
           marketAccount={marketAccount}
           terminateFunc={terminate}

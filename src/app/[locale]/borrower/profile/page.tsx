@@ -7,22 +7,15 @@ import { useRouter } from "next/navigation"
 import { useAccount } from "wagmi"
 
 import { ProfilePage } from "@/components/Profile/ProfilePage"
-import { ROUTES } from "@/routes"
+import { ProfilePageSkeleton } from "@/components/Profile/ProfilePage/components/PageSkeleton"
+import { useMobileResolution } from "@/hooks/useMobileResolution"
 
 export default function UserBorrowerProfile() {
-  const router = useRouter()
-  const {
-    address: accountAddress,
-    isConnected,
-    isConnecting,
-    isReconnecting,
-  } = useAccount()
+  const { address: accountAddress } = useAccount()
+  const isMobile = useMobileResolution()
 
-  useEffect(() => {
-    if (!accountAddress && !isConnected && !isConnecting && !isReconnecting) {
-      router.replace(ROUTES.lender.root)
-    }
-  }, [accountAddress, isConnected, isConnecting, isReconnecting, router])
+  if (!accountAddress)
+    return <ProfilePageSkeleton isExternal={false} isMobile={isMobile} />
 
   return <ProfilePage profileAddress={accountAddress} type="internal" />
 }

@@ -6,12 +6,15 @@ import { QueryKeys } from "@/config/query-keys"
 export const fetchMarketSummary = async (
   market: string,
   chainId: number,
-): Promise<MarketSummary | undefined> =>
-  fetch(`/api/market-summary/${market}?chainId=${chainId}`)
-    .then((res) =>
-      res.ok ? (res.json() as Promise<MarketSummary>) : undefined,
-    )
-    .catch(() => undefined)
+): Promise<MarketSummary | null> => {
+  const response = await fetch(
+    `/api/market-summary/${market}?chainId=${chainId}`,
+  )
+  if (response.status === 404) return null
+  if (!response.ok)
+    throw Error(`Failed to load market summary (HTTP ${response.status})`)
+  return response.json()
+}
 
 export const useMarketSummaryExists = (market: string, chainId: number) =>
   useQuery({
@@ -33,4 +36,5 @@ export const useMarketSummary = (market: string, chainId: number) =>
     ),
     refetchOnMount: false,
     queryFn: () => fetchMarketSummary(market, chainId),
+    select: (summary) => summary ?? undefined,
   })

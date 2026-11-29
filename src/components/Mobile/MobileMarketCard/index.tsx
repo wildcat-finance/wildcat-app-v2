@@ -3,7 +3,6 @@ import * as React from "react"
 import { Box, SvgIcon, Tooltip, Typography } from "@mui/material"
 import {
   DepositStatus,
-  HooksKind,
   MarketOnboardingMode,
   SupportedChainId,
   TokenAmount,
@@ -28,6 +27,10 @@ import {
 import { MarketImplementationType } from "@/utils/marketImplementation"
 import { getMarketStatusChip, MarketStatus } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
+
+import { getMobileMarketTermLabel } from "./termLabel"
+
+export { getMobileMarketTermLabel } from "./termLabel"
 
 export type MobileMarketItem = {
   id: string
@@ -68,13 +71,6 @@ const compactFormat = (value: number) =>
 
 const formatCompactToken = (amount: TokenAmount | undefined) =>
   amount ? compactFormat(parseFloat(amount.format(amount.decimals))) : "0"
-
-const formatFixedTermDate = (millisecondsFromNow: number) =>
-  new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(Date.now() + millisecondsFromNow)
 
 const formatSecsToHoursCompact = (seconds: number) => {
   const s = Math.max(0, Math.floor(seconds))
@@ -325,16 +321,6 @@ const MarketPointsChip = ({
   )
 }
 
-export const getMobileMarketTermLabel = (marketItem: MobileMarketItem) => {
-  if (marketItem.term.kind === HooksKind.PeriodicTerm) return "Periodic Term"
-  if (marketItem.term.kind === HooksKind.FixedTerm) {
-    return `Fixed Term: ${formatFixedTermDate(
-      marketItem.term.fixedPeriod ?? 0,
-    )}`
-  }
-  return "Open Term"
-}
-
 export const MobileMarketCard = ({
   marketItem,
   showBorrower = true,
@@ -550,3 +536,5 @@ export const MobileMarketCard = ({
     </Box>
   )
 }
+
+export type { LenderMobileMarketItem } from "./MarketDirectoryCard"

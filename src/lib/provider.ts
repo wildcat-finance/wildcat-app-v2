@@ -1,7 +1,7 @@
 import "server-only"
 
 import { getRpcConnection, SupportedChainId } from "@wildcatfi/wildcat-sdk"
-import { createPublicClient, http } from "viem"
+import { type Chain, createPublicClient, http } from "viem"
 import { mainnet, sepolia } from "viem/chains"
 
 import { TargetChainId } from "@/config/network"
@@ -11,7 +11,7 @@ import { plasmaTestnet } from "./chains/plasma-testnet"
 import { getGatewayToken } from "./gateway/server"
 import { createViemProvider } from "./viem-provider"
 
-const VIEM_CHAIN_BY_ID = {
+const VIEM_CHAIN_BY_ID: Partial<Record<SupportedChainId, Chain>> = {
   [SupportedChainId.Sepolia]: sepolia,
   [SupportedChainId.Mainnet]: mainnet,
   [SupportedChainId.PlasmaTestnet]: plasmaTestnet,

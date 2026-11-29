@@ -1,7 +1,6 @@
 /* eslint-disable no-console */
 import { useCallback, useMemo, useRef, useState } from "react"
 
-import { useSafeAppsSDK } from "@safe-global/safe-apps-react-sdk"
 import { useQueryClient } from "@tanstack/react-query"
 import {
   MarketAccount,
@@ -24,6 +23,7 @@ import { useAccount } from "wagmi"
 import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersProvider } from "@/hooks/useEthersSigner"
+import { useScreenedSafeAppsSDK as useSafeAppsSDK } from "@/hooks/useScreenedSafeAppsSDK"
 import { describeLenderError } from "@/utils/contractErrors"
 import { SDK_ERRORS_MAPPING } from "@/utils/errors"
 import { acceptsKycForWithdrawal } from "@/utils/marketCapabilities"

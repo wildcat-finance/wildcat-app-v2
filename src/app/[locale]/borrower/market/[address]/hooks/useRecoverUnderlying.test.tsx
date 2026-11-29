@@ -35,8 +35,8 @@ let targetChainId = 11155111
 const sendSafe = jest.fn()
 const waitForSubmitted = jest.fn()
 
-jest.mock("@safe-global/safe-apps-react-sdk", () => ({
-  useSafeAppsSDK: () => ({
+jest.mock("@/hooks/useScreenedSafeAppsSDK", () => ({
+  useScreenedSafeAppsSDK: () => ({
     connected: safeConnected,
     sdk: { txs: { send: sendSafe } },
   }),

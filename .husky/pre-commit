@@ -20,3 +20,10 @@ if git diff --cached --name-only -- src scripts/i18n | grep -q .; then
     fi
   done
 fi
+
+# The reading boundary describes the whole tree, so any staged change outside
+# .horos can invalidate it. Regenerating here keeps it current the way
+# package-lock.json is; the horos job is what enforces it.
+if git diff --cached --name-only | grep -qv '^\.horos/'; then
+  sh scripts/refresh-horos-boundary.sh
+fi

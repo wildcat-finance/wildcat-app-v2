@@ -6,7 +6,13 @@ import {
   type WildcatClient,
   type WildcatWriteClient,
 } from "@wildcatfi/wildcat-sdk"
-import type { Chain, PublicClient, WalletClient } from "viem"
+import {
+  createWalletClient,
+  custom,
+  type Chain,
+  type PublicClient,
+  type WalletClient,
+} from "viem"
 import { usePublicClient, useWalletClient } from "wagmi"
 
 import { NetworkInfo, NETWORKS_BY_ID } from "@/config/network"
@@ -17,6 +23,7 @@ import {
   type ViemSignerWithChainId,
 } from "@/lib/viem-provider"
 import { useAppSelector } from "@/store/hooks"
+import { guardWalletTransport } from "@/utils/sanctionsAccess"
 
 // Compatibility alias while the remaining app call sites are migrated by name.
 export type JsonRpcSignerWithChainId = ViemSignerWithChainId
@@ -98,12 +105,28 @@ export function useWildcatClient({
     chainId: effectiveChainId,
   })
 
-  const walletClientForChain =
+  const matchingWalletClient =
     walletClient?.chain &&
     (typeof effectiveChainId !== "number" ||
       walletClient.chain.id === effectiveChainId)
       ? walletClient
       : undefined
+
+  const walletClientForChain = useMemo(() => {
+    if (!matchingWalletClient?.account || !matchingWalletClient.chain)
+      return undefined
+    return createWalletClient({
+      account: matchingWalletClient.account,
+      chain: matchingWalletClient.chain,
+      transport: custom(
+        guardWalletTransport(
+          matchingWalletClient.transport,
+          matchingWalletClient.account.address,
+          matchingWalletClient.chain.id,
+        ),
+      ),
+    })
+  }, [matchingWalletClient])
 
   return useMemo(() => {
     const client = walletClientForChain ?? publicClient

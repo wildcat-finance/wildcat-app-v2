@@ -217,6 +217,10 @@ const USER_QUERY_KEYS = {
 
 const SERVICE_AGREEMENT_QUERY_KEYS = {
   GET_CURRENT: () => k(["service-agreement", "GET_CURRENT"]),
+  GET_VERSIONS: () => k(["service-agreement", "GET_VERSIONS"]),
+  GET_VERSION: (version: string | null) =>
+    k(["service-agreement", "GET_VERSION", version]),
+  // GET_SERVICE_AGREEMENT_STATUS_KEY
   GET_STATUS: (chainId: number, address?: string) =>
     k(["service-agreement", "GET_STATUS", chainId, address]),
 } as const
@@ -435,6 +439,8 @@ const MARKET_QUERY_KEYS = {
   // GET_ALL_TOKENS_WITH_MARKETS_KEY
   GET_ALL_TOKENS_WITH_MARKETS: (chainId: number) =>
     k(["markets", "GET_ALL_TOKENS_WITH_MARKETS", chainId]),
+  GET_DEFAULTED_MARKETS: (chainId: number) =>
+    k(["markets", "GET_DEFAULTED_MARKETS", chainId]),
   // GET_MARKET_SUMMARY_KEY
   GET_MARKET_SUMMARY: (chainId: number, marketAddress?: string) =>
     k(["markets", "GET_MARKET_SUMMARY", chainId, marketAddress]),
@@ -492,6 +498,10 @@ const MARKET_QUERY_KEYS = {
     ]),
 } as const
 
+const DESTINATIONS_QUERY_KEYS = {
+  BY_CHAIN: (chainId: number) => k(["destinations", "BY_CHAIN", chainId]),
+} as const
+
 export const QueryKeys = {
   Borrower: BORROWER_QUERY_KEYS,
   Admin: ADMIN_QUERY_KEYS,
@@ -501,4 +511,5 @@ export const QueryKeys = {
   Wrapper: WRAPPER_QUERY_KEYS,
   Markets: MARKET_QUERY_KEYS,
   ServiceAgreement: SERVICE_AGREEMENT_QUERY_KEYS,
+  Destinations: DESTINATIONS_QUERY_KEYS,
 } as const

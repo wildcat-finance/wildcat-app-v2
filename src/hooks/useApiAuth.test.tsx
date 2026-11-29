@@ -1,13 +1,13 @@
 /* eslint-disable import/no-extraneous-dependencies */
 import { ReactNode } from "react"
 
-import { useSafeAppsSDK } from "@safe-global/safe-apps-react-sdk"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { useConfig } from "wagmi"
 import { getAccount } from "wagmi/actions"
 
 import { getLoginSignatureMessage } from "@/config/api"
+import { useScreenedSafeAppsSDK as useSafeAppsSDK } from "@/hooks/useScreenedSafeAppsSDK"
 import { useSafeOwnerLogin } from "@/providers/SafeOwnerLoginProvider"
 import { useAppDispatch, useAppStore } from "@/store/hooks"
 import { setApiToken } from "@/store/slices/apiTokensSlice/apiTokensSlice"
@@ -23,8 +23,8 @@ jest.mock("react-i18next", () => {
     key.split(".").reduce((value, part) => value[part], en)
   return { useTranslation: () => ({ t }) }
 })
-jest.mock("@safe-global/safe-apps-react-sdk", () => ({
-  useSafeAppsSDK: jest.fn(),
+jest.mock("@/hooks/useScreenedSafeAppsSDK", () => ({
+  useScreenedSafeAppsSDK: jest.fn(),
 }))
 jest.mock("wagmi/actions", () => ({ getAccount: jest.fn() }))
 jest.mock("wagmi", () => ({ useAccount: jest.fn(), useConfig: jest.fn() }))

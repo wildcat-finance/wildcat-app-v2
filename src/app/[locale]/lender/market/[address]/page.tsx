@@ -23,6 +23,11 @@ import { NonMlaAcknowledgementModal } from "@/app/[locale]/lender/market/[addres
 import { WithdrawModal } from "@/app/[locale]/lender/market/[address]/components/Modals/WithdrawModal"
 import { SwitchChainAlert } from "@/app/[locale]/lender/market/[address]/components/SwitchChainAlert"
 import { WithdrawalRequests } from "@/app/[locale]/lender/market/[address]/components/WithdrawalRequests"
+import {
+  BorrowerDefaultNotice,
+  LenderMarketDefaultNotice,
+} from "@/components/DefaultNotice"
+import { MarketDestinationsSection } from "@/components/Destinations/MarketDestinationsSection"
 import { Footer } from "@/components/Footer"
 import { ConnectWalletDialog } from "@/components/Header/HeaderButton/ConnectWalletDialog"
 import { LeadBanner } from "@/components/LeadBanner"
@@ -48,6 +53,8 @@ import { ProfileSection } from "@/components/Profile/ProfileSection"
 import { METRIC_BASIS } from "@/components/Profile/shared/metricBasis"
 import { WrapperSkeleton } from "@/components/WrapDebtToken/WrapperSkeleton"
 import { analyticsUiEnabled } from "@/config/featureFlags"
+import { useMarketDestinations } from "@/hooks/destinations/useDestinations"
+import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
 import { useEthersProvider } from "@/hooks/useEthersSigner"
 import { useGetMarket } from "@/hooks/useGetMarket"
 import { useMarketDetailPerformanceMark } from "@/hooks/useMarketDetailPerformance"
@@ -69,6 +76,7 @@ import {
   setSection,
   resetPageState,
   setWithdrawalsCount,
+  setDestinationsCount,
 } from "@/store/slices/lenderMarketRoutingSlice/lenderMarketRoutingSlice"
 import {
   setActiveTab,
@@ -80,6 +88,7 @@ import {
   buildBorrowerProfileHref,
   formatTokenWithCommas,
 } from "@/utils/formatters"
+import { getDisplayLenderAprBips } from "@/utils/marketApr"
 import {
   acceptsKycForDeposit,
   hasBorrowerAccessPath,
@@ -173,7 +182,8 @@ export default function LenderMarketDetails({
     : undefined
 
   const {
-    data: market,
+    data: liveMarket,
+    indexedMarket,
     isLoading: isMarketLoading,
     error: marketError,
     apiLoading,
@@ -183,6 +193,22 @@ export default function LenderMarketDetails({
     address,
     chainId: marketChainId,
   })
+  const market = liveMarket ?? indexedMarket
+  const hasLiveMarket = !!liveMarket
+  const defaultMarkets = useDefaultedMarkets(market?.chainId ?? marketChainId)
+  const defaultStatus = defaultMarkets.isDefaulted(market?.address)
+  const isMarketDefaulted = defaultStatus === true
+  const isKnownNotDefaultedForDisplay =
+    defaultMarkets.isDefaultedForDisplay(market?.address) === false
+  const isDefaultStatusUnknown = defaultStatus === undefined
+  const otherBorrowerDefault = defaultMarkets
+    .defaultedMarketsOfBorrower(market?.borrower)
+    .some((row) => row !== market?.address.toLowerCase())
+  const { destinations, isPending: areDestinationsPending } =
+    useMarketDestinations(market?.chainId ?? marketChainId, market?.address)
+  useEffect(() => {
+    dispatch(setDestinationsCount(destinations.length))
+  }, [dispatch, destinations.length])
   const performanceContext = {
     address: market?.address ?? address,
     chainId: market?.chainId ?? marketChainId,
@@ -222,17 +248,21 @@ export default function LenderMarketDetails({
     hasFactory,
     isLoading: isWrapperLookupLoading,
     isError: isWrapperError,
+    refetch: refetchWrapper,
   } = useWrapperForMarket(market)
   const { publicClient: marketPublicClient } = useEthersProvider({
     chainId: market?.chainId,
   })
-  const { data: wrapperAccountState, isLoading: isWrapperAccountStateLoading } =
-    useWrapperAccountState(
-      market?.chainId,
-      wrapper,
-      connectedAddress,
-      marketPublicClient,
-    )
+  const {
+    data: wrapperAccountState,
+    isLoading: isWrapperAccountStateLoading,
+    isFetching: isWrapperAccountStateFetching,
+  } = useWrapperAccountState(
+    market?.chainId,
+    wrapper,
+    connectedAddress,
+    marketPublicClient,
+  )
   useMarketDetailPerformanceMark(
     "account-ready",
     performanceContext,
@@ -333,12 +363,24 @@ export default function LenderMarketDetails({
     market?.chainId ?? selectedChainId,
   )
   const borrowerPenaltyWarning = useBorrowerPenaltyWarning(market)
+  const depositRiskState = otherBorrowerDefault
+    ? "default"
+    : borrowerPenaltyWarning.state
+  const refreshDepositRisk = React.useCallback(
+    async () =>
+      otherBorrowerDefault
+        ? ("default" as const)
+        : borrowerPenaltyWarning.refresh(),
+    [otherBorrowerDefault, borrowerPenaltyWarning.refresh],
+  )
   const [dismissedPenaltyWarning, setDismissedPenaltyWarning] =
     useState<string>()
   const penaltyWarningKey = `${
     market?.chainId ?? marketChainId
   }:${address.toLowerCase()}`
   const showBorrowerPenaltyWarning =
+    hasLiveMarket &&
+    isKnownNotDefaultedForDisplay &&
     borrowerPenaltyWarning.state === "warning" &&
     dismissedPenaltyWarning !== penaltyWarningKey
 
@@ -353,7 +395,11 @@ export default function LenderMarketDetails({
       ? getEffectiveLenderRole(authoritativeAccount)
       : undefined,
   })
-  const authorizedInMarket = lenderAccessState === "authorized"
+  const authorizedInMarket =
+    isWalletHydrated &&
+    isConnected &&
+    !isDifferentChain &&
+    lenderAccessState === "authorized"
   const hasWrappedMarketPosition =
     wrapperAccountState?.balances?.shareBalance.gt(0) ?? false
   const hasMarketPosition =
@@ -361,19 +407,29 @@ export default function LenderMarketDetails({
   const hasWithdrawalActivity =
     !!withdrawals.activeWithdrawal ||
     withdrawals.expiredPendingWithdrawals.length > 0
-  const showLenderTransactions = shouldShowLenderTransactions({
-    accessState: lenderAccessState,
-    hasMarketPosition,
-    hasWithdrawalActivity,
-  })
+  const showLenderTransactions =
+    isWalletHydrated &&
+    isConnected &&
+    !isDifferentChain &&
+    authoritativeStatus === "resolved" &&
+    shouldShowLenderTransactions({
+      accessState: lenderAccessState,
+      hasMarketPosition,
+      hasWithdrawalActivity,
+    })
   const isWrapperLoading = isWrapperLookupLoading
   const isWrapperPositionLoading =
     isConnected &&
     hasFactory &&
-    (isWrapperLookupLoading || (hasWrapper && isWrapperAccountStateLoading))
+    (isWrapperLookupLoading ||
+      (hasWrapper &&
+        (isWrapperAccountStateLoading ||
+          (hasWrappedMarketPosition &&
+            !wrapperAccountState?.limits &&
+            isWrapperAccountStateFetching))))
 
   const isLoadingMarket = isMarketLoading || apiLoading || isDiscoveringChainId
-  const isLoading = !marketError && (isLoadingMarket || !market)
+  const isLoading = !marketError && !market
   const lenderBannerState = getLenderBannerState({
     isWalletHydrated,
     isConnected,
@@ -388,7 +444,8 @@ export default function LenderMarketDetails({
   const showConnectWalletBanner = lenderBannerState === "connect"
   const showLenderAccessError = lenderBannerState === "authorization-error"
   const showLenderBlocked = lenderBannerState === "blocked"
-  const showLenderRequestBanner = lenderBannerState === "request-access"
+  const showLenderRequestBanner =
+    lenderBannerState === "request-access" && isKnownNotDefaultedForDisplay
   const kycAccessDenied =
     authoritativeAccount?.depositAvailability ===
       DepositStatus.RequiresAccess &&
@@ -424,10 +481,16 @@ export default function LenderMarketDetails({
     (!isDifferentChain && isWrapperPositionLoading) ||
     (showLenderTransactions && !isDifferentChain && isWithdrawalsLoading)
   const isBarChartsLoading =
-    !marketAccount || isLenderAccessResolving || isWithdrawalsLoading
+    !hasLiveMarket ||
+    !marketAccount ||
+    isLenderAccessResolving ||
+    isWithdrawalsLoading
 
   const currentSection = useAppSelector(
     (state) => state.lenderMarketRouting.currentSection,
+  )
+  const wasLender = useAppSelector(
+    (state) => state.lenderMarketRouting.isLender,
   )
   const hasSelectedSection = useAppSelector(
     (state) => state.lenderMarketRouting.hasSelectedSection,
@@ -460,10 +523,26 @@ export default function LenderMarketDetails({
         currentSection !== lenderLandingSection))
 
   useEffect(() => {
+    if (
+      currentSection === LenderMarketSections.DESTINATIONS &&
+      !areDestinationsPending &&
+      !destinations.length &&
+      !isAccountLoading
+    )
+      dispatch(setSection(lenderLandingSection))
+  }, [
+    currentSection,
+    areDestinationsPending,
+    destinations.length,
+    isAccountLoading,
+    dispatch,
+    lenderLandingSection,
+  ])
+
+  useEffect(() => {
     dispatch(setIsLoading(isLoading))
   }, [dispatch, isLoading])
 
-  const hasSharedKyc = hasActiveKycProvider(market?.roleProviders)
   useEffect(() => {
     if (window.location.hash === `#${MARKET_ACCESS_SECTION}`)
       dispatch(setSection(LenderMarketSections.STATUS))
@@ -474,7 +553,12 @@ export default function LenderMarketDetails({
 
     if (!isConnected || isDifferentChain) {
       dispatch(setIsLender(false))
-      if (!isConnected && hasSharedKyc)
+      if (
+        !isConnected &&
+        (hasSelectedSection ||
+          wasLender ||
+          hasActiveKycProvider(market?.roleProviders))
+      )
         dispatch(setDefaultSection(LenderMarketSections.STATUS))
       return
     }
@@ -490,7 +574,6 @@ export default function LenderMarketDetails({
     dispatch(setDefaultSection(lenderLandingSection))
   }, [
     dispatch,
-    hasSharedKyc,
     isAccountLoading,
     isConnected,
     isConnecting,
@@ -499,6 +582,9 @@ export default function LenderMarketDetails({
     isReconnecting,
     isWalletHydrated,
     lenderAccessState,
+    hasSelectedSection,
+    wasLender,
+    market?.roleProviders,
     lenderLandingSection,
     showLenderTransactions,
   ])
@@ -606,7 +692,7 @@ export default function LenderMarketDetails({
       </Box>
     )
 
-  if (marketError)
+  if (marketError && !market)
     return (
       <Box sx={{ padding: "32px 20px 0 44px" }}>
         <Typography
@@ -694,12 +780,14 @@ export default function LenderMarketDetails({
   if (isMobile && isMobileDepositOpen && marketAccount)
     return (
       <DepositModal
+        isMarketDefaulted={isMarketDefaulted}
+        isDefaultStatusUnknown={isDefaultStatusUnknown}
         isMobileOpen={isMobileDepositOpen}
         setIsMobileOpen={setIsMobileDepositOpen}
         setIsMobileAcknowledgementOpen={setIsMobileAcknowledgementOpen}
         marketAccount={marketAccount}
-        borrowerPenaltyWarningState={borrowerPenaltyWarning.state}
-        refreshBorrowerPenaltyWarning={borrowerPenaltyWarning.refresh}
+        borrowerPenaltyWarningState={depositRiskState}
+        refreshBorrowerPenaltyWarning={refreshDepositRisk}
       />
     )
 
@@ -738,6 +826,11 @@ export default function LenderMarketDetails({
           isConnected &&
           (showLenderTransactions || isDifferentChain) && (
             <MobileMarketActions
+              isLiveMarketReady={
+                hasLiveMarket && authoritativeStatus === "resolved"
+              }
+              isMarketDefaulted={isMarketDefaulted}
+              isDefaultStatusUnknown={isDefaultStatusUnknown}
               marketAccount={marketAccount}
               withdrawals={withdrawals}
               accessState={lenderAccessState}
@@ -768,6 +861,11 @@ export default function LenderMarketDetails({
           isConnected &&
           (showLenderTransactions || isDifferentChain) && (
             <MobileMarketActions
+              isLiveMarketReady={
+                hasLiveMarket && authoritativeStatus === "resolved"
+              }
+              isMarketDefaulted={isMarketDefaulted}
+              isDefaultStatusUnknown={isDefaultStatusUnknown}
               marketAccount={marketAccount}
               withdrawals={withdrawals}
               accessState={lenderAccessState}
@@ -796,6 +894,7 @@ export default function LenderMarketDetails({
           hasFactory={hasFactory}
           isWrapperLoading={isWrapperLoading}
           isWrapperLookupLoading={isWrapperLookupLoading}
+          onRetryWrapper={refetchWrapper}
           isWrapperError={isWrapperError}
           isAuthorizedLender={authorizedInMarket as boolean}
           isDifferentChain={isDifferentChain}
@@ -817,16 +916,32 @@ export default function LenderMarketDetails({
         >
           <MarketHeader
             market={market}
-            marketAccount={marketAccount}
             mla={mla}
             hasMarketDescription={hasMarketDescription}
+            isLiveMarketReady={hasLiveMarket}
           />
 
-          {showBorrowerPenaltyWarning && (
-            <BorrowerPenaltyWarning
-              onClose={() => setDismissedPenaltyWarning(penaltyWarningKey)}
-            />
+          {isMarketDefaulted && <LenderMarketDefaultNotice />}
+          {!isMarketDefaulted && otherBorrowerDefault && (
+            <BorrowerDefaultNotice />
           )}
+          {destinations.length > 0 && (
+            <Box id="destinations">
+              <MarketDestinationsSection
+                chainId={market.chainId}
+                marketAddress={market.address}
+                marketSymbol={market.marketToken.symbol}
+                aprBips={getDisplayLenderAprBips(market)}
+              />
+            </Box>
+          )}
+          {!isMarketDefaulted &&
+            !otherBorrowerDefault &&
+            showBorrowerPenaltyWarning && (
+              <BorrowerPenaltyWarning
+                onClose={() => setDismissedPenaltyWarning(penaltyWarningKey)}
+              />
+            )}
           <PendingAprReductionBanner
             market={market}
             sx={{ margin: "8px 0 4px" }}
@@ -915,6 +1030,7 @@ export default function LenderMarketDetails({
               hasFactory={hasFactory}
               isWrapperLoading={isWrapperLoading}
               isWrapperLookupLoading={isWrapperLookupLoading}
+              onRetryWrapper={refetchWrapper}
               isWrapperError={isWrapperError}
               isAuthorizedLender={authorizedInMarket as boolean}
               isDifferentChain={isDifferentChain}
@@ -968,6 +1084,11 @@ export default function LenderMarketDetails({
             isConnected &&
             (showLenderTransactions || isDifferentChain) && (
               <MobileMarketActions
+                isLiveMarketReady={
+                  hasLiveMarket && authoritativeStatus === "resolved"
+                }
+                isMarketDefaulted={isMarketDefaulted}
+                isDefaultStatusUnknown={isDefaultStatusUnknown}
                 marketAccount={marketAccount}
                 withdrawals={withdrawals}
                 accessState={lenderAccessState}
@@ -1011,7 +1132,12 @@ export default function LenderMarketDetails({
 
   return (
     <Box sx={{ position: "relative", containerType: "inline-size" }}>
-      <MarketHeader market={market} marketAccount={marketAccount} />
+      <MarketHeader
+        market={market}
+        mla={mla}
+        hasMarketDescription={hasMarketDescription}
+        isLiveMarketReady={hasLiveMarket}
+      />
 
       {hasMarketIndicators(market) && !showDesktopMarketActions && (
         <Box
@@ -1034,7 +1160,7 @@ export default function LenderMarketDetails({
         <SwitchChainAlert desiredChainId={market?.chainId} />
       )}
 
-      <Box sx={MarketContentColumn(theme, isConnected && isDifferentChain)}>
+      <Box sx={MarketContentColumn(theme)}>
         {showConnectWalletBanner && (
           <Box sx={LenderBannerWrapper}>
             <LeadBanner
@@ -1090,11 +1216,18 @@ export default function LenderMarketDetails({
           />
         )}
 
-        {showBorrowerPenaltyWarning && (
-          <BorrowerPenaltyWarning
-            onClose={() => setDismissedPenaltyWarning(penaltyWarningKey)}
-          />
+        {isMarketDefaulted && <LenderMarketDefaultNotice />}
+        {!isMarketDefaulted && otherBorrowerDefault && (
+          <BorrowerDefaultNotice />
         )}
+
+        {!isMarketDefaulted &&
+          !otherBorrowerDefault &&
+          showBorrowerPenaltyWarning && (
+            <BorrowerPenaltyWarning
+              onClose={() => setDismissedPenaltyWarning(penaltyWarningKey)}
+            />
+          )}
         <PendingAprReductionBanner
           market={market}
           sx={{ margin: "16px 0 24px" }}
@@ -1109,15 +1242,18 @@ export default function LenderMarketDetails({
                 <>
                   {showDesktopMarketActions && (
                     <MarketActions
+                      isLiveMarketReady={
+                        hasLiveMarket && authoritativeStatus === "resolved"
+                      }
+                      isMarketDefaulted={isMarketDefaulted}
+                      isDefaultStatusUnknown={isDefaultStatusUnknown}
                       marketAccount={marketAccount}
                       withdrawals={withdrawals}
                       accessState={lenderAccessState}
                       wrapper={wrapper}
                       hasWrapper={hasWrapper}
-                      borrowerPenaltyWarningState={borrowerPenaltyWarning.state}
-                      refreshBorrowerPenaltyWarning={
-                        borrowerPenaltyWarning.refresh
-                      }
+                      borrowerPenaltyWarningState={depositRiskState}
+                      refreshBorrowerPenaltyWarning={refreshDepositRisk}
                     />
                   )}
                   <CapacityBarChart
@@ -1208,6 +1344,14 @@ export default function LenderMarketDetails({
               <PaginatedMarketRecordsTable market={market} />
             </Box>
           )}
+          {currentSection === LenderMarketSections.DESTINATIONS && (
+            <MarketDestinationsSection
+              chainId={market.chainId}
+              marketAddress={market.address}
+              marketSymbol={market.marketToken.symbol}
+              aprBips={getDisplayLenderAprBips(market)}
+            />
+          )}
           {currentSection === LenderMarketSections.WRAP_DEBT_TOKEN && (
             <WrapDebtToken
               market={market}
@@ -1216,6 +1360,7 @@ export default function LenderMarketDetails({
               hasFactory={hasFactory}
               isWrapperLoading={isWrapperLoading}
               isWrapperLookupLoading={isWrapperLookupLoading}
+              onRetryWrapper={refetchWrapper}
               isWrapperError={isWrapperError}
               isAuthorizedLender={authorizedInMarket as boolean}
               isDifferentChain={isDifferentChain}

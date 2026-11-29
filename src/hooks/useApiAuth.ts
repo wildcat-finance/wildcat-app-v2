@@ -2,7 +2,6 @@
 
 import { useEffect } from "react"
 
-import { useSafeAppsSDK } from "@safe-global/safe-apps-react-sdk"
 import { useIsMutating, useMutation } from "@tanstack/react-query"
 import { decode as decodeJWT } from "jsonwebtoken"
 import { useTranslation } from "react-i18next"
@@ -14,6 +13,7 @@ import {
   getLoginSignatureMessage,
   LOGIN_SIGNATURE_MAX_AGE_SECONDS,
 } from "@/config/api"
+import { useScreenedSafeAppsSDK as useSafeAppsSDK } from "@/hooks/useScreenedSafeAppsSDK"
 import type { SafeLoginSignature } from "@/lib/safeOwnerLogin"
 import { useSafeOwnerLogin } from "@/providers/SafeOwnerLoginProvider"
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks"

@@ -11,8 +11,8 @@ import { useTerminateMarket } from "./useTerminateMarket"
 
 const waitForSubmittedTransactionMock = jest.fn()
 
-jest.mock("@safe-global/safe-apps-react-sdk", () => ({
-  useSafeAppsSDK: () => ({ connected: false, sdk: {} }),
+jest.mock("@/hooks/useScreenedSafeAppsSDK", () => ({
+  useScreenedSafeAppsSDK: () => ({ connected: false, sdk: {} }),
 }))
 
 jest.mock("@/hooks/useEthersSigner", () => ({

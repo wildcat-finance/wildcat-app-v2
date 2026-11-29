@@ -1,87 +1,62 @@
-/**
- * @jest-environment node
- */
-
-import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
+/** @jest-environment node */
 import { NextRequest } from "next/server"
 
-import { prisma } from "@/lib/db"
 import {
   getCurrentServiceAgreement,
   isServiceAgreementTimeSignedInBounds,
+  saveServiceAgreementSignature,
   verifyServiceAgreementSignature,
 } from "@/lib/serviceAgreement"
 
 import { POST } from "./route"
 
-jest.mock("@/lib/db", () => ({
-  prisma: {
-    serviceAgreementSignature: {
-      findUnique: jest.fn(),
-    },
-    $transaction: jest.fn(),
-  },
-}))
-
 jest.mock("@/lib/serviceAgreement", () => ({
   getCurrentServiceAgreement: jest.fn(),
   isServiceAgreementTimeSignedInBounds: jest.fn(),
-  requireLegacyWrapperHash: jest.fn(),
   saveServiceAgreementSignature: jest.fn(),
   verifyServiceAgreementSignature: jest.fn(),
 }))
 
-const address = "0x1111111111111111111111111111111111111111"
-const signature = `0x${"11".repeat(65)}`
-
-const mockGetCurrentAgreement = getCurrentServiceAgreement as jest.Mock
-const mockTimeInBounds = isServiceAgreementTimeSignedInBounds as jest.Mock
-const mockVerifySignature = verifyServiceAgreementSignature as jest.Mock
-const mockFindSignature = prisma.serviceAgreementSignature
-  .findUnique as jest.Mock
-const mockTransaction = prisma.$transaction as jest.Mock
-
-beforeEach(() => {
-  jest.clearAllMocks()
-  mockGetCurrentAgreement.mockResolvedValue({ id: 42 })
-})
-
-describe("POST /api/sla", () => {
-  test("accepts an exact persisted retry after its signing window expires", async () => {
-    const timeSigned = Date.UTC(2026, 0, 1)
-    mockFindSignature.mockResolvedValue({
-      signature,
-      timeSigned: new Date(timeSigned),
-    })
-    mockTimeInBounds.mockReturnValue(false)
-
-    const response = await POST(
-      new NextRequest("http://localhost/api/sla", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          address: address.toUpperCase(),
-          chainId: SupportedChainId.Sepolia,
-          signature,
-          timeSigned,
-        }),
-      }),
-    )
-
-    expect(response.status).toBe(200)
-    await expect(response.json()).resolves.toEqual({ success: true })
-    expect(mockFindSignature).toHaveBeenCalledWith({
-      where: {
-        chainId_address_party_serviceAgreementId: {
-          chainId: SupportedChainId.Sepolia,
-          address,
-          party: "Lender",
-          serviceAgreementId: 42,
-        },
-      },
-    })
-    expect(mockTimeInBounds).not.toHaveBeenCalled()
-    expect(mockVerifySignature).not.toHaveBeenCalled()
-    expect(mockTransaction).not.toHaveBeenCalled()
+it("accepts new terms without a legacy wrapper hash", async () => {
+  const address = "0x1234567890123456789012345678901234567890"
+  const timeSigned = Date.now()
+  jest.mocked(getCurrentServiceAgreement).mockResolvedValue({
+    id: 5,
+    version: "tou-2026-10-15",
+    plaintextSha256: "new-hash",
+    legacyWrapperHash: null,
+    acknowledgementText: "I accept the new terms.",
+    effectiveDate: new Date(timeSigned),
+    isCurrent: true,
+    reacceptanceDeadline: null,
   })
+  const verified = {
+    chainId: 1,
+    address,
+    signer: address,
+    party: "Lender" as const,
+    serviceAgreementId: 5,
+    signature: "0x1234",
+    kind: "ECDSA" as const,
+    blockNumber: null,
+    timeSigned: new Date(timeSigned),
+    organizationName: null,
+    signedMessage: "I accept the new terms.",
+  }
+  jest.mocked(isServiceAgreementTimeSignedInBounds).mockReturnValue(true)
+  jest.mocked(verifyServiceAgreementSignature).mockResolvedValue(verified)
+  const response = await POST(
+    new NextRequest("http://localhost:3000/api/sla", {
+      method: "POST",
+      body: JSON.stringify({
+        chainId: 1,
+        address,
+        timeSigned,
+        signature: verified.signature,
+      }),
+    }),
+  )
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual({ success: true })
+  expect(saveServiceAgreementSignature).toHaveBeenCalledWith(verified)
 })

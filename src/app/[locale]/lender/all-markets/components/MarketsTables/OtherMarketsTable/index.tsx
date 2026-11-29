@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react"
+import { useEffect } from "react"
 import * as React from "react"
 
 import { Chip, Box, Button, Typography } from "@mui/material"
@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next"
 
 import { TypeSafeColDef } from "@/app/[locale]/borrower/components/MarketsSection/сomponents/MarketsTables/interface"
 import { LinkCell } from "@/app/[locale]/borrower/components/MarketsTables/style"
+import { useLenderMarketsContext } from "@/app/[locale]/lender/context"
 import { MarketStatusChip } from "@/components/@extended/MarketStatusChip"
 import { MarketTypeChip } from "@/components/@extended/MarketTypeChip"
 import {
@@ -23,19 +24,27 @@ import {
 } from "@/components/AdsBanners/adsHelpers"
 import { AprChip } from "@/components/AprChip"
 import { BorrowerProfileChip } from "@/components/BorrowerProfileChip"
+import {
+  COMPOSABLE_GRID_RESIZE_THROTTLE_MS,
+  ComposableChipCell,
+  ComposableExpansionProvider,
+  ComposableRowPanel,
+} from "@/components/Destinations"
 import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
-import { MobileMarketList } from "@/components/Mobile/MobileMarketList"
+import { MarketDirectoryList } from "@/components/Mobile/MobileMarketList/MarketDirectoryList"
 import { TablePagination } from "@/components/TablePagination"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
 import { useMarketHref } from "@/hooks/useMarketHref"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
-import { useAppDispatch, useAppSelector } from "@/store/hooks"
-import { setScrollTarget } from "@/store/slices/lenderDashboardSlice/lenderDashboardSlice"
+import { ROUTES } from "@/routes"
+import { useAppSelector } from "@/store/hooks"
+import { LenderAllMarketsTab } from "@/store/slices/lenderDashboardSlice/lenderDashboardSlice"
 import {
   statusComparator,
   tokenAmountComparator,
   typeComparator,
 } from "@/utils/comparators"
+import { getGridMinWidth } from "@/utils/dataGrid"
 import {
   buildBorrowerProfileHref,
   formatBps,
@@ -49,41 +58,40 @@ import {
   hasBorrowerAccessPath,
 } from "@/utils/marketCapabilities"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
-import { getMarketImplementationType } from "@/utils/marketImplementation"
 import {
+  isSelfServiceMarketOnboardingMode,
   getLenderMarketAction,
   getKnownMarketOnboardingMode,
-  isSelfServiceMarketOnboardingMode,
   LenderMarketAction,
-  MARKET_ACCESS_SECTION,
   MarketOnboardingMode,
 } from "@/utils/marketOnboarding"
-import { getMarketStatusChip } from "@/utils/marketStatus"
+import { getMarketStatusChip, MarketStatus } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
 
 import { OtherMarketsTableModel, OtherMarketsTableProps } from "./interface"
-import { DataGridSx } from "../style"
+import { DATA_GRID_SIDE_PADDING, DataGridSx } from "../style"
+
+const COMPOSABLE_COLUMN_WIDTH = 136
+const ACTION_COLUMN_WIDTH = 89
 
 const MarketLinkRow = (props: GridRowProps) => {
   const buildMarketHref = useMarketHref()
-  const { row } = props
-  const viewAccess =
-    getLenderMarketAction(
-      row.onboardingMode,
-      row.depositStatus,
-      row.acceptsKyc,
-      row.canRequestFromBorrower,
-    ) === LenderMarketAction.ViewAccess
-  const href = buildMarketHref(row.id, row.chainId)
-
   return (
-    <Link
-      href={viewAccess ? `${href}#${MARKET_ACCESS_SECTION}` : href}
-      style={{ display: "contents", color: "inherit" }}
-      tabIndex={viewAccess ? 0 : -1}
-    >
-      <GridRow {...props} />
-    </Link>
+    <>
+      <Link
+        href={buildMarketHref(props.row.id, props.row.chainId)}
+        style={{ display: "contents", color: "inherit" }}
+        tabIndex={-1}
+      >
+        <GridRow {...props} />
+      </Link>
+      <ComposableRowPanel
+        rowId={props.row.id}
+        marketSymbol={props.row.marketTokenSymbol}
+        aprBips={props.row.apr}
+        dividerBelow
+      />
+    </>
   )
 }
 
@@ -102,35 +110,24 @@ export const OtherMarketsTable = ({
   borrowers,
   isLoading,
   filters,
+  destinations,
+  mobileHeader,
 }: OtherMarketsTableProps) => {
+  const { markets: destinationsByMarket } = destinations
   const { t } = useTranslation()
-  const dispatch = useAppDispatch()
   const isMobile = useMobileResolution()
+  const {
+    defaults: {
+      isDefaulted,
+      defaultedMarketsOfBorrower,
+      isError: isDefaultsError,
+    },
+  } = useLenderMarketsContext()
 
-  const scrollTargetId = useAppSelector(
-    (state) => state.lenderDashboard.scrollTarget,
+  const allMarketsTab = useAppSelector(
+    (state) => state.lenderDashboard.allMarketsTab,
   )
-
-  const selfOnboardRef = useRef<HTMLDivElement>(null)
-  const manualRef = useRef<HTMLDivElement>(null)
-  const terminatedRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!isMobile) {
-      if (scrollTargetId === "self-onboard" && selfOnboardRef.current) {
-        selfOnboardRef.current.scrollIntoView({ behavior: "smooth" })
-        dispatch(setScrollTarget(null))
-      }
-      if (scrollTargetId === "manual" && manualRef.current) {
-        manualRef.current.scrollIntoView({ behavior: "smooth" })
-        dispatch(setScrollTarget(null))
-      }
-      if (scrollTargetId === "other-terminated" && terminatedRef.current) {
-        terminatedRef.current.scrollIntoView({ behavior: "smooth" })
-        dispatch(setScrollTarget(null))
-      }
-    }
-  }, [dispatch, isMobile, scrollTargetId])
+  const isDefaultedTab = allMarketsTab === LenderAllMarketsTab.DEFAULTED
 
   const rows: GridRowsProp<OtherMarketsTableModel> = marketAccounts.map(
     (account) => {
@@ -141,6 +138,7 @@ export const OtherMarketsTable = ({
         name,
         borrower: borrowerAddress,
         underlyingToken,
+        annualInterestBips,
         maxTotalSupply,
         totalSupply,
         withdrawalBatchDuration,
@@ -154,17 +152,18 @@ export const OtherMarketsTable = ({
         ? borrower.alias || borrower.name
         : trimAddress(borrowerAddress)
 
-      const marketStatus = getMarketStatusChip(market)
+      const marketStatus = getMarketStatusChip(market, isDefaulted(address))
       const marketType = getMarketTypeChip(market)
 
       return {
         id: address,
-        implementationType: getMarketImplementationType(market),
         status: marketStatus,
         term: marketType,
         name,
         borrower: borrowerName,
         borrowerAddress,
+        borrowerDefaultedCount:
+          defaultedMarketsOfBorrower(borrowerAddress).length,
         asset: underlyingToken.symbol,
         apr: getDisplayLenderAprBips(market),
         withdrawalBatchDuration,
@@ -181,16 +180,28 @@ export const OtherMarketsTable = ({
         canRequestFromBorrower: hasBorrowerAccessPath(market),
         button: address,
         chainId,
+        destinationsCount:
+          destinationsByMarket[address.toLowerCase()]?.length ?? 0,
+        marketTokenSymbol: market.marketToken.symbol,
       }
     },
   )
 
-  const terminated = rows.filter((market) => {
+  const showComposableColumn = destinations.showDestinations && !isDefaultedTab
+
+  const defaulted = rows.filter(
+    (market) => market.status.status === MarketStatus.DEFAULTED,
+  )
+  const liveRows = rows.filter(
+    (market) => market.status.status !== MarketStatus.DEFAULTED,
+  )
+
+  const terminated = liveRows.filter((market) => {
     const account = marketAccounts.find((a) => a.market.address === market.id)
     return account?.market.isClosed
   })
 
-  const activeRows = rows.filter((market) => {
+  const activeRows = liveRows.filter((market) => {
     const account = marketAccounts.find((a) => a.market.address === market.id)
     return !account?.market.isClosed
   })
@@ -202,7 +213,27 @@ export const OtherMarketsTable = ({
     (market) => market.onboardingMode === MarketOnboardingMode.Managed,
   )
 
-  const columns: TypeSafeColDef<OtherMarketsTableModel>[] = [
+  const tabTables = {
+    [LenderAllMarketsTab.SELF_ONBOARD]: {
+      rows: selfOnboard,
+      label: t("marketList.shared.tables.other.selfOnboard"),
+    },
+    [LenderAllMarketsTab.MANUAL]: {
+      rows: manual,
+      label: t("marketList.shared.tables.other.manual"),
+    },
+    [LenderAllMarketsTab.TERMINATED]: {
+      rows: terminated,
+      label: t("marketList.shared.tables.other.terminated"),
+    },
+    [LenderAllMarketsTab.DEFAULTED]: {
+      rows: defaulted,
+      label: t("marketDetails.defaults.tab"),
+    },
+  }
+  const { rows: tabRows, label: tabLabel } = tabTables[allMarketsTab]
+
+  const allColumns: TypeSafeColDef<OtherMarketsTableModel>[] = [
     {
       field: "name",
       headerName: t("common.fields.marketName"),
@@ -246,10 +277,16 @@ export const OtherMarketsTable = ({
               onClick={(e: React.MouseEvent) => e.stopPropagation()}
               style={{ display: "flex", textDecoration: "none" }}
             >
-              <BorrowerProfileChip borrower={params.row.borrower} />
+              <BorrowerProfileChip
+                borrower={params.row.borrower}
+                defaultedMarketsCount={params.row.borrowerDefaultedCount}
+              />
             </Link>
           ) : (
-            <BorrowerProfileChip borrower={params.row.borrower} />
+            <BorrowerProfileChip
+              borrower={params.row.borrower}
+              defaultedMarketsCount={params.row.borrowerDefaultedCount}
+            />
           )}
         </Box>
       ),
@@ -389,7 +426,9 @@ export const OtherMarketsTable = ({
     {
       field: "debt",
       headerName: t("common.fields.totalDebt"),
-      renderHeader: () => <TotalDebtHeader />,
+      renderHeader: () => (
+        <TotalDebtHeader label={t("common.fields.totalDebt")} />
+      ),
       minWidth: 100,
       flex: 1,
       headerAlign: "right",
@@ -407,12 +446,33 @@ export const OtherMarketsTable = ({
         </Box>
       ),
     },
+    ...(showComposableColumn
+      ? [
+          {
+            field: "destinationsCount",
+            headerName: t("marketDetails.destinations.column"),
+            width: COMPOSABLE_COLUMN_WIDTH,
+            headerAlign: "right",
+            align: "right",
+            sortable: true,
+            renderCell: (
+              params: GridRenderCellParams<OtherMarketsTableModel, number>,
+            ) => (
+              <ComposableChipCell
+                rowId={params.row.id}
+                count={params.row.destinationsCount}
+              />
+            ),
+          } satisfies TypeSafeColDef<OtherMarketsTableModel>,
+        ]
+      : []),
     {
       sortable: false,
       field: "button",
       headerName: "",
-      minWidth: 100,
-      flex: 1,
+      ...(showComposableColumn
+        ? { width: ACTION_COLUMN_WIDTH }
+        : { minWidth: 100, flex: 1 }),
       headerAlign: "right",
       align: "right",
       renderCell: (params) => {
@@ -467,7 +527,7 @@ export const OtherMarketsTable = ({
               >
                 {action === LenderMarketAction.DepositUnavailable
                   ? t("marketList.shared.tables.other.depositBTN")
-                  : t("marketList.shared.tables.other.unavailable")}
+                  : "Unavailable"}
               </Button>
             )}
           </Box>
@@ -475,146 +535,131 @@ export const OtherMarketsTable = ({
       },
     },
   ]
+  const columns =
+    isDefaultedTab || allMarketsTab === LenderAllMarketsTab.TERMINATED
+      ? allColumns.filter((column) => column.field !== "button")
+      : allColumns
 
-  const [selfOnboardPaginationModel, setSelfOnboardPaginationModel] =
-    React.useState({
-      pageSize: 50,
-      page: 0,
-    })
+  const gridMinWidth = getGridMinWidth(columns, 2 * DATA_GRID_SIDE_PADDING)
 
-  const [manualPaginationModel, setManualPaginationModel] = React.useState({
+  const [paginationModel, setPaginationModel] = React.useState({
     pageSize: 50,
     page: 0,
   })
 
-  const [terminatedPaginationModel, setTerminatedPaginationModel] =
-    React.useState({
-      pageSize: 50,
-      page: 0,
-    })
-
-  const { assetFilter, statusFilter, nameFilter } = filters
+  const {
+    assetFilter,
+    statusFilter,
+    nameFilter,
+    withdrawalCycleFilter,
+    composableOnly,
+  } = filters
 
   useEffect(() => {
-    setSelfOnboardPaginationModel((prevState) => ({ ...prevState, page: 0 }))
-    setManualPaginationModel((prevState) => ({ ...prevState, page: 0 }))
-    setTerminatedPaginationModel((prevState) => ({ ...prevState, page: 0 }))
-  }, [assetFilter, statusFilter, nameFilter])
+    setPaginationModel((prevState) => ({ ...prevState, page: 0 }))
+  }, [
+    allMarketsTab,
+    assetFilter,
+    statusFilter,
+    nameFilter,
+    withdrawalCycleFilter,
+    composableOnly,
+  ])
 
-  if (isMobile)
+  let noMarketsTitle = t("marketList.lender.explore.noMarkets.title")
+  let noMarketsSubtitle: string | undefined = t(
+    "marketList.lender.explore.noMarkets.subtitle",
+  )
+  if (composableOnly) {
+    noMarketsTitle = t("marketDetails.destinations.noComposableMarkets")
+    noMarketsSubtitle = undefined
+  } else if (isDefaultedTab && isDefaultsError) {
+    noMarketsTitle = t("marketDetails.defaults.unavailable.title")
+    noMarketsSubtitle = t("marketDetails.defaults.unavailable.subtitle")
+  } else if (isDefaultedTab) {
+    noMarketsTitle = t("marketDetails.defaults.noMarkets.title")
+    noMarketsSubtitle = t("marketDetails.defaults.noMarkets.subtitle")
+  }
+
+  const showDefaultedEmpty =
+    isDefaultedTab &&
+    (isDefaultsError ||
+      (nameFilter === "" &&
+        assetFilter.length === 0 &&
+        statusFilter.length === 0 &&
+        !withdrawalCycleFilter?.length))
+
+  if (isMobile) {
     return (
-      <>
-        {scrollTargetId === "self-onboard" && (
-          <MobileMarketList markets={selfOnboard} isLoading={isLoading} />
-        )}
-        {scrollTargetId === "manual" && (
-          <MobileMarketList markets={manual} isLoading={isLoading} />
-        )}
-        {scrollTargetId === "other-terminated" && (
-          <MobileMarketList markets={terminated} isLoading={isLoading} />
-        )}
-      </>
+      <MarketDirectoryList
+        key={allMarketsTab}
+        markets={tabRows}
+        isLoading={isLoading}
+        header={mobileHeader}
+        destinationsByMarket={isDefaultedTab ? undefined : destinationsByMarket}
+        resetKey={JSON.stringify([
+          allMarketsTab,
+          nameFilter,
+          assetFilter.map((asset) => asset.id),
+          statusFilter,
+          withdrawalCycleFilter?.map((cycle) => cycle.id),
+          composableOnly,
+        ])}
+        emptyTitle={
+          composableOnly || showDefaultedEmpty ? noMarketsTitle : undefined
+        }
+        emptySubtitle={showDefaultedEmpty ? noMarketsSubtitle : undefined}
+      />
     )
+  }
 
   return (
     <Box
       sx={{
         display: "flex",
         flexDirection: "column",
-        height: `calc(100vh - 268px)`,
+        height: "calc(100vh - 250px)",
         width: "100%",
         overflow: "auto",
         overflowY: "auto",
-        gap: "16px",
-        marginTop: "24px",
+        marginTop: "16px",
         paddingBottom: "26px",
       }}
     >
-      <Box id="self-onboard" ref={selfOnboardRef}>
+      <ComposableExpansionProvider destinations={destinations}>
         <MarketsTableAccordion
-          label={t("marketList.shared.tables.other.selfOnboard")}
-          marketsLength={selfOnboard.length}
+          hideSummary
+          minContentWidth={gridMinWidth}
+          label={tabLabel}
+          marketsLength={tabRows.length}
           isLoading={isLoading}
           isOpen
           nameFilter={filters.nameFilter}
           assetFilter={filters.assetFilter}
           statusFilter={filters.statusFilter}
           showNoFilteredMarkets
+          noMarketsTitle={noMarketsTitle}
+          noMarketsSubtitle={noMarketsSubtitle}
         >
           <DataGrid
             disableVirtualization
             sx={clickableGridSx}
             rowHeight={66}
-            rows={selfOnboard}
+            resizeThrottleMs={COMPOSABLE_GRID_RESIZE_THROTTLE_MS}
+            rows={tabRows}
             columns={columns}
             columnHeaderHeight={40}
-            paginationModel={selfOnboardPaginationModel}
-            onPaginationModelChange={setSelfOnboardPaginationModel}
+            paginationModel={paginationModel}
+            onPaginationModelChange={setPaginationModel}
+            pageSizeOptions={[50]}
             slots={{
               row: MarketLinkRow,
               pagination: TablePagination,
             }}
-            hideFooter={false}
+            hideFooter={tabRows.length <= paginationModel.pageSize}
           />
         </MarketsTableAccordion>
-      </Box>
-      <Box id="manual" ref={manualRef}>
-        <MarketsTableAccordion
-          label={t("marketList.shared.tables.other.manual")}
-          isLoading={isLoading}
-          isOpen
-          marketsLength={manual.length}
-          nameFilter={filters.nameFilter}
-          assetFilter={filters.assetFilter}
-          statusFilter={filters.statusFilter}
-          showNoFilteredMarkets
-        >
-          <DataGrid
-            disableVirtualization
-            sx={clickableGridSx}
-            rowHeight={66}
-            rows={manual}
-            columns={columns}
-            columnHeaderHeight={40}
-            paginationModel={manualPaginationModel}
-            onPaginationModelChange={setManualPaginationModel}
-            slots={{
-              row: MarketLinkRow,
-              pagination: TablePagination,
-            }}
-            hideFooter={false}
-          />
-        </MarketsTableAccordion>
-      </Box>
-
-      <Box id="other-terminated" ref={terminatedRef}>
-        <MarketsTableAccordion
-          label={t("marketList.shared.tables.other.terminated")}
-          marketsLength={terminated.length}
-          isLoading={isLoading}
-          isOpen
-          nameFilter={filters.nameFilter}
-          assetFilter={filters.assetFilter}
-          statusFilter={filters.statusFilter}
-          showNoFilteredMarkets
-        >
-          <DataGrid
-            disableVirtualization
-            sx={clickableGridSx}
-            rowHeight={66}
-            rows={terminated}
-            columns={columns}
-            columnHeaderHeight={40}
-            paginationModel={terminatedPaginationModel}
-            onPaginationModelChange={setTerminatedPaginationModel}
-            slots={{
-              row: MarketLinkRow,
-              pagination: TablePagination,
-            }}
-            hideFooter={false}
-          />
-        </MarketsTableAccordion>
-      </Box>
+      </ComposableExpansionProvider>
     </Box>
   )
 }

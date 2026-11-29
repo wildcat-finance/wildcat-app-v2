@@ -96,6 +96,7 @@ import {
 import { useNewMarketForm } from "./hooks/useNewMarketForm"
 import { useNewMarketHooksData } from "./hooks/useNewMarketHooksData"
 import { useTokenMetadata } from "./hooks/useTokenMetadata"
+import { getMarketDurationsInSeconds } from "./utils/units"
 import {
   getCreateMarketFormFingerprint,
   getCreateMarketSignatureFingerprint,
@@ -1029,10 +1030,7 @@ export default function CreateMarketPage() {
         annualInterestBips: Number(marketParams.annualInterestBips) * 100,
         delinquencyFeeBips: Number(marketParams.delinquencyFeeBips) * 100,
         reserveRatioBips: Number(marketParams.reserveRatioBips) * 100,
-        delinquencyGracePeriod:
-          Number(marketParams.delinquencyGracePeriod) * 60 * 60,
-        withdrawalBatchDuration:
-          Number(marketParams.withdrawalBatchDuration) * 60 * 60,
+        ...getMarketDurationsInSeconds(marketParams),
         ...getRepaymentDeploymentTerms(marketParams),
         maxTotalSupply: marketParams.maxTotalSupply,
         assetData: tokenAsset,

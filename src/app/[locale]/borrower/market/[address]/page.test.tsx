@@ -8,6 +8,9 @@ const mockDispatch = jest.fn()
 let mockMarketIsClosed = false
 let mockMarketMla: object | null = {}
 
+jest.mock("@/components/MarketStandaloneActions", () => ({
+  MarketStandaloneActions: () => null,
+}))
 jest.mock("next/navigation", () => ({
   useSearchParams: () => ({ get: () => "11155111" }),
 }))

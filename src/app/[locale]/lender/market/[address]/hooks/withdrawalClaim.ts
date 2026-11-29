@@ -17,6 +17,8 @@ const withdrawalClaimErrorAbi = [
   { type: "error", name: "NullWithdrawalAmount", inputs: [] },
 ] as const satisfies Abi
 
+const NEXT_BLOCK_TIMEOUT_MS = 60_000
+
 type WithdrawalClaim = Pick<LenderWithdrawalStatus, "lender" | "expiry">
 
 export const isWithdrawalExecutable = (
@@ -53,14 +55,20 @@ const waitForNextBlock = async (publicClient: PublicClient): Promise<void> => {
   const currentBlock = await publicClient.getBlockNumber()
   await new Promise<void>((resolve, reject) => {
     let unwatch: (() => void) | undefined
+    let timeout: ReturnType<typeof setTimeout> | undefined
     let settled = false
     const finish = (error?: Error) => {
       if (settled) return
       settled = true
+      clearTimeout(timeout)
       unwatch?.()
       if (error) reject(error)
       else resolve()
     }
+    timeout = setTimeout(
+      () => finish(Error("Timed out waiting for the next block.")),
+      NEXT_BLOCK_TIMEOUT_MS,
+    )
     unwatch = publicClient.watchBlockNumber({
       onBlockNumber: (blockNumber) => {
         if (blockNumber > currentBlock) finish()
@@ -71,6 +79,12 @@ const waitForNextBlock = async (publicClient: PublicClient): Promise<void> => {
   })
 }
 
+/**
+ * Simulate the claim before handing it to the wallet. In a terminated market a
+ * new withdrawal batch is created with zero duration, so it stays the pending
+ * batch (and `executeWithdrawal` reverts with WithdrawalBatchNotExpired) until
+ * the next block. In that one case wait a block and simulate again.
+ */
 export const preflightWithdrawalClaim = async ({
   publicClient,
   account,

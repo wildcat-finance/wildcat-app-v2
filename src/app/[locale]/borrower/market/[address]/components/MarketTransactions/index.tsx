@@ -1,17 +1,28 @@
 import * as React from "react"
 
-import { Box, Button, Divider, SvgIcon, Typography } from "@mui/material"
-import { PeriodicAprSettlementStatus } from "@wildcatfi/wildcat-sdk"
+import { Box, Button, Divider, Typography } from "@mui/material"
+import {
+  PeriodicAprSettlementStatus,
+  HooksKind,
+  MarketVersion,
+} from "@wildcatfi/wildcat-sdk"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
 
+import { useGetBorrowerMarkets } from "@/app/[locale]/borrower/hooks/getMaketsHooks/useGetBorrowerMarkets"
+import {
+  DefaultedMarketLink,
+  MarketDefaultNotice,
+} from "@/app/[locale]/borrower/market/[address]/components/MarketDefaultNotice"
 import { MaturityModal } from "@/app/[locale]/borrower/market/[address]/components/Modals/MaturityModal"
 import { MinimumDepositModal } from "@/app/[locale]/borrower/market/[address]/components/Modals/MinimumDepositModal"
-import TelegramIcon from "@/assets/icons/telegram_icon.svg"
 import { getMarketAprCopy } from "@/components/market-implementation-variants"
+import { MarketMoreMenu } from "@/components/MarketMoreMenu"
+import { MarketTelegramButton } from "@/components/MarketTelegramButton"
 import { PeriodicNoticeBanner } from "@/components/PeriodicNoticeBanner"
 import { TransactionBlock } from "@/components/TransactionBlock"
 import { EXTERNAL_LINKS } from "@/constants/external-links"
+import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
 import { useLivePeriodicNowSeconds } from "@/hooks/useLiveNowSeconds"
 import { useAppDispatch } from "@/store/hooks"
 import {
@@ -25,6 +36,7 @@ import {
   formatBps,
   formatTokenWithCommas,
   MARKET_PARAMS_DECIMALS,
+  trimAddress,
 } from "@/utils/formatters"
 import { getMarketAprDisplayBips } from "@/utils/marketApr"
 import {
@@ -69,13 +81,39 @@ export const MarketTransactions = ({
   const [isAppliedNoticeDismissed, setIsAppliedNoticeDismissed] =
     React.useState(false)
 
+  const { isDefaulted, defaultedMarketsOfBorrower } = useDefaultedMarkets(
+    market.chainId,
+  )
+  const defaultStatus = isDefaulted(market.address)
+  const isMarketDefaulted = defaultStatus === true
+  const otherDefaultedAddresses = defaultedMarketsOfBorrower(
+    market.borrower,
+  ).filter((address) => address !== market.address.toLowerCase())
+
+  const { data: borrowerMarkets } = useGetBorrowerMarkets(
+    market.borrower as `0x${string}`,
+    market.chainId,
+  )
+  const otherDefaultedMarkets: DefaultedMarketLink[] =
+    otherDefaultedAddresses.map((address) => ({
+      address,
+      name:
+        borrowerMarkets?.find(
+          (borrowerMarket) => borrowerMarket.address.toLowerCase() === address,
+        )?.name ?? trimAddress(address),
+      chainId: market.chainId,
+    }))
+
   const disableRepay = market.isClosed
   const hideBorrow =
     market.isClosed ||
-    market?.isDelinquent ||
-    (marketAccount && marketAccount.market.borrowableAssets.eq(0))
+    (!isMarketDefaulted &&
+      (market?.isDelinquent ||
+        (marketAccount && marketAccount.market.borrowableAssets.raw.isZero())))
   const disableBorrow =
-    hideBorrow || hasManuallyDisabledMarketActions(market.borrower)
+    hideBorrow ||
+    defaultStatus !== false ||
+    hasManuallyDisabledMarketActions(market.borrower)
 
   const fixedTermHooksConfig = getFixedTermHooksConfig(market)
   const isFixedTerm = isFixedTermMarket(market)
@@ -272,43 +310,22 @@ export const MarketTransactions = ({
           {isFixedTerm && isAllowTermReduction && (
             <MaturityModal marketAccount={marketAccount} />
           )}
-          <Button
-            component={Link}
-            variant="outlined"
-            color="secondary"
-            size="small"
-            href={EXTERNAL_LINKS.TELEGRAM_BOT}
-            target="_blank"
-            rel="noopener noreferrer"
-            sx={{
-              padding: "6px 12px 6px 6px !important",
-              gap: "2px",
-              border: `1px solid ${COLORS.hawkesBlue}`,
-              color: COLORS.ultramarineBlue,
-              textDecoration: "none",
-              "&:hover": {
-                bgcolor: "rgba(62,104,255,0.06)",
-                border: `1px solid ${COLORS.hawkesBlue}`,
-              },
-            }}
-          >
-            <SvgIcon
-              aria-hidden="true"
-              sx={{
-                fontSize: "20px",
-                flexShrink: 0,
-                "& path": { fill: COLORS.ultramarineBlue },
-              }}
-            >
-              <TelegramIcon />
-            </SvgIcon>
-
-            {t("modals.shared.help.telegram.botButton")}
-          </Button>
+          <MarketTelegramButton />
+          <MarketMoreMenu market={market} />
         </Box>
       )}
 
       {holdTheMarket && <Divider sx={{ margin: "32px 0" }} />}
+
+      {isMarketDefaulted && <MarketDefaultNotice variant="ownMarket" />}
+
+      {!isMarketDefaulted && otherDefaultedAddresses.length > 0 && (
+        <MarketDefaultNotice
+          variant="otherMarket"
+          count={otherDefaultedAddresses.length}
+          markets={otherDefaultedMarkets}
+        />
+      )}
 
       {tempRatioExpired && (
         <Box

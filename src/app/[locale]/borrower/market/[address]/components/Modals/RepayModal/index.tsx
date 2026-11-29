@@ -9,7 +9,6 @@ import {
   Tabs,
   Typography,
 } from "@mui/material"
-import { useSafeAppsSDK } from "@safe-global/safe-apps-react-sdk"
 import { TokenAmount } from "@wildcatfi/wildcat-sdk"
 import humanizeDuration from "humanize-duration"
 import { useTranslation } from "react-i18next"
@@ -35,6 +34,7 @@ import { TextfieldButton } from "@/components/TextfieldAdornments/TextfieldButto
 import { TxModalFooter } from "@/components/TxModalComponents/TxModalFooter"
 import { TxModalHeader } from "@/components/TxModalComponents/TxModalHeader"
 import { useBlockExplorer } from "@/hooks/useBlockExplorer"
+import { useScreenedSafeAppsSDK as useSafeAppsSDK } from "@/hooks/useScreenedSafeAppsSDK"
 import { COLORS } from "@/theme/colors"
 import { isUSDTLikeToken } from "@/utils/constants"
 import { SDK_ERRORS_MAPPING } from "@/utils/errors"

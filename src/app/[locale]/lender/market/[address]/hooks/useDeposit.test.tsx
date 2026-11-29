@@ -17,8 +17,8 @@ const chainId = SupportedChainId.Sepolia
 const wallet = "0x1111111111111111111111111111111111111111"
 const mockSafe = jest.fn()
 const mockSigner = jest.fn()
-jest.mock("@safe-global/safe-apps-react-sdk", () => ({
-  useSafeAppsSDK: () => mockSafe(),
+jest.mock("@/hooks/useScreenedSafeAppsSDK", () => ({
+  useScreenedSafeAppsSDK: () => mockSafe(),
 }))
 jest.mock("@/hooks/useEthersSigner", () => ({
   useEthersSigner: () => mockSigner(),
@@ -69,6 +69,7 @@ it.each([false, true])(
       pushProviderIndex: -1,
     }
     const market = {
+      signer: mockSigner(),
       chainId,
       version: MarketVersion.V2,
       roleProviders: [provider],
@@ -118,9 +119,9 @@ it.each([false, true])(
     expect(account.previewDeposit(amount).status).toBe(DepositStatus.Ready)
     enrolled = false
     await act(async () => {
-      await expect(result.current.mutateAsync(amount)).rejects.toThrow(
-        "marketDetails.lender.kyc.lenderHint",
-      )
+      await expect(
+        result.current.mutateAsync({ amount, mode: "exact" }),
+      ).rejects.toThrow("marketDetails.lender.kyc.lenderHint")
     })
     expect(refresh).toHaveBeenCalledTimes(1)
     expect(account.previewDeposit(amount).status).toBe(

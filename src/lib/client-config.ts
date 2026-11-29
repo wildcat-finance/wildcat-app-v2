@@ -5,6 +5,7 @@ import { safe, walletConnect } from "wagmi/connectors"
 
 import { wagmiBaseConfig } from "@/lib/config"
 import { walletConnectOptions } from "@/lib/walletConnectOptions"
+import { withWalletConnectApprovalWindow } from "@/lib/walletConnectRequestExpiry"
 
 export const clientConfig = createConfig({
   ...wagmiBaseConfig,
@@ -21,6 +22,6 @@ export const clientConfig = createConfig({
       appLogoUrl: "https://avatars.githubusercontent.com/u/113041915?s=200&v=4",
     }),
     */
-    walletConnect(walletConnectOptions),
+    withWalletConnectApprovalWindow(walletConnect(walletConnectOptions)),
   ],
 })

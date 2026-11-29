@@ -2,37 +2,42 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react"
 
-import { Box, Divider, Skeleton, Typography } from "@mui/material"
-import Link from "next/link"
+import { Box, Skeleton, Typography } from "@mui/material"
 import { useTranslation } from "react-i18next"
 import { useAccount } from "wagmi"
 
+import { getAllMarketsAmounts } from "@/app/[locale]/lender/components/LenderDataProvider/allMarketsAmounts"
+import { LenderMarketsMobileHeader } from "@/app/[locale]/lender/components/LenderMarketsMobileHeader"
 import { useLenderMarketsContext } from "@/app/[locale]/lender/context"
+import { ComposableOnlySwitch } from "@/components/Destinations"
 import { FilterTextField } from "@/components/FilterTextfield"
 import { MarketsFilterSelect } from "@/components/MarketsFilterSelect"
 import { MarketsFilterSelectItem } from "@/components/MarketsFilterSelect/interface"
+import { MarketsTabs } from "@/components/MarketsTabs"
 import { MobileFilterButton } from "@/components/Mobile/MobileFilterButton"
+import { MobileMarketsToolbar } from "@/components/Mobile/MobileMarketsToolbar"
 import { MobileSearchButton } from "@/components/Mobile/MobileSearchButton"
 import { WrongNetworkAlert } from "@/components/WrongNetworkAlert"
+import { useDestinations } from "@/hooks/destinations/useDestinations"
 import { useAllTokensWithMarkets } from "@/hooks/useAllTokensWithMarkets"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { marketStatusesMock } from "@/mocks/mocks"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { setLendersSectionAmount } from "@/store/slices/lenderDashboardAmountSlice/lenderDashboardAmountsSlice"
+import {
+  LenderAllMarketsTab,
+  LenderSection,
+  resetOtherSectionTabs,
+  setAllMarketsTab,
+} from "@/store/slices/lenderDashboardSlice/lenderDashboardSlice"
 import { setMarketFilters } from "@/store/slices/marketFiltersSlice/marketFiltersSlice"
 import { COLORS } from "@/theme/colors"
 import { EXCLUDED_MARKETS } from "@/utils/constants"
 import { filterMarketAccounts } from "@/utils/filters"
-import {
-  getKnownMarketOnboardingMode,
-  isSelfServiceMarketOnboardingMode,
-  MarketOnboardingMode,
-} from "@/utils/marketOnboarding"
 import { MarketStatus } from "@/utils/marketStatus"
 
 import { OtherMarketsTable } from "../MarketsTables/OtherMarketsTable"
-import { MobileHeader } from "../MobileHeader"
 
 const withdrawalCycleOptions = [
   { id: "0-86400", name: "≤ 24h" },
@@ -47,20 +52,35 @@ export const AllMarketsSection = () => {
   useEffect(() => setMounted(true), [])
 
   const dispatch = useAppDispatch()
+  useEffect(() => {
+    dispatch(resetOtherSectionTabs(LenderSection.ALL_MARKETS))
+  }, [dispatch])
   const { t } = useTranslation()
   useAccount()
   const {
     isWrongNetwork,
     chainId: targetChainId,
+    targetChainId: selectedChainId,
     isTestnet,
   } = useCurrentNetwork()
 
   const {
     marketAccounts,
-    isLoadingInitial: isLoading,
+    isLoadingInitial,
     onboardingByMarket,
     borrowers,
+    defaults,
   } = useLenderMarketsContext()
+
+  const destinations = useDestinations(selectedChainId)
+  const { markets: destinationsByMarket } = destinations
+  const composableSet = useMemo(
+    () => new Set(Object.keys(destinationsByMarket)),
+    [destinationsByMarket],
+  )
+
+  const allMarketsTab = useAppSelector((s) => s.lenderDashboard.allMarketsTab)
+  const isDefaultedTab = allMarketsTab === LenderAllMarketsTab.DEFAULTED
 
   const marketFilters = useAppSelector((s) => s.marketFilters.lender)
   const {
@@ -68,7 +88,21 @@ export const AllMarketsSection = () => {
     assets: marketAssets,
     statuses: marketStatuses,
     withdrawalCycles: marketWithdrawalCycles,
+    composableOnly,
   } = marketFilters
+
+  const composableFilterActive = composableOnly && !isDefaultedTab
+
+  const setComposableOnly = useCallback(
+    (value: boolean) =>
+      dispatch(
+        setMarketFilters({
+          role: "lender",
+          filters: { composableOnly: value },
+        }),
+      ),
+    [dispatch],
+  )
 
   const setMarketSearch: React.Dispatch<React.SetStateAction<string>> =
     useCallback(
@@ -149,8 +183,16 @@ export const AllMarketsSection = () => {
       statusFilter: marketStatuses.map(
         (status) => status.name,
       ) as MarketStatus[],
+      withdrawalCycleFilter: marketWithdrawalCycles,
+      composableOnly: composableFilterActive,
     }),
-    [marketSearch, marketAssets, marketStatuses],
+    [
+      marketSearch,
+      marketAssets,
+      marketStatuses,
+      marketWithdrawalCycles,
+      composableFilterActive,
+    ],
   )
 
   // Markets the lender has never interacted with, excluding blacklisted addresses
@@ -164,60 +206,53 @@ export const AllMarketsSection = () => {
     [marketAccounts],
   )
 
-  const filteredMarketAccounts = useMemo(
-    () =>
-      filterMarketAccounts(
-        otherMarketAccounts,
-        marketSearch,
-        marketStatuses,
-        marketAssets,
-        borrowers ?? [],
-        marketWithdrawalCycles,
-      ),
-    [
+  const { filteredMarketAccounts, composableCount } = useMemo(() => {
+    const filtered = filterMarketAccounts(
       otherMarketAccounts,
       marketSearch,
       marketStatuses,
       marketAssets,
-      borrowers,
+      borrowers ?? [],
       marketWithdrawalCycles,
-    ],
-  )
+    )
+    const composable = filtered.filter((account) =>
+      composableSet.has(account.market.address.toLowerCase()),
+    )
+    return {
+      filteredMarketAccounts: composableFilterActive ? composable : filtered,
+      composableCount: composable.length,
+    }
+  }, [
+    otherMarketAccounts,
+    marketSearch,
+    marketStatuses,
+    marketAssets,
+    borrowers,
+    marketWithdrawalCycles,
+    composableSet,
+    composableFilterActive,
+  ])
 
-  const selfOnboardAmount = useMemo(
-    () =>
-      otherMarketAccounts.filter(
-        (account) =>
-          !account.market.isClosed &&
-          isSelfServiceMarketOnboardingMode(
-            getKnownMarketOnboardingMode(
-              account.market.version,
-              account.market.address,
-              onboardingByMarket,
-            ),
-          ),
-      ).length,
-    [onboardingByMarket, otherMarketAccounts],
-  )
+  const showComposableSwitch =
+    !isDefaultedTab && (composableCount > 0 || composableOnly)
+  const isLoading =
+    isLoadingInitial ||
+    defaults.isLoading ||
+    (composableFilterActive && destinations.isPending)
 
-  const manualAmount = useMemo(
+  const {
+    selfOnboard: selfOnboardAmount,
+    manual: manualAmount,
+    terminatedOther: terminatedOtherAmount,
+    defaultedOther: defaultedAmount,
+  } = useMemo(
     () =>
-      otherMarketAccounts.filter(
-        (account) =>
-          !account.market.isClosed &&
-          getKnownMarketOnboardingMode(
-            account.market.version,
-            account.market.address,
-            onboardingByMarket,
-          ) === MarketOnboardingMode.Managed,
-      ).length,
-    [onboardingByMarket, otherMarketAccounts],
-  )
-
-  const terminatedOtherAmount = useMemo(
-    () =>
-      otherMarketAccounts.filter((account) => account.market.isClosed).length,
-    [otherMarketAccounts],
+      getAllMarketsAmounts(
+        otherMarketAccounts,
+        onboardingByMarket,
+        defaults.isDefaulted,
+      ),
+    [otherMarketAccounts, onboardingByMarket, defaults.isDefaulted],
   )
 
   useEffect(() => {
@@ -241,19 +276,32 @@ export const AllMarketsSection = () => {
     )
     dispatch(
       setLendersSectionAmount({
+        name: "defaultedOther",
+        value: isWrongNetwork ? 0 : defaultedAmount,
+      }),
+    )
+    dispatch(
+      setLendersSectionAmount({
         name: "allMarkets",
         value: isWrongNetwork
           ? 0
-          : selfOnboardAmount + manualAmount + terminatedOtherAmount,
+          : selfOnboardAmount +
+            manualAmount +
+            terminatedOtherAmount +
+            defaultedAmount,
       }),
     )
   }, [
     selfOnboardAmount,
     manualAmount,
     terminatedOtherAmount,
+    defaultedAmount,
     isWrongNetwork,
     dispatch,
   ])
+
+  const defaultedTabCount =
+    defaults.isLoading || defaults.isError ? undefined : defaultedAmount
 
   const { data: tokensRaw } = useAllTokensWithMarkets()
   const tokens = useMemo(() => {
@@ -271,7 +319,7 @@ export const AllMarketsSection = () => {
       <Skeleton
         sx={{
           width: "100%",
-          height: { xs: "153px", md: "162px" },
+          height: { xs: "124px", md: "152px" },
           borderRadius: "14px",
           backgroundColor: { xs: COLORS.white06, md: "transparent" },
         }}
@@ -281,55 +329,58 @@ export const AllMarketsSection = () => {
   return (
     <Box sx={{ width: "100%", overflow: { xs: "auto", md: "visible" } }}>
       {!isMobile && (
-        <Box sx={{ display: "flex", flexDirection: "column" }}>
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            padding: "20px 16px 0",
+          }}
+        >
+          <Typography variant="title3" color={COLORS.blackRock}>
+            {t("common.fields.allMarkets")}
+          </Typography>
+
+          <Box sx={{ marginTop: "16px" }}>
+            <MarketsTabs
+              value={allMarketsTab}
+              onChange={(tab) => dispatch(setAllMarketsTab(tab))}
+              hideCounts={isLoading}
+              items={[
+                {
+                  value: LenderAllMarketsTab.SELF_ONBOARD,
+                  label: t("marketList.shared.tables.other.selfOnboard"),
+                  count: isWrongNetwork ? 0 : selfOnboardAmount,
+                },
+                {
+                  value: LenderAllMarketsTab.MANUAL,
+                  label: t("marketList.shared.tables.other.manual"),
+                  count: isWrongNetwork ? 0 : manualAmount,
+                },
+                {
+                  value: LenderAllMarketsTab.TERMINATED,
+                  label: t("marketList.shared.tables.other.terminated"),
+                  count: isWrongNetwork ? 0 : terminatedOtherAmount,
+                },
+                {
+                  value: LenderAllMarketsTab.DEFAULTED,
+                  label: t("marketDetails.defaults.tab"),
+                  count: isWrongNetwork ? 0 : defaultedTabCount,
+                },
+              ]}
+            />
+          </Box>
+
           <Box
             sx={{
               width: "100%",
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
-              padding: "24px 24px 0",
+              gap: "20px",
+              marginTop: "24px",
             }}
           >
-            <Typography variant="title2" sx={{ marginBottom: "6px" }}>
-              {t("marketList.shared.title")}
-            </Typography>
-          </Box>
-
-          <Typography
-            variant="text3"
-            color={COLORS.santasGrey}
-            sx={{ marginBottom: "24px", padding: "0 24px" }}
-          >
-            {t("marketList.shared.lenderSubtitle")}{" "}
-            <Link
-              href="https://docs.wildcat.finance/using-wildcat/day-to-day-usage/lenders"
-              style={{ color: COLORS.santasGrey }}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {t("marketList.shared.docsLink")}
-            </Link>
-          </Typography>
-
-          <Divider
-            sx={{
-              marginTop: "6px",
-              borderColor: COLORS.athensGrey,
-              width: "100%",
-            }}
-          />
-
-          <Box
-            sx={{
-              width: "100%",
-              display: "flex",
-              justifyContent: "space-between",
-              padding: "0 24px",
-              marginTop: "16px",
-            }}
-          >
-            <Box sx={{ display: "flex", gap: "6px" }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: "6px" }}>
               <MarketsFilterSelect
                 placeholder={t("common.fields.asset")}
                 options={
@@ -353,44 +404,26 @@ export const AllMarketsSection = () => {
                 selected={marketWithdrawalCycles}
                 setSelected={setMarketWithdrawalCycles}
               />
+              {showComposableSwitch && (
+                <ComposableOnlySwitch
+                  checked={composableOnly}
+                  onChange={setComposableOnly}
+                />
+              )}
             </Box>
 
             <FilterTextField
               value={marketSearch}
               setValue={setMarketSearch}
               placeholder={t("common.buttons.search")}
-              width="264px"
+              width="312px"
             />
           </Box>
         </Box>
       )}
 
-      {isMobile && (
-        <MobileHeader>
-          <Box sx={{ display: "flex", gap: "4px" }}>
-            <MobileFilterButton
-              assetsOptions={
-                tokens?.map((token) => ({
-                  id: token.address,
-                  name: token.symbol,
-                })) ?? []
-              }
-              statusesOptions={marketStatusesMock}
-              withdrawalCycleOptions={withdrawalCycleOptions}
-              marketAssets={marketAssets}
-              marketStatuses={marketStatuses}
-              marketWithdrawalCycles={marketWithdrawalCycles}
-              setMarketAssets={setMarketAssets}
-              setMarketStatuses={setMarketStatuses}
-              setMarketWithdrawalCycles={setMarketWithdrawalCycles}
-            />
-            <MobileSearchButton
-              marketAccounts={filteredMarketAccounts ?? []}
-              marketSearch={marketSearch}
-              setMarketSearch={setMarketSearch}
-            />
-          </Box>
-        </MobileHeader>
+      {isMobile && isWrongNetwork && (
+        <LenderMarketsMobileHeader page="others" />
       )}
 
       {isWrongNetwork && <WrongNetworkAlert />}
@@ -402,6 +435,49 @@ export const AllMarketsSection = () => {
           borrowers={borrowers ?? []}
           isLoading={isLoading}
           filters={filters}
+          destinations={destinations}
+          mobileHeader={
+            <>
+              <LenderMarketsMobileHeader page="others" embedded />
+              <MobileMarketsToolbar
+                variant="page"
+                left={
+                  showComposableSwitch && (
+                    <ComposableOnlySwitch
+                      checked={composableOnly}
+                      onChange={setComposableOnly}
+                    />
+                  )
+                }
+                right={
+                  <>
+                    <MobileFilterButton
+                      size={28}
+                      assetsOptions={
+                        tokens?.map((token) => ({
+                          id: token.address,
+                          name: token.symbol,
+                        })) ?? []
+                      }
+                      statusesOptions={marketStatusesMock}
+                      withdrawalCycleOptions={withdrawalCycleOptions}
+                      marketAssets={marketAssets}
+                      marketStatuses={marketStatuses}
+                      marketWithdrawalCycles={marketWithdrawalCycles}
+                      setMarketAssets={setMarketAssets}
+                      setMarketStatuses={setMarketStatuses}
+                      setMarketWithdrawalCycles={setMarketWithdrawalCycles}
+                    />
+                    <MobileSearchButton
+                      marketAccounts={filteredMarketAccounts ?? []}
+                      marketSearch={marketSearch}
+                      setMarketSearch={setMarketSearch}
+                    />
+                  </>
+                }
+              />
+            </>
+          }
         />
       )}
     </Box>

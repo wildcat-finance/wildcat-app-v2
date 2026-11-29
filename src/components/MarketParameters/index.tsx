@@ -479,7 +479,10 @@ export const MarketParameters = ({
   )}%`
 
   const effectiveLenderAprDisplayValue = `${formatBps(
-    aprDisplay.currentEffectiveLenderAprBips,
+    aprDisplay.currentEffectiveLenderAprBips +
+      ((liveGracePeriod.isIncurringPenalties ? 1 : 0) -
+        (market.isIncurringPenalties ? 1 : 0)) *
+        market.delinquencyFeeBips,
     MARKET_PARAMS_DECIMALS.annualInterestBips,
   )}%`
 

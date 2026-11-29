@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation"
 import { useTranslation } from "react-i18next"
 
 import Arrow from "@/assets/icons/arrowLeft_icon.svg"
+import { useHistoryBack } from "@/hooks/useHistoryBack"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
 import { isBorrowerContextPath } from "@/utils/profileRoutes"

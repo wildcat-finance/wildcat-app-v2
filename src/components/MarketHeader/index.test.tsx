@@ -1,19 +1,28 @@
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { cleanup, render, screen } from "@testing-library/react"
-import { Market, MarketAccount } from "@wildcatfi/wildcat-sdk"
+import { Market } from "@wildcatfi/wildcat-sdk"
 import humanizeDuration from "humanize-duration"
 
 import { useGetWithdrawals } from "@/app/[locale]/borrower/market/[address]/hooks/useGetWithdrawals"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { initTestEnglishTranslations } from "@/locales/testEnglishTranslations"
 
 import { MarketHeader } from "./index"
+
+let mockDefaultStatus: boolean | undefined = false
+let mockDisplayStatus: boolean | undefined = false
+
+beforeAll(initTestEnglishTranslations)
+
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: jest.fn() }),
+  usePathname: () => "/lender/market/0xmarket",
+  useSearchParams: () => new URLSearchParams(),
+}))
 
 jest.mock("humanize-duration", () => ({
   __esModule: true,
   default: jest.fn(() => "1 hour"),
-}))
-jest.mock("next/navigation", () => ({
-  usePathname: () => "/lender/market/0xmarket",
 }))
 
 jest.mock(
@@ -26,6 +35,21 @@ jest.mock("@/app/[locale]/lender/profile/hooks/useGetBorrowerProfile", () => ({
 jest.mock("@/assets/icons/avatar_icon.svg", () => ({
   __esModule: true,
   default: () => null,
+}))
+jest.mock("@/assets/icons/defaulted_icon.svg", () => ({
+  __esModule: true,
+  default: () => null,
+}))
+jest.mock("@/hooks/useDefaultedMarkets", () => ({
+  useDefaultedMarkets: () => ({
+    isLoading: false,
+    isError: false,
+    defaultedMarkets: {},
+    isDefaulted: () => mockDefaultStatus,
+    isDefaultedForDisplay: () => mockDisplayStatus,
+    defaultedAt: () => undefined,
+    defaultedMarketsOfBorrower: () => [],
+  }),
 }))
 jest.mock("@/components/@extended/MarketStatusChip", () => ({
   MarketStatusChip: () => <span>Healthy</span>,
@@ -45,6 +69,7 @@ jest.mock("@/utils/marketStatus", () => ({
   MarketStatus: {
     HEALTHY: "Healthy",
     TERMINATED: "Terminated",
+    DEFAULTED: "Defaulted",
   },
   getMarketStatusChip: jest.fn(() => ({ status: "Healthy" })),
 }))
@@ -65,6 +90,8 @@ describe("MarketHeader", () => {
     jest.useFakeTimers()
     jest.setSystemTime(new Date(NOW_SECONDS * 1000))
     jest.clearAllMocks()
+    mockDefaultStatus = false
+    mockDisplayStatus = false
     jest.mocked(useMobileResolution).mockReturnValue(false)
   })
 
@@ -92,17 +119,60 @@ describe("MarketHeader", () => {
     expect(screen.queryByTestId("market-cycle")).toBeNull()
   })
 
-  it("renders mobile account controls only after account data is ready", () => {
+  it.each([false, true])(
+    "does not label an unknown default status healthy (mobile: %s)",
+    (isMobile) => {
+      jest.mocked(useMobileResolution).mockReturnValue(isMobile)
+      mockDefaultStatus = undefined
+      mockDisplayStatus = undefined
+      const market = makeMarket(0)
+      const { rerender } = render(<MarketHeader market={market} />)
+      expect(screen.getByLabelText("Loading market status")).toBeTruthy()
+      expect(screen.queryByText("Healthy")).toBeNull()
+
+      mockDefaultStatus = false
+      mockDisplayStatus = false
+      rerender(<MarketHeader market={market} />)
+      expect(screen.getByText("Healthy")).toBeTruthy()
+    },
+  )
+
+  it.each([false, true])(
+    "keeps the last known status while an expired status refreshes (mobile: %s)",
+    (isMobile) => {
+      jest.mocked(useMobileResolution).mockReturnValue(isMobile)
+      mockDefaultStatus = undefined
+      mockDisplayStatus = false
+      render(<MarketHeader market={makeMarket(0)} />)
+      expect(screen.queryByLabelText("Loading market status")).toBeNull()
+      expect(screen.getByText("Healthy")).toBeTruthy()
+    },
+  )
+
+  it("renders mobile market actions before account data is ready", () => {
     jest.mocked(useMobileResolution).mockReturnValue(true)
-    const market = makeMarket(0)
-    const { rerender } = render(<MarketHeader market={market} />)
-
-    expect(screen.queryByTestId("mobile-more")).toBeNull()
-
-    rerender(
-      <MarketHeader market={market} marketAccount={{} as MarketAccount} />,
-    )
+    render(<MarketHeader market={makeMarket(0)} />)
 
     expect(screen.getByTestId("mobile-more")).not.toBeNull()
   })
+  it.each([false, true])(
+    "shows indexed identity with a placeholder for live status (mobile: %s)",
+    (isMobile) => {
+      jest.mocked(useMobileResolution).mockReturnValue(isMobile)
+      const market = makeMarket(NOW_SECONDS + 3600)
+      const { rerender } = render(
+        <MarketHeader market={market} isLiveMarketReady={false} />,
+      )
+      expect(screen.getByText("Test Market")).toBeTruthy()
+      if (!isMobile) expect(screen.getByText("USDC")).toBeTruthy()
+      expect(screen.getByLabelText("Loading market status")).toBeTruthy()
+      expect(screen.queryByText("Healthy")).toBeNull()
+      expect(screen.queryByTestId("market-cycle")).toBeNull()
+      expect(humanizeDuration).not.toHaveBeenCalled()
+      rerender(<MarketHeader market={market} isLiveMarketReady />)
+      expect(screen.queryByLabelText("Loading market status")).toBeNull()
+      expect(screen.getByText("Healthy")).toBeTruthy()
+      expect(screen.getByTestId("market-cycle")).toBeTruthy()
+    },
+  )
 })

@@ -45,3 +45,10 @@ next-env.d.ts
 
 # i18n checker scratch output (npm run i18n:check -- --json)
 /scripts/i18n/check-report.json
+
+# Workflow SDK local durable state
+/.workflow-data/
+/.swc
+
+# Cached Horos classifier, fetched per pin by scripts/refresh-horos-boundary.sh
+.horos-classifier/

@@ -7,6 +7,7 @@ import { useGetBorrowerMarkets } from "@/app/[locale]/borrower/hooks/getMaketsHo
 import { useGetServiceAgreementStatus } from "@/app/[locale]/borrower/hooks/useGetServiceAgreementStatus"
 import { useBorrowerAggregateStats } from "@/app/[locale]/borrower/profile/hooks/analytics/useBorrowerAggregateStats"
 import { useGetBorrowerProfile } from "@/app/[locale]/borrower/profile/hooks/useGetBorrowerProfile"
+import { BorrowerDefaultNotice } from "@/components/DefaultNotice"
 import { Footer } from "@/components/Footer"
 import { MobileFilterButton } from "@/components/Mobile/MobileFilterButton"
 import { ToUStatusBlock } from "@/components/Profile/components/ToUStatusBlock"
@@ -17,6 +18,7 @@ import {
   useProfileTab,
 } from "@/components/Profile/shared/profileTabs"
 import { analyticsUiEnabled } from "@/config/featureFlags"
+import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
 import { useMarketsInDefault } from "@/hooks/useMarketsInDefault"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
@@ -35,6 +37,8 @@ import { WithdrawalsDelinquencyTab } from "./components/WithdrawalsDelinquencyTa
 import { useMobileMarketFilters } from "./hooks/useMobileMarketFilters"
 import { ProfilePageProps } from "./interface"
 import {
+  MobileDefaultNoticeContainer,
+  DefaultNoticeContainer,
   DesktopProfileGrid,
   MobileContentContainer,
   MobileVerificationCard,
@@ -75,6 +79,11 @@ const AnalyticsProfilePage = ({
     isMarketsError ? undefined : borrowerMarkets,
     chainId,
   )
+  const { isDefaultedForDisplay, defaultedMarketsOfBorrower } =
+    useDefaultedMarkets(chainId)
+  const showDefaultNotice =
+    defaultedMarketsOfBorrower(profileAddress).length > 0
+  const listedMarketsAmount = marketsAmount
   const accountName = profileData?.name ?? trimAddress(profileAddress ?? "")
 
   if (isProfileLoading || isMarketsLoading) {
@@ -185,6 +194,11 @@ const CoreProfilePage = ({
     isMarketsError ? undefined : borrowerMarkets,
     chainId,
   )
+  const { isDefaultedForDisplay, defaultedMarketsOfBorrower } =
+    useDefaultedMarkets(chainId)
+  const showDefaultNotice =
+    defaultedMarketsOfBorrower(profileAddress).length > 0
+  const listedMarketsAmount = marketsAmount
   const accountName = profileData?.name ?? trimAddress(profileAddress ?? "")
 
   const [section, setSection] = useState<"markets" | "info">("markets")
@@ -201,17 +215,23 @@ const CoreProfilePage = ({
   if (isMobile) {
     return (
       <Box sx={MobileContentContainer}>
+        {showDefaultNotice && (
+          <Box sx={MobileDefaultNoticeContainer}>
+            <BorrowerDefaultNotice />
+          </Box>
+        )}
+
         <BorrowerProfileVerificationDisclosure showNote={false} />
 
         <MobileNamePageBlockWrapper
           section={section}
           setSection={setSection}
-          marketsAmount={marketsAmount}
+          marketsAmount={listedMarketsAmount}
         >
           <ProfileNamePageBlock
             {...profileData}
             name={accountName}
-            marketsAmount={marketsAmount}
+            marketsAmount={listedMarketsAmount}
             isExternal={isExternal}
             isMobile={isMobile}
           />
@@ -231,6 +251,7 @@ const CoreProfilePage = ({
 
         {section === "markets" && (
           <MarketsBlock
+            isDefaulted={isDefaultedForDisplay}
             key={mobileMarketFilters.resetKey}
             markets={mobileMarketFilters.filteredMarkets}
             isLoading={isLoading}
@@ -307,9 +328,18 @@ const CoreProfilePage = ({
           />
         </Box>
 
+        {showDefaultNotice && (
+          <Box sx={DefaultNoticeContainer}>
+            <BorrowerDefaultNotice />
+          </Box>
+        )}
         {marketsAmount !== 0 && (
           <Box sx={{ gridArea: "markets", minWidth: 0, marginTop: "32px" }}>
-            <MarketsBlock markets={activeMarkets} isLoading={isLoading} />
+            <MarketsBlock
+              isDefaulted={isDefaultedForDisplay}
+              markets={activeMarkets}
+              isLoading={isLoading}
+            />
           </Box>
         )}
       </Box>

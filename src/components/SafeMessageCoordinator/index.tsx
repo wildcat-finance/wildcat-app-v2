@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef } from "react"
 
-import { useSafeAppsSDK } from "@safe-global/safe-apps-react-sdk"
 import toast from "react-hot-toast"
 
+import { useScreenedSafeAppsSDK as useSafeAppsSDK } from "@/hooks/useScreenedSafeAppsSDK"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import {
   markSafeMessageFailed,

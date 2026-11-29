@@ -1,5 +1,160 @@
 # Changelog
 
+## [2.25.2](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.25.1...v2.25.2) (2026-11-13)
+
+
+### Bug Fixes
+
+* **market-list:** apply card view for market lists ([3c4df4f](https://github.com/wildcat-finance/wildcat-app-v2/commit/3c4df4fbefcae067926a91c487667edc8b1ddd1a))
+* **wc:** increase wait time for reply ([3ab3c31](https://github.com/wildcat-finance/wildcat-app-v2/commit/3ab3c312400f3492b6e486362b699e7ec4ee8908))
+* **wc:** increase wait time for reply ([1e37de2](https://github.com/wildcat-finance/wildcat-app-v2/commit/1e37de2bde93b91d6bc844263a149f226c11874a))
+
+## [2.25.1](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.25.0...v2.25.1) (2026-11-10)
+
+
+### Bug Fixes
+
+* market status position ([#507](https://github.com/wildcat-finance/wildcat-app-v2/issues/507)) ([49e4b70](https://github.com/wildcat-finance/wildcat-app-v2/commit/49e4b7046019253db26d9364a24af0806784378a))
+* show the mobile button before account data loads ([0fe37a3](https://github.com/wildcat-finance/wildcat-app-v2/commit/0fe37a30872ef9036dbae6c7f5484ae36ce5fba9))
+
+## [2.25.0](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.24.0...v2.25.0) (2026-11-10)
+
+
+### Features
+
+* defaulted markets ([da24ad9](https://github.com/wildcat-finance/wildcat-app-v2/commit/da24ad9c5ce83168bd056cfe426dae7baaab93b1))
+* **markets:** add default status data layer and shared visuals ([193d0ae](https://github.com/wildcat-finance/wildcat-app-v2/commit/193d0aed7e1b47b78a51cec5e4ff1ef14a0a49fb))
+* **markets:** apply mobile layout to lender market lists and explore ([4a84548](https://github.com/wildcat-finance/wildcat-app-v2/commit/4a845487e8c945c1cdf166a9ba7c1ec053c62ff9))
+* **markets:** load default status from a cached endpoint ([d8f1ffa](https://github.com/wildcat-finance/wildcat-app-v2/commit/d8f1ffa9cd46cf91fe671888e111c0a99882324a))
+* **markets:** redesign the market header and show default status ([f569761](https://github.com/wildcat-finance/wildcat-app-v2/commit/f569761685216bb48b5e65a900e52075159db430))
+* **markets:** remove additional borrower tabs ([051a322](https://github.com/wildcat-finance/wildcat-app-v2/commit/051a32213ac9cf6229c5eb4d96e828e63f7e1a3e))
+* **markets:** restyle the market header Export button ([f49fb69](https://github.com/wildcat-finance/wildcat-app-v2/commit/f49fb6913508f4d5a094ee706f0db7a592e31750))
+* **markets:** show defaulted markets on lender market pages ([26c92e6](https://github.com/wildcat-finance/wildcat-app-v2/commit/26c92e60ba9b8b178fc8f80aadf306dc4729b24b))
+* **markets:** show defaulted markets on the borrower dashboard ([b4c75e2](https://github.com/wildcat-finance/wildcat-app-v2/commit/b4c75e2108f5d749734385caa0b6614d57cd9b6a))
+* **markets:** show defaulted markets on the borrower market page ([d1f6950](https://github.com/wildcat-finance/wildcat-app-v2/commit/d1f6950345cb319ddee1bec38bdf4af1928cc69d))
+* **markets:** show defaulted markets on the borrower profile ([7067fe1](https://github.com/wildcat-finance/wildcat-app-v2/commit/7067fe17bc880a942df4057f2b9d24aef2f9f8d5))
+* **markets:** show defaulted markets on the lender market page ([c44c7cb](https://github.com/wildcat-finance/wildcat-app-v2/commit/c44c7cb10a85e75c6ae0b9298ab83dabd944d3fb))
+* **markets:** show zero counts on empty market tabs ([5cd75a8](https://github.com/wildcat-finance/wildcat-app-v2/commit/5cd75a8a980455ecc7367e57755c4dfece906aa4))
+* **markets:** ui fixes ([31e9d11](https://github.com/wildcat-finance/wildcat-app-v2/commit/31e9d11a417a9ac821579468940b2a02a5c6a9b4))
+
+
+### Bug Fixes
+
+* **export:** change market export modal design using app's system ([10aca18](https://github.com/wildcat-finance/wildcat-app-v2/commit/10aca180868bda77962423c0d8e12ea7a77e6d5c))
+* **export:** change market export modal design using app's system ([d1ebaaa](https://github.com/wildcat-finance/wildcat-app-v2/commit/d1ebaaa7a6d39ba0d52d3b8dc8e124914b72108e))
+* **export:** keyboard access and stable date entry in export modal ([82ec44f](https://github.com/wildcat-finance/wildcat-app-v2/commit/82ec44f8d2faa40b12c436897a06d72fb72a1ecd))
+* **markets:** age default status by server time and refresh idle caches ([9c119f3](https://github.com/wildcat-finance/wildcat-app-v2/commit/9c119f3ff6de3df6479260b9cd5113f561c5066f))
+* **markets:** align default notices with their content columns ([47abebf](https://github.com/wildcat-finance/wildcat-app-v2/commit/47abebf42dc966fe6ff6099675a79748729f302b))
+* **markets:** align the borrower default notice with the 90-day rule ([92aa597](https://github.com/wildcat-finance/wildcat-app-v2/commit/92aa5975d217068a06ad77dcc4370b05567ac281))
+* **markets:** handle unknown default status safely ([d003081](https://github.com/wildcat-finance/wildcat-app-v2/commit/d003081e99283c86fe64e971fc7d13c98d360a22))
+* **markets:** hold default-dependent UI until status is known ([6c133ff](https://github.com/wildcat-finance/wildcat-app-v2/commit/6c133fff835c4f501ab7051a3986408eced24b2d))
+* **markets:** keep default status proven across refreshes and outages ([48c121d](https://github.com/wildcat-finance/wildcat-app-v2/commit/48c121de686d3f86ab5fe1635c7dae6f535b1859))
+* **markets:** keep default status stable across refreshes ([fc48d1b](https://github.com/wildcat-finance/wildcat-app-v2/commit/fc48d1be528554637e19e1ec837ddc4976446b38))
+* **markets:** prevent stale default status from enabling actions ([f84f063](https://github.com/wildcat-finance/wildcat-app-v2/commit/f84f063dc115242b87b439902b3760263f6f0dfd))
+* **markets:** show the Default chip in the policy Markets tab ([997fa14](https://github.com/wildcat-finance/wildcat-app-v2/commit/997fa1495169c4f0746e3644ed847625b7dbc8bc))
+* **markets:** stop the double scroll on market pages ([78ee7cc](https://github.com/wildcat-finance/wildcat-app-v2/commit/78ee7cc5e0c90a379d6272f3a84fe7974bea16d4))
+* **markets:** use mobile typography in default notices ([82b26d6](https://github.com/wildcat-finance/wildcat-app-v2/commit/82b26d68546ba11abf696dd651e076b9ba9fd703))
+* update horos boundary for CI ([5f67690](https://github.com/wildcat-finance/wildcat-app-v2/commit/5f67690716a04ab689478028ba7065d1a5d1adae))
+
+## [2.24.0](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.23.1...v2.24.0) (2026-11-02)
+
+
+### Features
+
+* **sanctions:** redstone frontend screening ([aa8f8c9](https://github.com/wildcat-finance/wildcat-app-v2/commit/aa8f8c9360098ebf176f798a58b4c12f43255140))
+
+## [2.23.1](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.23.0...v2.23.1) (2026-10-29)
+
+
+### Bug Fixes
+
+* restore mobile market card styling ([8fea946](https://github.com/wildcat-finance/wildcat-app-v2/commit/8fea9468d3bc2986f43985102a2b9773151c220f))
+* restore mobile market card styling ([b302f92](https://github.com/wildcat-finance/wildcat-app-v2/commit/b302f9251516110a74b9a8bcd1473a357dade393))
+
+## [2.23.0](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.22.5...v2.23.0) (2026-10-29)
+
+
+### Features
+
+* composable markets ([b7f967f](https://github.com/wildcat-finance/wildcat-app-v2/commit/b7f967f2c680e5fb359596a945eb5e086ff03fdf))
+* **composable:** apply external link warning copy ([a98dc68](https://github.com/wildcat-finance/wildcat-app-v2/commit/a98dc68233a45abc0f7ee48cf3be2e3c179798b9))
+* **composable:** apply loading, error and unavailable copy to integrations ([dcd2702](https://github.com/wildcat-finance/wildcat-app-v2/commit/dcd27023c76a2da32df349f19b630d5590ca9f6c))
+* **composable:** move borrow apy into the apr tooltip and top-align integration rows ([dac4181](https://github.com/wildcat-finance/wildcat-app-v2/commit/dac4181ff96d1ea2e9f4365eb557568fb7865ba3))
+* **composable:** show borrowable in the loan asset, hide risks and keep composable only ([c0ea8b9](https://github.com/wildcat-finance/wildcat-app-v2/commit/c0ea8b9749ea530fcdb267286d668cb005659669))
+
+
+### Bug Fixes
+
+* **composable:** cut integration figures to two decimals like the platform ([7e061fe](https://github.com/wildcat-finance/wildcat-app-v2/commit/7e061fe42ad381b444b2d22d3a1848f8670a297e))
+* port fixes to prod (batch 1 from oct 16) ([5d5161a](https://github.com/wildcat-finance/wildcat-app-v2/commit/5d5161adb5c2812a8076cccf2b13b7b1e549c522))
+* preserve lender access and loading for integrations ([0f1265d](https://github.com/wildcat-finance/wildcat-app-v2/commit/0f1265d3c89509118523d120afc9a87d7b841894))
+* preserve policy market loading after backport ([75c4a80](https://github.com/wildcat-finance/wildcat-app-v2/commit/75c4a80d546dcf98566a5b49b689f95c93318d39))
+
+## [2.22.5](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.22.4...v2.22.5) (2026-10-28)
+
+
+### Bug Fixes
+
+* **app:** flicker, tou cache ([f7a9c85](https://github.com/wildcat-finance/wildcat-app-v2/commit/f7a9c85b37f8c34436f7c901fa3d300fb7324d6f))
+* stale tou cache ([7743694](https://github.com/wildcat-finance/wildcat-app-v2/commit/7743694475537739031b9a2d575b8955445ee67d))
+* unavailable lender tab fallback ([f7b7318](https://github.com/wildcat-finance/wildcat-app-v2/commit/f7b731853f7662e4644cbe0aa9b79c71da83efcf))
+
+## [2.22.4](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.22.3...v2.22.4) (2026-10-27)
+
+
+### Bug Fixes
+
+* avoid legacy repayment underflow with conditional routing ([6319270](https://github.com/wildcat-finance/wildcat-app-v2/commit/6319270db088608b1cf2e331ddad2842f84d3733))
+* avoid legacy repayment underflow with conditional routing ([7ba9be9](https://github.com/wildcat-finance/wildcat-app-v2/commit/7ba9be9a9ac4a4de710dedcdf5109d7538044c8a))
+* repay underflow, remove account tests ([cd18201](https://github.com/wildcat-finance/wildcat-app-v2/commit/cd18201d7357df183fbe6cb23e42fcfb6febbb26))
+* simulate Safe approval and repayment batches before routing ([33e3123](https://github.com/wildcat-finance/wildcat-app-v2/commit/33e31236f6c8a48ce806d88345730fb135d56885))
+
+## [2.22.3](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.22.2...v2.22.3) (2026-10-26)
+
+
+### Bug Fixes
+
+* debt difference ([8ba5649](https://github.com/wildcat-finance/wildcat-app-v2/commit/8ba564912d69211fd45f4b64fb0d5e4624f4590d))
+* **market:** calculate Total Debt one way across the app ([#453](https://github.com/wildcat-finance/wildcat-app-v2/issues/453)) ([c551b58](https://github.com/wildcat-finance/wildcat-app-v2/commit/c551b58085e9d52675d6f47ccace072aa0a062d1))
+
+## [2.22.2](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.22.1...v2.22.2) (2026-10-21)
+
+
+### Bug Fixes
+
+* october-2026-security-releases ([8dfc50c](https://github.com/wildcat-finance/wildcat-app-v2/commit/8dfc50c44831501d0ba414d6e2b955dfd1facea6))
+
+## [2.22.1](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.22.0...v2.22.1) (2026-10-14)
+
+
+### Bug Fixes
+
+* use current Sepolia borrower registration helper ([27a887f](https://github.com/wildcat-finance/wildcat-app-v2/commit/27a887f4d3e2c641fc55d7e765bdcc8c44429de0))
+* use current Sepolia borrower registration helper ([589a28e](https://github.com/wildcat-finance/wildcat-app-v2/commit/589a28e89ea90f92383e71dad92fa21d134c3441))
+
+## [2.22.0](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.21.0...v2.22.0) (2026-10-13)
+
+
+### Features
+
+* **changes:** aggregated develop to main ([1b3d51c](https://github.com/wildcat-finance/wildcat-app-v2/commit/1b3d51c2a540714e52ebb3bb517c67a877c230b2))
+* integrate SDK 3.1.18 wrapper discovery ([9caa867](https://github.com/wildcat-finance/wildcat-app-v2/commit/9caa86736107204188df19ca7064c14fa645043e))
+* integrate SDK 3.1.18 wrapper discovery ([c1dff28](https://github.com/wildcat-finance/wildcat-app-v2/commit/c1dff2898949fd6f97ba4064687b6cd5446ffaf1))
+
+## [2.21.0](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.20.0...v2.21.0) (2026-09-16)
+
+
+### Features
+
+* **changes:** aggregated develop to main  ([858a893](https://github.com/wildcat-finance/wildcat-app-v2/commit/858a893040ca4df6be4e60e8e6cd1e0f14513378))
+
+## [2.20.0](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.19.0...v2.20.0) (2026-08-20)
+
+
+### Features
+
+* **changes:** aggregated develop to main   ([01191ed](https://github.com/wildcat-finance/wildcat-app-v2/commit/01191ed39f06b4445f79fd00ab470fcc70d2d8e8))
+
 ## [2.19.0](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.18.0...v2.19.0) (2026-08-16)
 
 

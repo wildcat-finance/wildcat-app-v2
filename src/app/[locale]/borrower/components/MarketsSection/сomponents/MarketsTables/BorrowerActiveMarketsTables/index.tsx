@@ -1,7 +1,6 @@
 import * as React from "react"
-import { useEffect, useRef } from "react"
 
-import { Box, Typography } from "@mui/material"
+import { Box, Button, Typography } from "@mui/material"
 import { DataGrid, GridRenderCellParams, GridRowsProp } from "@mui/x-data-grid"
 import { TokenAmount } from "@wildcatfi/wildcat-sdk"
 import Link from "next/link"
@@ -13,7 +12,6 @@ import {
 } from "@/app/[locale]/borrower/components/MarketsSection/сomponents/MarketsTables/interface"
 import { DataGridSx } from "@/app/[locale]/borrower/components/MarketsSection/сomponents/MarketsTables/style"
 import { LinkCell } from "@/app/[locale]/borrower/components/MarketsTables/style"
-import { MarketImplementationChip } from "@/components/@extended/MarketImplementationChip"
 import { MarketStatusChip } from "@/components/@extended/MarketStatusChip"
 import { MarketTypeChip } from "@/components/@extended/MarketTypeChip"
 import {
@@ -21,15 +19,12 @@ import {
   getAdsTooltipComponent,
 } from "@/components/AdsBanners/adsHelpers"
 import { AprChip } from "@/components/AprChip"
-import { LiveMarketDataValue } from "@/components/MarketLiveData"
 import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
-import { useMarketRowPrefetchHandlers } from "@/hooks/usePrefetchMarketDetailMetadata"
+import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
 import { ROUTES } from "@/routes"
-import { useAppDispatch, useAppSelector } from "@/store/hooks"
-import { setScrollTarget } from "@/store/slices/marketsOverviewSidebarSlice/marketsOverviewSidebarSlice"
+import { BorrowerMarketDashboardTabs } from "@/store/slices/borrowerDashboardSlice/borrowerDashboardSlice"
 import {
-  implementationComparator,
   statusComparator,
   tokenAmountComparator,
   typeComparator,
@@ -42,52 +37,38 @@ import {
 } from "@/utils/formatters"
 import { getDisplayLenderAprBips } from "@/utils/marketApr"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
-import { getMarketImplementationType } from "@/utils/marketImplementation"
 import { getMarketStatusChip, MarketStatus } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
 
 export type BorrowerActiveMarketsTableModel = {
   id: string
-  chainId?: number
-  implementationType: ReturnType<typeof getMarketImplementationType>
+  chainId: number
   status: ReturnType<typeof getMarketStatusChip>
   term: ReturnType<typeof getMarketTypeChip>
   name: string
-  borrowerAddress: string
   apr: number
   asset: string
   capacityLeft: TokenAmount
   debt: TokenAmount | undefined
   borrowable: TokenAmount
   withdrawalBatchDuration: number
+  repay: boolean
 }
 
 export const BorrowerActiveMarketsTables = ({
   marketAccounts,
   isLoading,
-  liveDataStatus,
   filters,
-}: MarketsTablesProps) => {
+  tab,
+}: MarketsTablesProps & {
+  tab:
+    | BorrowerMarketDashboardTabs.DEFAULTED
+    | BorrowerMarketDashboardTabs.DEPOSITED
+    | BorrowerMarketDashboardTabs.NON_DEPOSITED
+}) => {
   const { t } = useTranslation()
-  const dispatch = useAppDispatch()
 
-  const scrollTargetId = useAppSelector(
-    (state) => state.borrowerDashboard.scrollTarget,
-  )
-
-  const depositedRef = useRef<HTMLDivElement>(null)
-  const nonDepositedRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (scrollTargetId === "deposited" && depositedRef.current) {
-      depositedRef.current.scrollIntoView({ behavior: "smooth" })
-      dispatch(setScrollTarget(null))
-    }
-    if (scrollTargetId === "non-deposited" && nonDepositedRef.current) {
-      nonDepositedRef.current.scrollIntoView({ behavior: "smooth" })
-      dispatch(setScrollTarget(null))
-    }
-  }, [scrollTargetId])
+  const { isDefaulted } = useDefaultedMarkets()
 
   const rows: GridRowsProp<BorrowerActiveMarketsTableModel> =
     marketAccounts.map((account) => {
@@ -97,7 +78,7 @@ export const BorrowerActiveMarketsTables = ({
         address,
         name,
         underlyingToken,
-        borrower: borrowerAddress,
+        annualInterestBips,
         borrowableAssets,
         maxTotalSupply,
         totalSupply,
@@ -105,40 +86,36 @@ export const BorrowerActiveMarketsTables = ({
         chainId,
       } = market
 
-      const marketStatus = getMarketStatusChip(market)
-      const implementationType = getMarketImplementationType(market)
+      const marketStatus = getMarketStatusChip(market, isDefaulted(address))
       const marketType = getMarketTypeChip(market)
 
       return {
         id: address,
         chainId,
-        implementationType,
         status: marketStatus,
         term: marketType,
         name,
-        borrowerAddress,
         asset: underlyingToken.symbol,
         apr: getDisplayLenderAprBips(market),
         borrowable: borrowableAssets,
         debt: getMarketTotalDebt(market),
         capacityLeft: maxTotalSupply.sub(totalSupply),
         withdrawalBatchDuration,
+        repay: !market.isClosed && market.outstandingDebt.gt(0),
       }
     })
 
   const depositedMarkets = rows.filter(
-    (market) => !market.borrowable.eq(0) || !market.debt?.eq(0),
+    (market) => !market.borrowable.raw.isZero() || !market.debt?.raw.isZero(),
   )
 
   const nonDepositedMarkets = rows.filter(
     (market) =>
-      market.borrowable.eq(0) && market.status.status === MarketStatus.HEALTHY,
+      market.borrowable.raw.isZero() &&
+      market.status.status === MarketStatus.HEALTHY,
   )
 
-  const depositedPrefetchHandlers =
-    useMarketRowPrefetchHandlers(depositedMarkets)
-  const nonDepositedPrefetchHandlers =
-    useMarketRowPrefetchHandlers(nonDepositedMarkets)
+  const isDefaultedTab = tab === BorrowerMarketDashboardTabs.DEFAULTED
 
   const columns: TypeSafeColDef<BorrowerActiveMarketsTableModel>[] = [
     {
@@ -202,38 +179,7 @@ export const BorrowerActiveMarketsTables = ({
           }}
         >
           <Box width="120px">
-            <LiveMarketDataValue status={liveDataStatus} width={88} height={24}>
-              <MarketStatusChip status={params.value} />
-            </LiveMarketDataValue>
-          </Box>
-        </Link>
-      ),
-    },
-    {
-      field: "implementationType",
-      headerName: t("common.fields.type"),
-      minWidth: 110,
-      flex: 1,
-      headerAlign: "left",
-      align: "left",
-      sortComparator: implementationComparator,
-      renderCell: (params) => (
-        <Link
-          href={buildMarketHref(
-            params.row.id,
-            params.row.chainId,
-            ROUTES.borrower.market,
-          )}
-          style={{
-            ...LinkCell,
-            justifyContent: "flex-start",
-          }}
-        >
-          <Box minWidth="120px">
-            <MarketImplementationChip
-              implementationType={params.value}
-              type="table"
-            />
+            <MarketStatusChip status={params.value} />
           </Box>
         </Link>
       ),
@@ -344,44 +290,77 @@ export const BorrowerActiveMarketsTables = ({
         </Link>
       ),
     },
-    {
-      field: "borrowable",
-      headerName: t("common.fields.borrowable"),
-      minWidth: 100,
-      flex: 1,
-      headerAlign: "right",
-      align: "right",
-      sortComparator: tokenAmountComparator,
-      renderCell: (
-        params: GridRenderCellParams<
-          BorrowerActiveMarketsTableModel,
-          TokenAmount
-        >,
-      ) => (
-        <Link
-          href={buildMarketHref(
-            params.row.id,
-            params.row.chainId,
-            ROUTES.borrower.market,
-          )}
-          style={{ ...LinkCell, justifyContent: "flex-end" }}
-        >
-          <LiveMarketDataValue status={liveDataStatus}>
-            {params.value
-              ? formatTokenWithCommas(params.value, {
-                  withSymbol: false,
-                  fractionDigits: 2,
-                  compact: true,
-                })
-              : "0"}
-          </LiveMarketDataValue>
-        </Link>
-      ),
-    },
+    isDefaultedTab
+      ? {
+          field: "capacityLeft",
+          headerName: t("marketList.shared.tables.header.capacity"),
+          minWidth: 100,
+          flex: 1,
+          headerAlign: "right",
+          align: "right",
+          sortComparator: tokenAmountComparator,
+          renderCell: (
+            params: GridRenderCellParams<
+              BorrowerActiveMarketsTableModel,
+              TokenAmount
+            >,
+          ) => (
+            <Link
+              href={buildMarketHref(
+                params.row.id,
+                params.row.chainId,
+                ROUTES.borrower.market,
+              )}
+              style={{ ...LinkCell, justifyContent: "flex-end" }}
+            >
+              {params.value && params.value.gt(0)
+                ? formatTokenWithCommas(params.value, {
+                    withSymbol: false,
+                    fractionDigits: 2,
+                    compact: true,
+                  })
+                : "0"}
+            </Link>
+          ),
+        }
+      : {
+          field: "borrowable",
+          headerName: t("common.fields.borrowable"),
+          minWidth: 100,
+          flex: 1,
+          headerAlign: "right",
+          align: "right",
+          sortComparator: tokenAmountComparator,
+          renderCell: (
+            params: GridRenderCellParams<
+              BorrowerActiveMarketsTableModel,
+              TokenAmount
+            >,
+          ) => (
+            <Link
+              href={buildMarketHref(
+                params.row.id,
+                params.row.chainId,
+                ROUTES.borrower.market,
+              )}
+              style={{ ...LinkCell, justifyContent: "flex-end" }}
+            >
+              {params.value
+                ? formatTokenWithCommas(params.value, {
+                    withSymbol: false,
+                    fractionDigits: 2,
+                    compact: true,
+                  })
+                : "0"}
+            </Link>
+          ),
+        },
     {
       field: "debt",
       headerName: t("common.fields.totalDebt"),
-      renderHeader: () => <TotalDebtHeader />,
+      renderHeader: () => (
+        <TotalDebtHeader label={t("common.fields.totalDebt")} />
+      ),
       minWidth: 100,
       flex: 1,
       headerAlign: "right",
@@ -396,19 +375,65 @@ export const BorrowerActiveMarketsTables = ({
           )}
           style={{ ...LinkCell, justifyContent: "flex-end" }}
         >
-          <LiveMarketDataValue status={liveDataStatus}>
-            {params.value
-              ? formatTokenWithCommas(params.value, {
-                  withSymbol: false,
-                  fractionDigits: 2,
-                  compact: true,
-                })
-              : "0"}
-          </LiveMarketDataValue>
+          {params.value
+            ? formatTokenWithCommas(params.value, {
+                withSymbol: false,
+                fractionDigits: 2,
+                compact: true,
+              })
+            : "0"}
         </Link>
       ),
     },
+    ...(isDefaultedTab
+      ? [
+          {
+            field: "repay",
+            sortable: false,
+            headerName: "",
+            width: 96,
+            headerAlign: "right",
+            align: "right",
+            renderCell: (params) => (
+              <Link
+                href={buildMarketHref(
+                  params.row.id,
+                  params.row.chainId,
+                  ROUTES.borrower.market,
+                )}
+                style={{ ...LinkCell, justifyContent: "flex-end" }}
+              >
+                <Button
+                  size="small"
+                  variant="contained"
+                  color="secondary"
+                  disabled={!params.row.repay}
+                >
+                  {t("marketDetails.borrower.modals.repay.repay")}
+                </Button>
+              </Link>
+            ),
+          } satisfies TypeSafeColDef<BorrowerActiveMarketsTableModel>,
+        ]
+      : []),
   ]
+
+  const tabTables = {
+    [BorrowerMarketDashboardTabs.DEFAULTED]: {
+      label: t("marketDetails.defaults.tab"),
+      rows,
+    },
+    [BorrowerMarketDashboardTabs.DEPOSITED]: {
+      label: t("marketList.borrower.active.deposited"),
+      rows: depositedMarkets,
+    },
+    [BorrowerMarketDashboardTabs.NON_DEPOSITED]: {
+      label: t("marketList.borrower.active.nonDeposited"),
+      rows: nonDepositedMarkets,
+    },
+  }
+
+  const { label: tabLabel, rows: tabMarkets } = tabTables[tab]
 
   return (
     <Box
@@ -420,65 +445,44 @@ export const BorrowerActiveMarketsTables = ({
         width: "100%",
         overflow: "auto",
         overflowY: "auto",
-        gap: "16px",
-        marginTop: "24px",
+        marginTop: "16px",
         paddingBottom: "26px",
       }}
     >
-      <Box id="deposited" ref={depositedRef}>
-        <MarketsTableAccordion
-          label={t("marketList.borrower.active.deposited")}
-          marketsLength={depositedMarkets.length}
-          isLoading={isLoading}
-          isOpen
-          noMarketsTitle={t("common.states.noActiveMarkets")}
-          noMarketsSubtitle={t(
-            "marketList.shared.noMarkets.active.borrowerSubtitle",
-          )}
-          nameFilter={filters.nameFilter}
-          assetFilter={filters.assetFilter}
-          statusFilter={filters.statusFilter}
-          showNoFilteredMarkets
-        >
-          <Box {...depositedPrefetchHandlers}>
-            <DataGrid
-              disableVirtualization
-              sx={DataGridSx}
-              rows={depositedMarkets}
-              columns={columns}
-              columnHeaderHeight={40}
-            />
-          </Box>
-        </MarketsTableAccordion>
-      </Box>
-
-      <Box id="non-deposited" ref={nonDepositedRef}>
-        <MarketsTableAccordion
-          label={t("marketList.borrower.active.nonDeposited")}
-          isLoading={isLoading}
-          isOpen
-          noMarketsTitle={t("common.states.noActiveMarkets")}
-          noMarketsSubtitle={t(
-            "marketList.shared.noMarkets.active.borrowerSubtitle",
-          )}
-          marketsLength={nonDepositedMarkets.length}
-          nameFilter={filters.nameFilter}
-          assetFilter={filters.assetFilter}
-          statusFilter={filters.statusFilter}
-          showNoFilteredMarkets
-        >
-          <Box {...nonDepositedPrefetchHandlers}>
-            <DataGrid
-              disableVirtualization
-              sx={DataGridSx}
-              getRowHeight={() => "auto"}
-              rows={nonDepositedMarkets}
-              columns={columns}
-              columnHeaderHeight={40}
-            />
-          </Box>
-        </MarketsTableAccordion>
-      </Box>
+      <MarketsTableAccordion
+        label={tabLabel}
+        marketsLength={tabMarkets.length}
+        isLoading={isLoading}
+        isOpen
+        hideSummary
+        noMarketsTitle={
+          isDefaultedTab
+            ? t("marketDetails.defaults.noMarkets.title")
+            : t("common.states.noActiveMarkets")
+        }
+        noMarketsSubtitle={
+          isDefaultedTab
+            ? t("marketDetails.defaults.noMarkets.subtitle")
+            : t("marketList.shared.noMarkets.active.borrowerSubtitle")
+        }
+        nameFilter={filters.nameFilter}
+        assetFilter={filters.assetFilter}
+        statusFilter={filters.statusFilter}
+        showNoFilteredMarkets
+      >
+        <DataGrid
+          disableVirtualization
+          sx={DataGridSx}
+          getRowHeight={
+            tab === BorrowerMarketDashboardTabs.NON_DEPOSITED
+              ? () => "auto"
+              : undefined
+          }
+          rows={tabMarkets}
+          columns={columns}
+          columnHeaderHeight={40}
+        />
+      </MarketsTableAccordion>
     </Box>
   )
 }

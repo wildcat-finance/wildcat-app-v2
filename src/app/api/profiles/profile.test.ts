@@ -256,7 +256,6 @@ describe("API", () => {
   const privateKey = randomBytes(32)
   const adminPrivateKey = randomBytes(32)
 
-  const provider = getProviderForServer()
   const wallet = privateKeyToAccount(bytesToHex(privateKey))
   const adminWallet = privateKeyToAccount(bytesToHex(adminPrivateKey))
   const otherWallet = privateKeyToAccount(generatePrivateKey())
@@ -612,7 +611,7 @@ describe("API", () => {
       expect(await response.json()).toEqual({ error: "Invalid signature" })
     }, 15_000)
 
-    test("rolls back a failed compatibility write and allows retry", async () => {
+    test("rolls back a failed signature write and allows retry", async () => {
       const timeSigned = Date.now()
       const agreement = await getCurrentServiceAgreement()
       const agreementText = buildServiceAgreementMessage({
@@ -629,15 +628,15 @@ describe("API", () => {
         signature: await wallet.signMessage({ message: agreementText }),
       }
 
-      let failCompatibilityWrite = true
+      let failSignatureWrite = true
       prisma.$use((params, next) => {
         if (
-          failCompatibilityWrite &&
-          params.model === "BorrowerServiceAgreementSignature" &&
+          failSignatureWrite &&
+          params.model === "ServiceAgreementSignature" &&
           params.action === "upsert"
         ) {
-          failCompatibilityWrite = false
-          throw new Error("forced compatibility write failure")
+          failSignatureWrite = false
+          throw new Error("forced signature write failure")
         }
         return next(params)
       })
@@ -648,7 +647,7 @@ describe("API", () => {
         },
       })
       await expect(putBorrowerInvite(failedRequest)).rejects.toThrow(
-        "forced compatibility write failure",
+        "forced signature write failure",
       )
 
       await expect(
@@ -847,7 +846,7 @@ describe("API", () => {
     test("Create a new MLA template", async () => {
       if (
         (await prisma.mlaTemplate.count({
-          where: { chainId: TargetChainId },
+          where: { chainId: TargetChainId, name: "Wildcat MLA Template" },
         })) > 0
       ) {
         console.log("Skipping MLA template creation because it already exists")
@@ -919,6 +918,7 @@ describe("API", () => {
         })
       }
       test("Create a new MLA for a given market", async () => {
+        const provider = getProviderForServer()
         const realWallet = privateKeyToAccount(realWalletPrivateKey as Hex)
         const marketAddress = "0xbab3e079d3f28a58a14e316dcb15a8b2cc25ca80"
         await clearMla(marketAddress)

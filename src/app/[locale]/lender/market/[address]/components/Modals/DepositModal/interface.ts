@@ -11,4 +11,7 @@ export type DepositModalProps = {
   setIsMobileAcknowledgementOpen?: Dispatch<SetStateAction<boolean>>
   borrowerPenaltyWarningState: BorrowerPenaltyWarningState
   refreshBorrowerPenaltyWarning: () => Promise<BorrowerPenaltyWarningState>
+  showBorrowerPenaltyWarning?: boolean
+  isMarketDefaulted?: boolean
+  isDefaultStatusUnknown?: boolean
 }

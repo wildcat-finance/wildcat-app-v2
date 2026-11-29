@@ -3,11 +3,13 @@ import * as React from "react"
 import {
   Box,
   Button,
+  Skeleton,
   SvgIcon,
   Tooltip,
   Typography,
   useTheme,
 } from "@mui/material"
+import { HooksKind } from "@wildcatfi/wildcat-sdk"
 import humanizeDuration from "humanize-duration"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -16,26 +18,41 @@ import { useTranslation } from "react-i18next"
 import { useGetBorrowerProfile } from "@/app/[locale]/lender/profile/hooks/useGetBorrowerProfile"
 import Avatar from "@/assets/icons/avatar_icon.svg"
 import { MarketStatusChip } from "@/components/@extended/MarketStatusChip"
+import {
+  BorrowerProfileChip,
+  DefaultedBorrowerBadge,
+} from "@/components/BorrowerProfileChip"
 import { MarketCycleChip } from "@/components/MarketCycleChip"
 import { MobileMoreButton } from "@/components/Mobile/MobileMoreButton"
+import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
+import { lh, pxToRem } from "@/theme/units"
 import { buildBorrowerProfileHref, trimAddress } from "@/utils/formatters"
+import { getConfiguredAprLabelKey } from "@/utils/marketApr"
 import { getMarketStatusChip, MarketStatus } from "@/utils/marketStatus"
+import { getMarketTypeChip } from "@/utils/marketType"
 import { isBorrowerContextPath } from "@/utils/profileRoutes"
 
 import { MarketHeaderProps } from "./interface"
 import {
+  MarketHeaderDetailsRow,
+  MarketHeaderInfoContainer,
   MarketHeaderStatusContainer,
-  MarketHeaderTitleContainer,
+  MarketHeaderStatusRow,
+  MarketHeaderTitleRow,
   MarketHeaderUpperContainer,
 } from "./style"
 
+const headerSeparator = "・"
+
 export const MarketHeader = ({
   market,
-  marketAccount,
   mla,
   hasMarketDescription,
+  isLiveMarketReady = true,
+  variant = "lender",
 }: MarketHeaderProps) => {
   const { t } = useTranslation()
 
@@ -48,7 +65,7 @@ export const MarketHeader = ({
   React.useEffect(() => {
     const cycleEnd = market.pendingWithdrawalExpiry
 
-    if (!cycleEnd) {
+    if (!isLiveMarketReady || !cycleEnd) {
       setRemainingTime("")
       return undefined
     }
@@ -74,11 +91,55 @@ export const MarketHeader = ({
     const intervalId = setInterval(updateRemainingTime, 1000)
 
     return () => clearInterval(intervalId)
-  }, [market.pendingWithdrawalExpiry])
+  }, [market.pendingWithdrawalExpiry, isLiveMarketReady])
 
-  const marketStatus = getMarketStatusChip(market)
+  // The header only displays status, so it reads the last snapshot rather
+  // than dropping to a skeleton each time the status refreshes.
+  const { isDefaultedForDisplay, defaultedMarketsOfBorrower } =
+    useDefaultedMarkets(market.chainId)
+  const borrowerDefaultsCount = defaultedMarketsOfBorrower(
+    market.borrower,
+  ).length
+
+  const defaultStatus = isDefaultedForDisplay(market.address)
+  const marketStatus =
+    isLiveMarketReady && defaultStatus !== undefined
+      ? getMarketStatusChip(market, defaultStatus)
+      : undefined
+  const isStatusDefaulted = marketStatus?.status === MarketStatus.DEFAULTED
   const shouldShowCycleChip =
-    Boolean(remainingTime) && marketStatus.status !== MarketStatus.TERMINATED
+    !!marketStatus && Boolean(remainingTime) && !market.isClosed
+
+  const isBorrowerView = variant === "borrower"
+  const penaltyDays = Math.floor(marketStatus?.penaltyPeriod ?? 0)
+  const termKind = getMarketTypeChip(market).kind
+  const termLabelKey = {
+    [HooksKind.PeriodicTerm]: "marketParameters.marketTypeChip.PeriodicTerm",
+    [HooksKind.FixedTerm]: "marketDetails.header.fixedTerm",
+    [HooksKind.OpenTerm]: "marketDetails.header.openTerm",
+    [HooksKind.Unknown]: "marketDetails.header.openTerm",
+  }[termKind]
+  const baseApr = (market.annualInterestBips / 100).toFixed(2)
+
+  const statusChips = marketStatus ? (
+    <>
+      <MarketStatusChip
+        status={marketStatus}
+        variant="filled"
+        periodLayout="inline"
+      />
+      {shouldShowCycleChip && (
+        <MarketCycleChip status={marketStatus.status} time={remainingTime} />
+      )}
+    </>
+  ) : (
+    <Skeleton
+      variant="rounded"
+      width={190}
+      height={16}
+      aria-label={t("marketDetails.header.loadingStatus")}
+    />
+  )
 
   const { data: profileData } = useGetBorrowerProfile(
     market.chainId,
@@ -105,15 +166,7 @@ export const MarketHeader = ({
           padding: "12px 16px",
         }}
       >
-        <Box sx={MarketHeaderStatusContainer(theme)}>
-          <MarketStatusChip status={marketStatus} variant="filled" />
-          {shouldShowCycleChip && (
-            <MarketCycleChip
-              status={marketStatus.status}
-              time={remainingTime}
-            />
-          )}
-        </Box>
+        <Box sx={MarketHeaderStatusContainer(theme)}>{statusChips}</Box>
 
         <Box
           sx={{
@@ -150,9 +203,7 @@ export const MarketHeader = ({
               {market.name}
             </Typography>
 
-            {marketAccount && (
-              <MobileMoreButton marketAccount={marketAccount} />
-            )}
+            <MobileMoreButton market={market} />
           </Box>
 
           <Box
@@ -218,6 +269,15 @@ export const MarketHeader = ({
                 )}
 
                 <Typography variant="mobText3">{getBorrowerName()}</Typography>
+
+                {borrowerDefaultsCount > 0 && (
+                  <>
+                    <Typography variant="caption" color={COLORS.greySuit}>
+                      |
+                    </Typography>
+                    <DefaultedBorrowerBadge count={borrowerDefaultsCount} />
+                  </>
+                )}
               </Box>
             </Link>
           </Box>
@@ -308,50 +368,119 @@ export const MarketHeader = ({
       </Box>
     )
 
+  const titleText = (
+    <Typography
+      variant="title2"
+      sx={{
+        whiteSpace: "nowrap",
+        textOverflow: "ellipsis",
+        overflow: "hidden",
+      }}
+    >
+      {market.name}
+    </Typography>
+  )
+
   return (
     <Box sx={MarketHeaderUpperContainer}>
-      {market.name.length > 32 ? (
-        <Tooltip title={market.name} placement="right">
-          <Box sx={MarketHeaderTitleContainer}>
-            <Typography
-              variant="title1"
-              sx={{
-                maxWidth: shouldShowCycleChip ? "430px" : "550px",
-                whiteSpace: "nowrap",
-                textOverflow: "ellipsis",
-                overflow: "hidden",
-              }}
-            >
-              {market.name}
-            </Typography>
-            <Typography variant="text4">
-              {market.underlyingToken.symbol}
-            </Typography>
+      <Box sx={MarketHeaderInfoContainer}>
+        <Box sx={MarketHeaderTitleRow}>
+          {market.name.length > 32 ? (
+            <Tooltip title={market.name} placement="right">
+              {titleText}
+            </Tooltip>
+          ) : (
+            titleText
+          )}
+
+          <Box sx={MarketHeaderStatusRow}>
+            {marketStatus ? (
+              <>
+                <MarketStatusChip
+                  status={marketStatus}
+                  variant="filled"
+                  withPeriod={!isStatusDefaulted}
+                />
+                {isStatusDefaulted && penaltyDays >= 1 && (
+                  <Typography
+                    variant={isBorrowerView ? "text4" : undefined}
+                    sx={{
+                      color: COLORS.blackRock08,
+                      whiteSpace: "nowrap",
+                      ...(!isBorrowerView && {
+                        fontSize: pxToRem(9),
+                        lineHeight: lh(12, 9),
+                        fontWeight: 500,
+                      }),
+                    }}
+                  >
+                    {t("marketDetails.defaults.chip.penaltyDays", {
+                      days: penaltyDays,
+                    })}
+                  </Typography>
+                )}
+                {shouldShowCycleChip && (
+                  <MarketCycleChip
+                    status={marketStatus.status}
+                    time={remainingTime}
+                  />
+                )}
+              </>
+            ) : (
+              <Skeleton
+                variant="rounded"
+                width={190}
+                height={16}
+                aria-label={t("marketDetails.header.loadingStatus")}
+              />
+            )}
           </Box>
-        </Tooltip>
-      ) : (
-        <Box sx={MarketHeaderTitleContainer}>
-          <Typography
-            variant="title1"
+        </Box>
+
+        <Box sx={MarketHeaderDetailsRow}>
+          {!isBorrowerView && (
+            <BorrowerProfileChip
+              borrower={getBorrowerName()}
+              size="header"
+              href={`${ROUTES.lender.profile}/${market.borrower}`}
+              defaultedMarketsCount={borrowerDefaultsCount}
+            />
+          )}
+
+          <Box
             sx={{
-              maxWidth: shouldShowCycleChip ? "430px" : "550px",
-              whiteSpace: "nowrap",
-              textOverflow: "ellipsis",
-              overflow: "hidden",
+              display: "flex",
+              alignItems: "center",
+              gap: "2px",
+              padding: isBorrowerView ? "2px 0" : "2px 8px",
             }}
           >
-            {market.name}
-          </Typography>
-          <Typography variant="text4">
-            {market.underlyingToken.symbol}
-          </Typography>
+            <Typography variant="text2">
+              {market.underlyingToken.symbol}
+            </Typography>
+            <Typography variant="text3" aria-hidden>
+              {headerSeparator}
+            </Typography>
+            <Typography variant="text2">{t(termLabelKey)}</Typography>
+            <Typography variant="text3" aria-hidden>
+              {headerSeparator}
+            </Typography>
+            <Typography variant="text2">
+              {t(getConfiguredAprLabelKey(market))}
+            </Typography>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                padding: "1px 6px",
+                borderRadius: "12px",
+                bgcolor: COLORS.athensGrey,
+              }}
+            >
+              <Typography variant="text2">{baseApr}%</Typography>
+            </Box>
+          </Box>
         </Box>
-      )}
-      <Box sx={MarketHeaderStatusContainer(theme)}>
-        <MarketStatusChip status={marketStatus} variant="filled" />
-        {shouldShowCycleChip && (
-          <MarketCycleChip status={marketStatus.status} time={remainingTime} />
-        )}
       </Box>
     </Box>
   )
