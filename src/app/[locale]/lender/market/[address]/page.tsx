@@ -277,7 +277,10 @@ export default function LenderMarketDetails({
     !isWrapperLimitsFetched &&
     wrapperLimitsFailureCount === 0
   const isWrapperPositionLoading =
-    showLenderTransactions && hasWrapper && isWrapperLimitsFirstLoad
+    showLenderTransactions &&
+    hasWrapper &&
+    !wrapperBalances?.shareBalance.raw.isZero() &&
+    isWrapperLimitsFirstLoad
   const isActivityLoading =
     isWithdrawalsLoading || isWrapperLoading || isWrapperBalanceLoading
   const isActivityError =
@@ -314,12 +317,22 @@ export default function LenderMarketDetails({
   const showLenderActionsRow =
     showLenderTransactions && !!liveAccount && !!marketAccount
   const showStandaloneActions = !isTransactionsLoading && !showLenderActionsRow
-  const currentSection = useAppSelector(
-    (state) => state.lenderMarketRouting.currentSection,
+  const { currentSection, hasSelectedSection } = useAppSelector(
+    (state) => state.lenderMarketRouting,
   )
   const landingSection = showLenderTransactions
     ? LenderMarketSections.TRANSACTIONS
     : LenderMarketSections.STATUS
+
+  // keep the same chart placeholder until access and balances settle.
+  const defaultDesktopSection =
+    isTransactionsLoading || isWrapperPositionLoading
+      ? undefined
+      : landingSection
+  const desktopSection = hasSelectedSection
+    ? currentSection
+    : defaultDesktopSection
+  const isStatusSection = desktopSection === LenderMarketSections.STATUS
 
   useEffect(() => {
     dispatch(setIsLoading(isLoading))
@@ -614,7 +627,10 @@ export default function LenderMarketDetails({
             </Box>
           )}
           <Box sx={SectionContainer(theme)}>
-            {renderSectionSkeleton(currentSection, showLenderTransactions)}
+            {renderSectionSkeleton(
+              desktopSection ?? LenderMarketSections.STATUS,
+              isStatusSection && showLenderTransactions,
+            )}
           </Box>
         </Box>
       </Box>
@@ -981,7 +997,7 @@ export default function LenderMarketDetails({
         )}
 
         <Box sx={SectionContainer(theme)}>
-          {currentSection === LenderMarketSections.TRANSACTIONS && (
+          {desktopSection === LenderMarketSections.TRANSACTIONS && (
             <Box>
               {isTransactionsLoading ||
               !showLenderTransactions ||
@@ -1016,9 +1032,9 @@ export default function LenderMarketDetails({
             </Box>
           )}
 
-          {currentSection === LenderMarketSections.STATUS && (
+          {(desktopSection === undefined || isStatusSection) && (
             <Box marginTop="12px">
-              {!isBarChartsLoading && marketAccount ? (
+              {isStatusSection && !isBarChartsLoading && marketAccount ? (
                 <>
                   <BarCharts
                     marketAccount={marketAccount}
@@ -1028,37 +1044,42 @@ export default function LenderMarketDetails({
                   <Divider sx={{ margin: "40px 0 44px" }} />
                 </>
               ) : (
-                (isAuthorizationPending ||
+                (desktopSection === undefined ||
+                  isAuthorizationPending ||
                   isWithdrawalsLoading ||
                   authoritativeStatus === "resolving" ||
                   (!hasLiveMarket && !liveMarketError)) && (
-                  <ChartSectionSkeleton isLender={showLenderTransactions} />
+                  <ChartSectionSkeleton
+                    isLender={isStatusSection && showLenderTransactions}
+                  />
                 )
               )}
-              <MarketParameters
-                market={market}
-                viewerType="lender"
-                wrapper={wrapper}
-                hasWrapper={hasWrapper}
-              />
+              {isStatusSection && (
+                <MarketParameters
+                  market={market}
+                  viewerType="lender"
+                  wrapper={wrapper}
+                  hasWrapper={hasWrapper}
+                />
+              )}
             </Box>
           )}
 
-          {currentSection === LenderMarketSections.SUMMARY && (
+          {desktopSection === LenderMarketSections.SUMMARY && (
             <MarketSummary
               marketSummary={marketSummary}
               isLoading={isLoadingSummary}
             />
           )}
 
-          {currentSection === LenderMarketSections.BORROWER_PROFILE && (
+          {desktopSection === LenderMarketSections.BORROWER_PROFILE && (
             <ProfileSection
               profileAddress={market.borrower as `0x${string}`}
               externalChainId={market.chainId}
             />
           )}
 
-          {currentSection === LenderMarketSections.REQUESTS && (
+          {desktopSection === LenderMarketSections.REQUESTS && (
             <Box marginTop="12px">
               {isWithdrawalsLoading ? (
                 <AccountRowsSkeleton />
@@ -1070,12 +1091,12 @@ export default function LenderMarketDetails({
               )}
             </Box>
           )}
-          {currentSection === LenderMarketSections.MARKET_HISTORY && (
+          {desktopSection === LenderMarketSections.MARKET_HISTORY && (
             <Box marginTop="12px">
               <PaginatedMarketRecordsTable market={market} />
             </Box>
           )}
-          {currentSection === LenderMarketSections.DESTINATIONS && (
+          {desktopSection === LenderMarketSections.DESTINATIONS && (
             <MarketDestinationsSection
               chainId={market.chainId}
               marketAddress={market.address}
@@ -1083,7 +1104,7 @@ export default function LenderMarketDetails({
               aprBips={market.annualInterestBips}
             />
           )}
-          {currentSection === LenderMarketSections.WRAP_DEBT_TOKEN && (
+          {desktopSection === LenderMarketSections.WRAP_DEBT_TOKEN && (
             <WrapDebtToken
               market={market}
               wrapper={wrapper}

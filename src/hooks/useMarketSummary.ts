@@ -15,9 +15,17 @@ export const useMarketSummary = (market: string, chainId: number) =>
   useQuery({
     queryKey: ["market-summary", chainId, market.toLowerCase()],
     refetchOnMount: false,
-    queryFn: () =>
-      fetch(`/api/market-summary/${market}?chainId=${chainId}`)
-        .then((res) => (res.ok ? (res.json() as Promise<MarketSummary>) : null))
-        .catch(() => null),
+    queryFn: async (): Promise<MarketSummary | null> => {
+      const response = await fetch(
+        `/api/market-summary/${market}?chainId=${chainId}`,
+      )
+      if (response.status === 404) return null
+      if (!response.ok) {
+        throw new Error(
+          `Failed to load market summary (HTTP ${response.status})`,
+        )
+      }
+      return response.json()
+    },
     select: (summary) => summary ?? undefined,
   })

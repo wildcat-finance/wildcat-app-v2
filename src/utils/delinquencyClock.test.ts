@@ -1,0 +1,28 @@
+import { getLiveGracePeriodState } from "./delinquencyClock"
+import { formatCompactDuration } from "./formatters"
+
+const market = {
+  isClosed: false,
+  isDelinquent: true,
+  annualInterestBips: 1000,
+  delinquencyFeeBips: 200,
+  delinquencyGracePeriod: 60,
+  timeDelinquent: 59,
+  lastInterestAccruedTimestamp: 100,
+}
+
+it("starts and ends the penalty APR at the same second as the warning", () => {
+  const recovering = { ...market, isDelinquent: false, timeDelinquent: 61 }
+  const atGrace = { isIncurringPenalties: false, effectiveLenderAprBips: 1000 }
+  const pastGrace = { isIncurringPenalties: true, effectiveLenderAprBips: 1200 }
+
+  expect(getLiveGracePeriodState(market, 101)).toMatchObject(atGrace)
+  expect(getLiveGracePeriodState(market, 102)).toMatchObject(pastGrace)
+  expect(getLiveGracePeriodState(recovering, 100)).toMatchObject(pastGrace)
+  expect(getLiveGracePeriodState(recovering, 101)).toMatchObject(atGrace)
+})
+
+it("shows consecutive seconds on a multi-day countdown", () => {
+  expect(formatCompactDuration(90_156)).toBe("1d 1h 2m 36s")
+  expect(formatCompactDuration(90_155)).toBe("1d 1h 2m 35s")
+})
