@@ -45,7 +45,12 @@ export async function readKycCapacity(
       { ...kyc, functionName: "isApprovedHooksFactory", args: [hooksFactory] },
     ],
   })
-  return { available: Math.max(0, allowance - used), factoryApproved }
+  return {
+    allowance,
+    used,
+    available: Math.max(0, allowance - used),
+    factoryApproved,
+  }
 }
 
 export async function checkNewKycMarket(

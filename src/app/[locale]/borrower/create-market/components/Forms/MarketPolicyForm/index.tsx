@@ -157,7 +157,8 @@ export const MarketPolicyForm = ({
     queryFn: () => readKycCapacity(publicClient!, address!, hooksFactory!),
     refetchInterval: 30_000,
   })
-  const eligible =
+  const hasKycAllowance = (capacity.data?.allowance ?? 0) > 0
+  const canSelectPolicies =
     capacity.isSuccess &&
     capacity.data.factoryApproved &&
     capacity.data.available > 0
@@ -179,7 +180,7 @@ export const MarketPolicyForm = ({
       option.value !== "sharedKyc" ||
       (disableFields && accessControlWatch === "sharedKyc"),
   )
-  if (!disableFields && (eligible || selectsKyc)) {
+  if (!disableFields && (hasKycAllowance || selectsKyc)) {
     accessOptions.push({
       id: "kycPolicies",
       value: "kycPolicies",
@@ -244,7 +245,7 @@ export const MarketPolicyForm = ({
   const isFormValid =
     termsValid &&
     (!selectsKyc ||
-      (eligible &&
+      (canSelectPolicies &&
         catalog.isSuccess &&
         selectedPolicies.length > 0 &&
         selectedPolicies.every(({ address: selected }) =>
@@ -353,6 +354,9 @@ export const MarketPolicyForm = ({
             }}
             control={control}
             name="accessControl"
+            inputProps={{
+              "aria-label": t("borrower.createMarket.policy.access.label"),
+            }}
             label={t("common.placeholders.pleaseSelect")}
             options={accessOptions}
             optionSX={{ width: "360px" }}
@@ -364,26 +368,44 @@ export const MarketPolicyForm = ({
       {selectsKyc && (
         <Stack
           component="fieldset"
+          aria-label={t("borrower.kyc.policies")}
           spacing={1}
           sx={{ m: 0, mt: 2, p: 0, border: 0 }}
         >
-          <Typography component="legend" variant="text3">
-            {t("borrower.kyc.selectPolicies")}
-          </Typography>
-          {!eligible && (
-            <Typography role="status" variant="text3">
-              {t("borrower.kyc.noSlot")}
+          {canSelectPolicies && (
+            <Typography component="legend" variant="text3">
+              {t("borrower.kyc.selectPolicies")}
             </Typography>
           )}
-          {catalog.isPending && hooksFactory && (
+          {capacity.isSuccess && !capacity.data.factoryApproved && (
+            <Typography role="status" variant="text3">
+              {t("borrower.kyc.factoryUnavailable")}
+            </Typography>
+          )}
+          {capacity.isSuccess &&
+            capacity.data.factoryApproved &&
+            !capacity.data.available && (
+              <Typography role="status" variant="text3">
+                {t("borrower.kyc.noSlot", {
+                  used: capacity.data.used,
+                  allowance: capacity.data.allowance,
+                })}
+              </Typography>
+            )}
+          {(capacity.isPending || catalog.isPending) && hooksFactory && (
             <Typography role="status" variant="text3">
               {t("common.kyc.checking")}
             </Typography>
           )}
-          {catalog.isError && (
+          {(capacity.isError || catalog.isError) && (
             <Typography role="alert" variant="text3">
               {t("borrower.kyc.readError")}{" "}
-              <Button onClick={() => catalog.refetch()}>
+              <Button
+                onClick={() => {
+                  if (capacity.isError) capacity.refetch()
+                  if (catalog.isError) catalog.refetch()
+                }}
+              >
                 {t("common.buttons.retry")}
               </Button>
             </Typography>
@@ -427,7 +449,7 @@ export const MarketPolicyForm = ({
                 gap: 1,
                 minHeight: 32,
                 "&.Mui-disabled .MuiTypography-root": {
-                  color: "text.disabled",
+                  color: COLORS.blackRock07,
                 },
               }}
               control={
@@ -436,7 +458,7 @@ export const MarketPolicyForm = ({
                     "aria-label": name || policy,
                     "aria-describedby": `kyc-audience-${policy}`,
                   }}
-                  disabled={!eligible}
+                  disabled={!canSelectPolicies}
                   checked={selectedPolicies.some(
                     (item) => item.address === policy,
                   )}
