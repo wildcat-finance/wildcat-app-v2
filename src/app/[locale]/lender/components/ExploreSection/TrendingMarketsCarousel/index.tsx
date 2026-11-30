@@ -25,6 +25,7 @@ import { toHuman } from "@/lib/protocol-stats/format"
 import { COLORS } from "@/theme/colors"
 import { formatBps, formatCompactNumber, trimAddress } from "@/utils/formatters"
 import { getDisplayLenderAprBips } from "@/utils/marketApr"
+import { getMarketKycPolicyAddresses } from "@/utils/marketCapabilities"
 import { compareByCurrentAprBestInMarket } from "@/utils/marketSort"
 import {
   getMarketStatusChip,
@@ -672,6 +673,7 @@ export const TrendingMarketsCarousel = () => {
         secondaryValue={slot.secondaryValue}
         context={slot.context}
         marketName={market.name}
+        kycPolicyCount={getMarketKycPolicyAddresses(market).length}
         marketAddress={market.address}
         chainId={market.chainId}
         borrowerName={borrowerName}

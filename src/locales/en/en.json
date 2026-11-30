@@ -584,7 +584,7 @@
         "noActive": "No Active Lenders",
         "notEditableNotice": "This policy's lender provider cannot be edited here.",
         "selfOnboardNotice": "Lenders onboard themselves to this policy, so there is no allowlist to edit.",
-        "kycNotice": "The shared KYC list administrator manages enrollment. You can review this policy’s attached providers in Role providers."
+        "kycNotice": "The attached KYC providers determine lender eligibility. You can review them in Role providers."
       },
       "lendersEdits": "Lenders Edits",
       "lendersWereEdited": "Lenders were edited!",
@@ -1199,11 +1199,23 @@
     },
     "lender": {
       "kyc": {
+        "policyCount_one": "KYC · {{count}} policy",
+        "policyCount_other": "KYC · {{count}} policies",
+        "forDeposits": "Deposit KYC",
+        "forWithdrawals": "Withdrawal KYC",
+        "forBoth": "Deposit and withdrawal KYC",
+        "connectToCheck": "Connect a wallet to check whether it matches.",
+        "walletMatches": "Your wallet matches {{policies}}.",
+        "noMatch": "Your wallet does not match a listed policy.",
+        "checking": "Checking your wallet…",
+        "checkUnavailable": "Wallet KYC status is unavailable.",
+        "marketCheckUnavailable": "Market KYC authorization is unavailable.",
+        "authorizationPending": "The borrower still needs to authorize KYC for this market.",
         "lenderTitle": "Wallet approval required",
-        "lenderHint": "This market accepts shared KYC. Contact the KYC list administrator to enroll this wallet, or use a wallet with a valid credential.",
+        "lenderHint": "This market accepts KYC credentials. Check the market’s access requirements for this wallet.",
         "viewAccess": "View access requirements",
         "accessDetails": "View access",
-        "mixedHint": "This market accepts shared KYC. You can also request access through the borrower’s allowlist."
+        "mixedHint": "You can also request access through the borrower’s allowlist."
       },
       "access": {
         "blocked": {
@@ -1865,7 +1877,7 @@
       "noMarkets": {
         "active": {
           "borrowerSubtitle": "Create a new market, or check your terminated ones.",
-          "lenderSubtitle": "Join a suitable self-onboarding market, or reach out to a borrower (see their profile) for access to restricted ones."
+          "lenderSubtitle": "Explore markets and check their deposit requirements."
         },
         "closed": {
           "subtitle": "Either your markets are still open, or you haven't deposited into one yet.",
@@ -1889,7 +1901,7 @@
         },
         "other": {
           "depositBTN": "Deposit",
-          "manual": "Onboard by Borrower",
+          "manual": "Managed Access",
           "requestBTN": "Request",
           "selfOnboard": "Self-Onboard",
           "terminated": "Terminated",
@@ -2065,6 +2077,7 @@
     },
     "portionGracePeriodLeftBorrowers": "The portion of the grace period left for borrowers to fix non-compliance issues, such as restoring reserves.",
     "roleProviders": {
+      "kycPolicy": "KYC policy",
       "sharedKyc": "Shared KYC list",
       "defaultPullProvider": "Lender Self-Onboarding",
       "manualApproval": "Borrower Operated Allowlist"

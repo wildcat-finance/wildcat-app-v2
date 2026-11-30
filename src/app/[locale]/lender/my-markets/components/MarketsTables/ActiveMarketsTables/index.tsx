@@ -31,6 +31,7 @@ import {
   ComposableExpansionProvider,
   ComposableRowPanel,
 } from "@/components/Destinations"
+import { KycMarketName } from "@/components/KycMarketName"
 import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
 import { MarketDirectoryList } from "@/components/Mobile/MobileMarketList/MarketDirectoryList"
 import { TablePagination } from "@/components/TablePagination"
@@ -53,6 +54,7 @@ import {
   trimAddress,
 } from "@/utils/formatters"
 import { getDisplayLenderAprBips } from "@/utils/marketApr"
+import { getMarketKycPolicyAddresses } from "@/utils/marketCapabilities"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
 import { getMarketStatusChip } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
@@ -161,6 +163,7 @@ export const ActiveMarketsTables = ({
         status: getMarketStatusChip(market, isDefaulted(address)),
         term: getMarketTypeChip(market),
         name,
+        kycPolicyCount: getMarketKycPolicyAddresses(market).length,
         borrower: borrowerName,
         borrowerAddress,
         borrowerDefaultedCount:
@@ -218,19 +221,21 @@ export const ActiveMarketsTables = ({
             minWidth: 0,
           }}
         >
-          <Typography
-            variant="text3"
-            sx={{
-              display: "block",
-              width: "100%",
-              minWidth: 0,
-              overflow: "hidden",
-              whiteSpace: "nowrap",
-              textOverflow: "ellipsis",
-            }}
-          >
-            {params.value}
-          </Typography>
+          <KycMarketName count={params.row.kycPolicyCount}>
+            <Typography
+              variant="text3"
+              sx={{
+                display: "block",
+                width: "100%",
+                minWidth: 0,
+                overflow: "hidden",
+                whiteSpace: "nowrap",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {params.value}
+            </Typography>
+          </KycMarketName>
 
           {params.row.borrowerAddress ? (
             <Link

@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next"
 import { DataGridSx } from "@/app/[locale]/borrower/components/MarketsSection/сomponents/MarketsTables/style"
 import { MarketStatusChip } from "@/components/@extended/MarketStatusChip"
 import { MarketTypeChip } from "@/components/@extended/MarketTypeChip"
+import { KycMarketName } from "@/components/KycMarketName"
 import { MobileMarketList } from "@/components/Mobile/MobileMarketList"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
@@ -24,6 +25,7 @@ import {
   formatTokenWithCommas,
 } from "@/utils/formatters"
 import { getDisplayLenderAprBips } from "@/utils/marketApr"
+import { getMarketKycPolicyAddresses } from "@/utils/marketCapabilities"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
 import { getMarketImplementationType } from "@/utils/marketImplementation"
 import { getMarketStatusChip } from "@/utils/marketStatus"
@@ -75,6 +77,10 @@ export const MarketsBlock = ({
         implementationType: getMarketImplementationType(market),
         chainId,
         name,
+        kycPolicyCount:
+          marketLink === ROUTES.lender.market
+            ? getMarketKycPolicyAddresses(market).length
+            : 0,
         status: marketStatus,
         asset: underlyingToken.symbol,
         apr: getDisplayLenderAprBips(market),
@@ -110,19 +116,21 @@ export const MarketsBlock = ({
             minWidth: 0,
           }}
         >
-          <Typography
-            variant="text3"
-            sx={{
-              display: "block",
-              width: "100%",
-              minWidth: 0,
-              overflow: "hidden",
-              whiteSpace: "nowrap",
-              textOverflow: "ellipsis",
-            }}
-          >
-            {params.value}
-          </Typography>
+          <KycMarketName count={params.row.kycPolicyCount}>
+            <Typography
+              variant="text3"
+              sx={{
+                display: "block",
+                width: "100%",
+                minWidth: 0,
+                overflow: "hidden",
+                whiteSpace: "nowrap",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {params.value}
+            </Typography>
+          </KycMarketName>
         </Link>
       ),
     },

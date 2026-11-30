@@ -219,6 +219,7 @@ const AdoptionStats = ({
 export const MarketParameters = ({
   market,
   viewerType,
+  hasLenderKycSection,
   wrapper,
   hasWrapper,
   additionalItems,
@@ -553,7 +554,10 @@ export const MarketParameters = ({
             value={toTokenAmountProps(totalInterestAccrued).value}
           />
           {attachedProviders.length > 0 && (
-            <Box id={MARKET_ACCESS_SECTION} ref={scrollToAccess}>
+            <Box
+              id={hasLenderKycSection ? undefined : MARKET_ACCESS_SECTION}
+              ref={hasLenderKycSection ? undefined : scrollToAccess}
+            >
               {attachedProviders.map((provider) => {
                 const { providerAddress } = provider
                 const key = getProviderLabelKey(

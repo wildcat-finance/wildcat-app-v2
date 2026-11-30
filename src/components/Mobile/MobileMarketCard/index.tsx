@@ -14,6 +14,7 @@ import { MarketStatusAndTermChip } from "@/components/@extended/MarketStatusAndT
 import { getAdsConfig } from "@/components/AdsBanners/adsConfig"
 import { getAdsTooltipComponent } from "@/components/AdsBanners/adsHelpers"
 import { BorrowerProfileChip } from "@/components/BorrowerProfileChip"
+import { KycMarketName } from "@/components/KycMarketName"
 import { NetworkIcon } from "@/components/NetworkIcon"
 import { Trans } from "@/components/Translation"
 import { useMarketHref } from "@/hooks/useMarketHref"
@@ -39,6 +40,7 @@ export type MobileMarketItem = {
   status: ReturnType<typeof getMarketStatusChip>
   term: ReturnType<typeof getMarketTypeChip>
   name: string
+  kycPolicyCount?: number
   borrower?: string
   borrowerAddress?: string
   asset: string
@@ -383,20 +385,22 @@ export const MobileMarketCard = ({
           gap: "12px",
         }}
       >
-        <Typography
-          variant="mobText1"
-          sx={{
-            minWidth: 0,
-            overflow: "hidden",
-            color: COLORS.blackRock,
-            fontSize: "16px",
-            lineHeight: "22px",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {displayName ?? marketItem.name}
-        </Typography>
+        <KycMarketName count={marketItem.kycPolicyCount}>
+          <Typography
+            variant="mobText1"
+            sx={{
+              minWidth: 0,
+              overflow: "hidden",
+              color: COLORS.blackRock,
+              fontSize: "16px",
+              lineHeight: "22px",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {displayName ?? marketItem.name}
+          </Typography>
+        </KycMarketName>
         <Box sx={{ display: "flex", alignItems: "baseline", flexShrink: 0 }}>
           <Typography
             variant="mobH2SemiBold"

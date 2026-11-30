@@ -14,6 +14,7 @@ import { getAdsConfig } from "@/components/AdsBanners/adsConfig"
 import { getAdsTooltipComponent } from "@/components/AdsBanners/adsHelpers"
 import { BorrowerProfileChip } from "@/components/BorrowerProfileChip"
 import { MobileComposableBlock } from "@/components/Destinations"
+import { KycMarketName } from "@/components/KycMarketName"
 import { NetworkIcon } from "@/components/NetworkIcon"
 import { useMarketHref } from "@/hooks/useMarketHref"
 import type { Destination } from "@/lib/destinations/types"
@@ -35,6 +36,7 @@ export type LenderMobileMarketItem = {
   status: ReturnType<typeof getMarketStatusChip>
   term: ReturnType<typeof getMarketTypeChip>
   name: string
+  kycPolicyCount?: number
   borrower?: string
   borrowerAddress?: string
   // Chain-wide defaulted markets of the borrower, for the chip's badge
@@ -382,18 +384,20 @@ export const MarketDirectoryCard = ({
               gap: "12px",
             }}
           >
-            <Typography
-              variant="mobText2"
-              sx={{
-                minWidth: 0,
-                overflow: "hidden",
-                color: COLORS.blackRock,
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {marketItem.name}
-            </Typography>
+            <KycMarketName count={marketItem.kycPolicyCount}>
+              <Typography
+                variant="mobText2"
+                sx={{
+                  minWidth: 0,
+                  overflow: "hidden",
+                  color: COLORS.blackRock,
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {marketItem.name}
+              </Typography>
+            </KycMarketName>
             <Box
               sx={{ display: "flex", alignItems: "baseline", flexShrink: 0 }}
             >

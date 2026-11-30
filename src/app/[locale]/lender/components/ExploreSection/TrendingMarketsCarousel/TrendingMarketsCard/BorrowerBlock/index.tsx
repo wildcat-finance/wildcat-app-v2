@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next"
 
 import { MarketStatusAndTermChip } from "@/components/@extended/MarketStatusAndTermChip"
 import { BorrowerProfileChip } from "@/components/BorrowerProfileChip"
+import { KycMarketName } from "@/components/KycMarketName"
 import { NetworkIcon } from "@/components/NetworkIcon"
 import { COLORS } from "@/theme/colors"
 import { buildBorrowerProfileHref } from "@/utils/formatters"
@@ -15,6 +16,7 @@ import { SupplyProgressFillStyle, SupplyProgressTrackStyle } from "../style"
 
 export type TrendingMarketDetailsProps = {
   marketName: string
+  kycPolicyCount?: number
   borrower: string
   borrowerAddress: string
   asset: string
@@ -68,6 +70,7 @@ const AssetChip = ({
 
 export const TrendingMarketDetails = ({
   marketName,
+  kycPolicyCount,
   borrower,
   borrowerAddress,
   asset,
@@ -108,19 +111,21 @@ export const TrendingMarketDetails = ({
           marginTop: { xs: "5px", md: "3px" },
         }}
       >
-        <Typography
-          variant="mobText1"
-          sx={{
-            overflow: "hidden",
-            fontSize: { xs: "14px", md: "13px" },
-            fontWeight: 600,
-            lineHeight: { xs: "20px", md: "18px" },
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {marketName}
-        </Typography>
+        <KycMarketName count={kycPolicyCount}>
+          <Typography
+            variant="mobText1"
+            sx={{
+              overflow: "hidden",
+              fontSize: { xs: "14px", md: "13px" },
+              fontWeight: 600,
+              lineHeight: { xs: "20px", md: "18px" },
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {marketName}
+          </Typography>
+        </KycMarketName>
         <Box
           sx={{
             display: "flex",

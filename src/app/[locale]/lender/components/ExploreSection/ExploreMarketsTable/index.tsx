@@ -44,6 +44,7 @@ import {
   ComposableOnlySwitch,
   ComposableRowPanel,
 } from "@/components/Destinations"
+import { KycMarketName } from "@/components/KycMarketName"
 import { MarketsFilterSelect } from "@/components/MarketsFilterSelect"
 import { MarketsFilterSelectItem } from "@/components/MarketsFilterSelect/interface"
 import { MarketsTableWrapper } from "@/components/MarketsTableWrapper"
@@ -77,6 +78,7 @@ import {
 import { getDisplayLenderAprBips } from "@/utils/marketApr"
 import {
   acceptsKycForDeposit,
+  getMarketKycPolicyAddresses,
   hasBorrowerAccessPath,
 } from "@/utils/marketCapabilities"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
@@ -226,6 +228,7 @@ export type LenderOtherMarketsTableModel = {
   status: ReturnType<typeof getMarketStatusChip>
   term: ReturnType<typeof getMarketTypeChip>
   name: string
+  kycPolicyCount: number
   borrower: string | undefined
   borrowerAddress: string | undefined
   asset: string
@@ -522,6 +525,7 @@ export const ExploreMarketsTable = ({
           ),
           term: getMarketTypeChip(market),
           name,
+          kycPolicyCount: getMarketKycPolicyAddresses(market).length,
           borrower: borrowerName,
           borrowerAddress,
           asset: underlyingToken.symbol,
@@ -617,20 +621,22 @@ export const ExploreMarketsTable = ({
                 textDecoration: "none",
               }}
             >
-              <Typography
-                variant="text3"
-                sx={{
-                  display: "block",
-                  width: "100%",
-                  minWidth: 0,
-                  overflow: "hidden",
-                  whiteSpace: "nowrap",
-                  textOverflow: "ellipsis",
-                  color: COLORS.blackRock,
-                }}
-              >
-                {params.value}
-              </Typography>
+              <KycMarketName count={params.row.kycPolicyCount}>
+                <Typography
+                  variant="text3"
+                  sx={{
+                    display: "block",
+                    width: "100%",
+                    minWidth: 0,
+                    overflow: "hidden",
+                    whiteSpace: "nowrap",
+                    textOverflow: "ellipsis",
+                    color: COLORS.blackRock,
+                  }}
+                >
+                  {params.value}
+                </Typography>
+              </KycMarketName>
             </Link>
             {params.row.borrowerAddress ? (
               <Link

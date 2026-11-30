@@ -10,6 +10,7 @@ export type MarketParametersProps = {
   market: Market
 
   viewerType: "lender" | "borrower"
+  hasLenderKycSection?: boolean
   hasWrapper?: boolean
   wrapper?: TokenWrapper | undefined
   additionalItems?: AdditionalParameterItem[]

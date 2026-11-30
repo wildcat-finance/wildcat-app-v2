@@ -13,6 +13,7 @@ import {
   getEffectiveMarketAccess,
   getFixedTermHooksConfig,
   getMarketPolicyAddress,
+  getMarketKycPolicyAddresses,
   hasActiveLenderOnboardingRoleProvider,
   hasActivePullRoleProvider,
   hasBorrowerAccessPath,
@@ -23,6 +24,94 @@ import {
 } from "./marketCapabilities"
 
 describe("marketCapabilities", () => {
+  it("counts distinct active KYC v2 policies only where a credential gates access", () => {
+    const chainId = SupportedChainId.Sepolia
+    const makeProvider = (
+      providerAddress: string,
+      index: number,
+    ): RoleProvider => ({
+      kind: "kyc-policy",
+      providerAddress,
+      timeToLive: 0,
+      isApproved: true,
+      isPullProvider: true,
+      isPushProvider: false,
+      pullProviderIndex: index,
+      pushProviderIndex: -1,
+    })
+    const first = makeProvider("0x0000000000000000000000000000000000000001", 0)
+    const second = makeProvider("0x0000000000000000000000000000000000000002", 1)
+    const market = {
+      chainId,
+      hooksConfig: {
+        kind: HooksKind.FixedTerm,
+        depositRequiresAccess: true,
+        flags: { useOnDeposit: true },
+      },
+      roleProviders: [
+        first,
+        second,
+        first,
+        { ...first, isApproved: false },
+        { ...second, pullProviderIndex: -1 },
+      ],
+    }
+    expect(getMarketKycPolicyAddresses(market)).toEqual([
+      first.providerAddress,
+      second.providerAddress,
+    ])
+    expect(
+      getMarketKycPolicyAddresses({
+        ...market,
+        roleProviders: [second, first],
+      }),
+    ).toEqual([first.providerAddress, second.providerAddress])
+    expect(hasActiveLenderOnboardingRoleProvider([first, second])).toBe(false)
+    expect(getPolicyAccessControl([first, second])).toBe("existingKycPolicies")
+
+    const open = {
+      ...market,
+      hooksConfig: { ...market.hooksConfig, depositRequiresAccess: false },
+    }
+    expect(getMarketKycPolicyAddresses(open)).toEqual([])
+    expect(
+      getMarketKycPolicyAddresses({
+        ...open,
+        hooksConfig: {
+          ...open.hooksConfig,
+          queueWithdrawalRequiresAccess: true,
+          flags: { useOnQueueWithdrawal: true },
+        },
+      }),
+    ).toEqual([first.providerAddress, second.providerAddress])
+    expect(
+      getMarketKycPolicyAddresses({
+        ...market,
+        roleProviders: [
+          { ...first, isApproved: false },
+          { ...second, pullProviderIndex: 2 ** 24 - 1 },
+          { ...first, kind: "kyc" },
+        ],
+      }),
+    ).toEqual([])
+    expect(
+      getMarketKycPolicyAddresses({
+        ...market,
+        roleProviders: [
+          first,
+          {
+            ...second,
+            kind: "unknown",
+            providerAddress: getDeploymentAddress(
+              chainId,
+              "OpenAccessRoleProvider",
+            ),
+          },
+        ],
+      }),
+    ).toEqual([])
+  })
+
   it("classifies self-onboarding from active pull-provider metadata", () => {
     const borrowerPushProvider = {
       isApproved: true,

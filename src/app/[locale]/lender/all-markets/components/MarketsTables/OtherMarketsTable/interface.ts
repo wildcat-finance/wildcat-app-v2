@@ -22,6 +22,7 @@ export type OtherMarketsTableModel = {
   status: ReturnType<typeof getMarketStatusChip>
   term: ReturnType<typeof getMarketTypeChip>
   name: string
+  kycPolicyCount: number
   borrower: string | undefined
   borrowerAddress: string | undefined
   borrowerDefaultedCount: number
