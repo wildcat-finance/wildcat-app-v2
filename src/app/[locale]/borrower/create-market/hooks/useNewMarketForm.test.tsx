@@ -14,7 +14,7 @@ const PERIOD_RELATION_ERROR =
 
 const renderNewMarketForm = () =>
   renderHook(() => {
-    const form = useNewMarketForm(false)
+    const form = useNewMarketForm(730)
     return { form, errors: form.formState.errors }
   })
 

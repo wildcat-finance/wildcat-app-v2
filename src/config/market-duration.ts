@@ -1,12 +1,14 @@
-export const FIXED_TERM_DURATION_LIMITS = {
-  testnet: 365,
-  mainnet: 730,
-} as const
+import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
 
-export const getMaxFixedTermDays = (isTestnet: boolean): number =>
-  isTestnet
-    ? FIXED_TERM_DURATION_LIMITS.testnet
-    : FIXED_TERM_DURATION_LIMITS.mainnet
+const FIXED_TERM_DURATION_LIMITS = {
+  [SupportedChainId.Mainnet]: 730,
+  [SupportedChainId.Sepolia]: 730,
+  [SupportedChainId.PlasmaMainnet]: 730,
+  [SupportedChainId.PlasmaTestnet]: 365,
+} as const satisfies Record<SupportedChainId, number>
+
+export const getMaxFixedTermDays = (chainId: SupportedChainId) =>
+  FIXED_TERM_DURATION_LIMITS[chainId]
 
 /**
  * Periodic-term schedule bounds. These MUST mirror the constants enforced by the

@@ -2,13 +2,13 @@
   "counts": {
     "bytes_binary": 4572486,
     "bytes_generated": 9015991,
-    "bytes_lockfile": 1801152,
+    "bytes_lockfile": 1800844,
     "files_skipped_unreadable": 0,
-    "files_walked": 1584
+    "files_walked": 1582
   },
   "entries": [
     {
-      "bytes": 1801152,
+      "bytes": 1800844,
       "category": "lockfile",
       "evidence": "lockfile name package-lock.json",
       "grade": "hard",

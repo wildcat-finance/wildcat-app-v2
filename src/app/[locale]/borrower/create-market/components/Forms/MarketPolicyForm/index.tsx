@@ -24,7 +24,6 @@ import ArrowLeftIcon from "@/assets/icons/sharpArrow_icon.svg"
 import { ExtendedSelect } from "@/components/@extended/ExtendedSelect"
 import { HorizontalInputLabel } from "@/components/HorisontalInputLabel"
 import { InputLabel } from "@/components/InputLabel"
-import { getMaxFixedTermDays } from "@/config/market-duration"
 import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 import {
   mockedAccessControlOptions,
@@ -74,7 +73,7 @@ const DateCalendarArrowRight = () => (
 export const MarketPolicyForm = ({
   form,
   policyOptions,
-  isTestnet,
+  maxFixedTermDays,
 }: MarketPolicyFormProps) => {
   const { t } = useTranslation()
   const { chainId } = useSelectedNetwork()
@@ -88,8 +87,7 @@ export const MarketPolicyForm = ({
 
   const today = utcTodayAsPickerDate()
   const tomorrow = today.add(1, "day")
-  const maxDays = getMaxFixedTermDays(isTestnet)
-  const maxDate = today.add(maxDays, "days")
+  const maxDate = today.add(maxFixedTermDays, "days")
 
   const {
     setValue,

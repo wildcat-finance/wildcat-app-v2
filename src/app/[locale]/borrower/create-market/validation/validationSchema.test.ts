@@ -1,10 +1,20 @@
+import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
+
+import { getMaxFixedTermDays } from "@/config/market-duration"
+import {
+  pickerDateToUtcMaturity,
+  utcTodayAsPickerDate,
+} from "@/utils/formatters"
+
 import { getRepaymentTermIssues } from "./repaymentTerms"
 import {
   createMarketValidationSchema,
   getPeriodicTermIssues,
 } from "./validationSchema"
 
-const schema = createMarketValidationSchema(false)
+const schema = createMarketValidationSchema(
+  getMaxFixedTermDays(SupportedChainId.Mainnet),
+)
 
 const baseData = {
   implementationType: "standard" as const,
@@ -35,6 +45,31 @@ const baseData = {
 }
 
 describe("create market validation schema", () => {
+  it.each([
+    [SupportedChainId.Sepolia, 730],
+    [SupportedChainId.PlasmaTestnet, 365],
+    [SupportedChainId.Mainnet, 730],
+    [SupportedChainId.PlasmaMainnet, 730],
+  ] as const)(
+    "accepts the last fixed-term day on chain %i and rejects the next",
+    (chainId, days) => {
+      const market = { ...baseData, marketType: "fixedTerm" }
+      const limit = pickerDateToUtcMaturity(
+        utcTodayAsPickerDate().add(days, "days"),
+      )
+      const validation = createMarketValidationSchema(
+        getMaxFixedTermDays(chainId),
+      )
+      expect(
+        validation.safeParse({ ...market, fixedTermEndTime: limit }).success,
+      ).toBe(true)
+      expect(
+        validation.safeParse({ ...market, fixedTermEndTime: limit + 86400 })
+          .success,
+      ).toBe(false)
+    },
+  )
+
   it("leaves policy bounds to the selected instance rather than overriding wider limits in the shared schema", () => {
     const values = {
       ...baseData,

@@ -9,7 +9,6 @@ import { useAccount } from "wagmi"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
 import { useAppDispatch } from "@/store/hooks"
-import { setIsVisible } from "@/store/slices/cookieBannerSlice/cookieBannerSlice"
 import { setTouModalOpen } from "@/store/slices/touModalSlice/touModalSlice"
 import { COLORS } from "@/theme/colors"
 import { isServiceAgreementPath } from "@/utils/serviceAgreementParty"
@@ -78,8 +77,6 @@ export const Footer = ({
   const pathname = usePathname()
   const showFooterOnPage = !isServiceAgreementPath(pathname)
 
-  const handleOpenCookiesModal = () => dispatch(setIsVisible(true))
-
   // "Terms of Use status" opens the ToU status/re-acceptance modal on
   // demand (bypasses the session dismissal). Hidden without a wallet.
   const { address } = useAccount()
@@ -118,21 +115,6 @@ export const Footer = ({
             gap: "8px",
           }}
         >
-          <Button
-            size="small"
-            variant="contained"
-            color="secondary"
-            sx={{
-              borderRadius: "8px",
-              color: COLORS.white,
-              bgcolor: COLORS.white03,
-              "&:hover": { color: COLORS.white, bgcolor: COLORS.white03 },
-            }}
-            onClick={handleOpenCookiesModal}
-          >
-            {t("common.buttons.cookiesSettings")}
-          </Button>
-
           {/* Agreement pages have the ToU actions themselves and suppress the
               modal - match the desktop footer and hide the button there. */}
           {address && showFooterOnPage && (
@@ -185,19 +167,6 @@ export const Footer = ({
       <Box sx={ContentContainer}>
         {showFooterOnPage && (
           <>
-            <Button
-              size="small"
-              variant="contained"
-              color="secondary"
-              sx={{
-                borderRadius: "8px",
-                marginBottom: "6px",
-              }}
-              onClick={handleOpenCookiesModal}
-            >
-              {t("common.buttons.cookiesSettings")}
-            </Button>
-
             {address && (
               <Button
                 size="small"
