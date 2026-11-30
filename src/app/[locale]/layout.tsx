@@ -30,6 +30,7 @@ import { ToUReacceptanceModal } from "@/components/ToUReacceptanceModal"
 import TranslationsProvider from "@/components/TranslationsProvider"
 import { config } from "@/lib/config"
 import { getSanctionsDevOverride } from "@/lib/sanctionsDev"
+import { LenderVerificationProvider } from "@/providers/LenderVerificationProvider"
 import { RedirectsProvider } from "@/providers/RedirectsProvider"
 import { SafeOwnerLoginProvider } from "@/providers/SafeOwnerLoginProvider"
 import { SafeProvider } from "@/providers/SafeProvider"
@@ -88,17 +89,19 @@ export default async function RootLayout({
                       <SubgraphProvider>
                         <SafeOwnerLoginProvider>
                           <Toaster position="bottom-center" />
-                          <Box sx={RootScaffold}>
-                            <Header />
-                            <Box sx={PageContainer}>
-                              <Box sx={ContentContainer}>
-                                <Suspense>
-                                  <Sidebar />
-                                </Suspense>
-                                <Box sx={ContentArea}>{children}</Box>
+                          <LenderVerificationProvider>
+                            <Box sx={RootScaffold}>
+                              <Header />
+                              <Box sx={PageContainer}>
+                                <Box sx={ContentContainer}>
+                                  <Suspense>
+                                    <Sidebar />
+                                  </Suspense>
+                                  <Box sx={ContentArea}>{children}</Box>
+                                </Box>
                               </Box>
                             </Box>
-                          </Box>
+                          </LenderVerificationProvider>
                           <HelpModal />
                           <SafeMessageCoordinator />
                           <ToUReacceptanceModal />

@@ -749,6 +749,14 @@
   },
   "common": {
     "kyc": {
+      "getVerified": "Get verified",
+      "description": "Some markets accept only verified lenders.",
+      "inProgress": "Verification in progress",
+      "pendingDescription": "Your wallet is registered and awaiting verification.",
+      "completed": "Verification completed",
+      "shortPending": "In progress",
+      "required": "Verification required",
+      "verifiedLenders": "Verified lenders",
       "connect": "Connect the administrator wallet to make changes.",
       "network": "Switch your wallet to the selected network to make changes.",
       "authorityError": "Could not read the administrator from the contract.",
@@ -956,6 +964,7 @@
       "withdrawalCycle": "Withdrawal Cycle"
     },
     "states": {
+      "unavailable": "Unavailable",
       "copied": "Copied",
       "error": "Oops! Something went wrong!",
       "loading": "Loading...",

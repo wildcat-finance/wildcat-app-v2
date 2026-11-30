@@ -1,8 +1,13 @@
-import { Box, Typography } from "@mui/material"
+import type { MouseEvent } from "react"
+
+import { Box, Button, Typography } from "@mui/material"
+import type { DepositStatus } from "@wildcatfi/wildcat-sdk"
 import { useTranslation } from "react-i18next"
 
 import { FilterSwitch } from "@/components/FilterSwitch"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { COLORS } from "@/theme/colors"
+import { getVerifiedMarketActionLabel } from "@/utils/marketOnboarding"
 
 import { VerificationShieldIcon } from "./VerificationShieldIcon"
 
@@ -74,6 +79,33 @@ export const VerifiedOnlyMarker = ({
       >
         {t("marketDetails.lender.kyc.verifiedOnly")}
       </Typography>
+    </Box>
+  )
+}
+
+// Directory rows are links. A click on the disabled action must not follow the row.
+const stopRowNavigation = (event: MouseEvent) => {
+  event.preventDefault()
+  event.stopPropagation()
+}
+
+export function VerifiedMarketAction({
+  depositStatus,
+}: {
+  depositStatus: DepositStatus
+}) {
+  const { t } = useTranslation()
+  const verification = useLenderVerificationStatus()
+  return (
+    <Box
+      component="span"
+      sx={{ display: "inline-flex" }}
+      onClick={stopRowNavigation}
+      onAuxClick={stopRowNavigation}
+    >
+      <Button size="small" variant="contained" color="secondary" disabled>
+        {t(getVerifiedMarketActionLabel(depositStatus, verification))}
+      </Button>
     </Box>
   )
 }

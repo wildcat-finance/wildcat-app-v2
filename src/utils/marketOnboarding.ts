@@ -5,6 +5,8 @@ import {
   MarketVersion,
 } from "@wildcatfi/wildcat-sdk"
 
+import type { LenderVerificationStatus } from "@/lib/kyc/lenderPolicyStatus"
+
 import { hasActiveLenderOnboardingRoleProvider } from "./marketCapabilities"
 
 export { MarketOnboardingMode }
@@ -88,6 +90,18 @@ export const getLenderOnboardingType = (
  * onboarding policy.
  */
 export const MARKET_ACCESS_SECTION = "access-requirements"
+
+export function getVerifiedMarketActionLabel(
+  depositStatus: DepositStatus,
+  verification: LenderVerificationStatus | undefined,
+) {
+  if (depositStatus === DepositStatus.Ready) return "common.labels.deposit"
+  if (depositStatus !== DepositStatus.RequiresAccess)
+    return "common.states.unavailable"
+  if (verification === "unregistered") return "common.kyc.getVerified"
+  if (verification === "pending") return "common.kyc.shortPending"
+  return "marketDetails.lender.kyc.showRequirements"
+}
 
 export const getLenderMarketAction = (
   onboardingMode: MarketOnboardingMode | undefined,

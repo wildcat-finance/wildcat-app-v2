@@ -1,10 +1,35 @@
 /* eslint-disable no-bitwise -- KYC policies use uint256 bitmasks. */
 import {
+  KycBanks,
+  KycMasks,
   kycRegistryAbi,
   kycRoleProviderFactoryAbi,
   kycRoleProviderV2Abi,
 } from "@wildcatfi/wildcat-sdk"
 import type { Address, PublicClient } from "viem"
+
+export type LenderVerificationStatus = "unregistered" | "pending" | "verified"
+
+export async function readLenderVerificationStatus(
+  client: PublicClient,
+  registry: Address,
+  account: Address,
+): Promise<LenderVerificationStatus> {
+  const contract = { address: registry, abi: kycRegistryAbi } as const
+  const [registered, verified] = await client.multicall({
+    allowFailure: false,
+    contracts: [
+      { ...contract, functionName: "isRegistered", args: [account] },
+      {
+        ...contract,
+        functionName: "meetsBank",
+        args: [account, KycBanks.core, KycMasks.verified, 0n],
+      },
+    ],
+  })
+  if (!registered) return "unregistered"
+  return verified ? "verified" : "pending"
+}
 
 export async function readLenderKycStatus(
   client: PublicClient,

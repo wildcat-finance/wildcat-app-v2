@@ -219,7 +219,7 @@ const AdoptionStats = ({
 export const MarketParameters = ({
   market,
   viewerType,
-  hasLenderKycSection,
+  lenderKycRequirements,
   wrapper,
   hasWrapper,
   additionalItems,
@@ -385,6 +385,25 @@ export const MarketParameters = ({
       element.scrollIntoView()
   }, [])
   const { depositAccess, withdrawalAccess } = getEffectiveMarketAccess(market)
+
+  const showKycDepositAccess =
+    !!lenderKycRequirements && acceptsKycForDeposit(market)
+  const showKycWithdrawalAccess =
+    !!lenderKycRequirements && !showKycDepositAccess
+  const depositAccessRow = (
+    <ParametersItem
+      title={t("marketParameters.depositAccess.label")}
+      value={t(DEPOSIT_ACCESS_TEXT_KEY[depositAccess])}
+      valueTooltipText={t(DEPOSIT_ACCESS_TOOLTIP_KEY[depositAccess])}
+    />
+  )
+  const withdrawalAccessRow = (
+    <ParametersItem
+      title={t("marketParameters.withdrawalAccess.label")}
+      value={t(WITHDRAWAL_ACCESS_TEXT_KEY[withdrawalAccess])}
+      valueTooltipText={t(WITHDRAWAL_ACCESS_TOOLTIP_KEY[withdrawalAccess])}
+    />
+  )
 
   let transferAccess: "open" | "restricted" | "disabled"
   if (hooksConfig) {
@@ -553,10 +572,17 @@ export const MarketParameters = ({
             title={t("marketParameters.totalInterestAccrued")}
             value={toTokenAmountProps(totalInterestAccrued).value}
           />
+          {lenderKycRequirements && (
+            <Box>
+              <Divider sx={{ margin: "12px 0 12px" }} />
+              {showKycDepositAccess ? depositAccessRow : withdrawalAccessRow}
+              {lenderKycRequirements}
+            </Box>
+          )}
           {attachedProviders.length > 0 && (
             <Box
-              id={hasLenderKycSection ? undefined : MARKET_ACCESS_SECTION}
-              ref={hasLenderKycSection ? undefined : scrollToAccess}
+              id={lenderKycRequirements ? undefined : MARKET_ACCESS_SECTION}
+              ref={lenderKycRequirements ? undefined : scrollToAccess}
             >
               {attachedProviders.map((provider) => {
                 const { providerAddress } = provider
@@ -732,20 +758,18 @@ export const MarketParameters = ({
                   LENDER_ONBOARDING_TOOLTIP_KEY[lenderOnboarding],
                 )}
               />
-              <Divider sx={{ margin: "12px 0 12px" }} />
-              <ParametersItem
-                title={t("marketParameters.depositAccess.label")}
-                value={t(DEPOSIT_ACCESS_TEXT_KEY[depositAccess])}
-                valueTooltipText={t(DEPOSIT_ACCESS_TOOLTIP_KEY[depositAccess])}
-              />
-              <Divider sx={{ margin: "12px 0 12px" }} />
-              <ParametersItem
-                title={t("marketParameters.withdrawalAccess.label")}
-                value={t(WITHDRAWAL_ACCESS_TEXT_KEY[withdrawalAccess])}
-                valueTooltipText={t(
-                  WITHDRAWAL_ACCESS_TOOLTIP_KEY[withdrawalAccess],
-                )}
-              />
+              {!showKycDepositAccess && (
+                <>
+                  <Divider sx={{ margin: "12px 0 12px" }} />
+                  {depositAccessRow}
+                </>
+              )}
+              {!showKycWithdrawalAccess && (
+                <>
+                  <Divider sx={{ margin: "12px 0 12px" }} />
+                  {withdrawalAccessRow}
+                </>
+              )}
 
               {hooksConfig && market.version === MarketVersion.V2 && (
                 <>

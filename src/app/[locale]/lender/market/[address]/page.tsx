@@ -11,6 +11,8 @@ import { useTranslation } from "react-i18next"
 import { getAddress } from "viem"
 import { useAccount } from "wagmi"
 
+import { LenderKycMarketBanner } from "@/app/[locale]/lender/components/LenderKyc/LenderKycMarketBanner"
+import { useLenderMarketsContext } from "@/app/[locale]/lender/context"
 import { BarCharts } from "@/app/[locale]/lender/market/[address]/components/BarCharts"
 import { BorrowerPenaltyWarning } from "@/app/[locale]/lender/market/[address]/components/BorrowerPenaltyWarning"
 import { MobileLenderBanner } from "@/app/[locale]/lender/market/[address]/components/mobile/MobileLenderBanner"
@@ -66,6 +68,7 @@ import { useNetworkGate } from "@/hooks/useNetworkGate"
 import { useWagmiHydrated } from "@/hooks/useWagmiHydrated"
 import { useWrapperAccountState } from "@/hooks/wrapper/useWrapperAccountState"
 import { useWrapperForMarket } from "@/hooks/wrapper/useWrapperForMarket"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { hideDescriptionSection } from "@/store/slices/hideMarketSectionsSlice/hideMarketSectionsSlice"
@@ -73,6 +76,7 @@ import {
   LenderMarketSections,
   setIsLender,
   setIsLoading,
+  setShowsVerificationPrompt,
   setDefaultSection,
   setSection,
   resetPageState,
@@ -460,6 +464,22 @@ export default function LenderMarketDetails({
   const policyAddresses = policyMarket
     ? getMarketKycPolicyAddresses(policyMarket)
     : []
+  const { isVerifiedOnlyMarket } = useLenderMarketsContext()
+  const verification = useLenderVerificationStatus()
+  const verifiedOnly = !!policyMarket && isVerifiedOnlyMarket(policyMarket)
+  const marketPrompt =
+    verifiedOnly &&
+    kycAccessDenied &&
+    authoritativeStatus === "resolved" &&
+    !isDifferentChain &&
+    isKnownNotDefaultedForDisplay &&
+    (verification === "unregistered" || verification === "pending")
+      ? verification
+      : undefined
+  const showsVerificationPrompt = !!marketPrompt
+  useEffect(() => {
+    dispatch(setShowsVerificationPrompt(showsVerificationPrompt))
+  }, [address, dispatch, showsVerificationPrompt])
   const policyHooks = policyMarket?.hooksConfig?.hooksAddress
   const kycRequirements =
     policyMarket && policyHooks && policyAddresses.length > 0 ? (
@@ -470,11 +490,6 @@ export default function LenderMarketDetails({
         deposits={acceptsKycForDeposit(policyMarket)}
         withdrawals={acceptsKycForWithdrawal(policyMarket)}
         client={marketPublicClient}
-        onConnect={
-          showConnectWalletBanner
-            ? () => setIsConnectDialogOpen(true)
-            : undefined
-        }
         account={isWalletHydrated && isConnected ? connectedAddress : undefined}
       />
     ) : null
@@ -855,8 +870,9 @@ export default function LenderMarketDetails({
 
         {marketAccount &&
           isConnected &&
-          (showLenderTransactions || isDifferentChain) && (
+          (showLenderTransactions || isDifferentChain || marketPrompt) && (
             <MobileMarketActions
+              verificationPrompt={marketPrompt}
               isLiveMarketReady={
                 hasLiveMarket && authoritativeStatus === "resolved"
               }
@@ -890,8 +906,9 @@ export default function LenderMarketDetails({
 
         {marketAccount &&
           isConnected &&
-          (showLenderTransactions || isDifferentChain) && (
+          (showLenderTransactions || isDifferentChain || marketPrompt) && (
             <MobileMarketActions
+              verificationPrompt={marketPrompt}
               isLiveMarketReady={
                 hasLiveMarket && authoritativeStatus === "resolved"
               }
@@ -951,7 +968,6 @@ export default function LenderMarketDetails({
             hasMarketDescription={hasMarketDescription}
             isLiveMarketReady={hasLiveMarket}
           />
-          {kycRequirements}
 
           {isMarketDefaulted && <LenderMarketDefaultNotice />}
           {!isMarketDefaulted && otherBorrowerDefault && (
@@ -1025,7 +1041,7 @@ export default function LenderMarketDetails({
             <MarketParameters
               market={market}
               viewerType="lender"
-              hasLenderKycSection={!!kycRequirements}
+              lenderKycRequirements={kycRequirements}
               wrapper={wrapper}
               hasWrapper={hasWrapper}
               additionalItems={additionalParameterItems}
@@ -1070,7 +1086,7 @@ export default function LenderMarketDetails({
             />
           )}
 
-          {showConnectWalletBanner && !kycRequirements && (
+          {showConnectWalletBanner && (
             <MobileLenderBanner
               title={t("marketDetails.lender.connectWallet")}
               subtitle={t(
@@ -1115,8 +1131,9 @@ export default function LenderMarketDetails({
 
           {marketAccount &&
             isConnected &&
-            (showLenderTransactions || isDifferentChain) && (
+            (showLenderTransactions || isDifferentChain || marketPrompt) && (
               <MobileMarketActions
+                verificationPrompt={marketPrompt}
                 isLiveMarketReady={
                   hasLiveMarket && authoritativeStatus === "resolved"
                 }
@@ -1177,12 +1194,12 @@ export default function LenderMarketDetails({
       )}
 
       <Box sx={MarketContentColumn}>
-        {kycRequirements && (
+        {marketPrompt && (
           <Box sx={{ ...LenderBannerWrapper, paddingBottom: "12px" }}>
-            {kycRequirements}
+            <LenderKycMarketBanner state={marketPrompt} />
           </Box>
         )}
-        {showConnectWalletBanner && !kycRequirements && (
+        {showConnectWalletBanner && (
           <Box sx={LenderBannerWrapper}>
             <LeadBanner
               title={t("marketDetails.lender.connectWallet")}
@@ -1263,6 +1280,9 @@ export default function LenderMarketDetails({
                 <>
                   {showDesktopMarketActions && (
                     <MarketActions
+                      verifiedOnly={verifiedOnly}
+                      kycRequirements={kycRequirements}
+                      verificationPrompt={marketPrompt}
                       isLiveMarketReady={
                         hasLiveMarket && authoritativeStatus === "resolved"
                       }
@@ -1327,7 +1347,7 @@ export default function LenderMarketDetails({
               <MarketParameters
                 market={market}
                 viewerType="lender"
-                hasLenderKycSection={!!kycRequirements}
+                lenderKycRequirements={kycRequirements}
                 wrapper={wrapper}
                 hasWrapper={hasWrapper}
                 additionalItems={additionalParameterItems}

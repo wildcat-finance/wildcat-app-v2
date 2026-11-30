@@ -678,6 +678,7 @@ export const TrendingMarketsCarousel = () => {
         context={slot.context}
         marketName={market.name}
         verifiedOnly={isVerifiedOnlyMarket(market)}
+        depositStatus={slot.account.depositAvailability}
         marketAddress={market.address}
         chainId={market.chainId}
         borrowerName={borrowerName}

@@ -8,8 +8,6 @@ import { initTestEnglishTranslations } from "@/locales/testEnglishTranslations"
 
 import { LenderKycRequirements } from "./LenderKycRequirements"
 
-jest.mock("@/assets/icons/verificationShieldLarge_icon.svg", () => () => null)
-
 const offshore = "0x0000000000000000000000000000000000000001"
 const institutional = "0x0000000000000000000000000000000000000002"
 const wallet = "0x0000000000000000000000000000000000000003"
@@ -90,7 +88,9 @@ function setup(account?: Address, authorized = true) {
 }
 
 it("shows public alternatives and checks the connected wallet at the hooks authorization block", async () => {
-  const { matches, readContract, connect } = setup()
+  const { matches, multicall, readContract, connect } = setup()
+  expect(multicall).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole("button", { name: "View requirements" }))
   expect(
     await screen.findByText("Non-US Verified or Global Institutional"),
   ).toBeTruthy()
@@ -133,6 +133,7 @@ it("shows public alternatives and checks the connected wallet at the hooks autho
 
 it("shows a policy match while market authorization is still pending", async () => {
   setup(wallet, false)
+  fireEvent.click(screen.getByRole("button", { name: "View requirements" }))
   expect(
     await screen.findByText("Your wallet matches Global Institutional."),
   ).toBeTruthy()
@@ -176,6 +177,7 @@ it("explains missing or excluded flags per alternative only when the lender open
 
 it("keeps the policy names visible after a failed wallet read and retries it", async () => {
   const { matches, connect } = setup()
+  fireEvent.click(screen.getByRole("button", { name: "View requirements" }))
   await screen.findByText("Non-US Verified or Global Institutional")
   matches.mockRejectedValueOnce(Error("RPC unavailable"))
   connect(wallet)

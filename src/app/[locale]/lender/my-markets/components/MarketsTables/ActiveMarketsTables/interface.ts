@@ -1,6 +1,10 @@
 import type { ReactNode } from "react"
 
-import { MarketAccount, TokenAmount } from "@wildcatfi/wildcat-sdk"
+import {
+  type DepositStatus,
+  MarketAccount,
+  TokenAmount,
+} from "@wildcatfi/wildcat-sdk"
 
 import { BorrowerWithName } from "@/app/[locale]/borrower/hooks/useBorrowerNames"
 import { SmallFilterSelectItem } from "@/components/SmallFilterSelect"
@@ -14,6 +18,7 @@ export type ActiveMarketsTableModel = {
   status: ReturnType<typeof getMarketStatusChip>
   term: ReturnType<typeof getMarketTypeChip>
   name: string
+  depositStatus: DepositStatus
   verifiedOnly: boolean
   borrower: string | undefined
   borrowerAddress: string | undefined

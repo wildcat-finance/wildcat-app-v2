@@ -1,7 +1,7 @@
 "use client"
 
 import { Box, SvgIcon, Tooltip, Typography } from "@mui/material"
-import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
+import { type DepositStatus, SupportedChainId } from "@wildcatfi/wildcat-sdk"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
 
@@ -13,10 +13,13 @@ import TopFundedIcon from "@/assets/icons/topFundedCard_icon.svg"
 import TrendingIcon from "@/assets/icons/trendingCard_icon.svg"
 import { ComposableCardFooter } from "@/components/Destinations"
 import { NetworkIcon } from "@/components/NetworkIcon"
+import { VerifiedOnlyMarker } from "@/components/VerifiedOnly"
 import { useMarketHref } from "@/hooks/useMarketHref"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { COLORS } from "@/theme/colors"
 import { lh, pxToRem } from "@/theme/units"
 import { formatBps } from "@/utils/formatters"
+import { getVerifiedMarketActionLabel } from "@/utils/marketOnboarding"
 import { getMarketStatusChip } from "@/utils/marketStatus"
 
 import {
@@ -103,6 +106,7 @@ type TrendingMarketCardProps = {
   context?: string
   marketName: string
   verifiedOnly?: boolean
+  depositStatus: DepositStatus
   marketAddress: string
   chainId?: number
   borrowerName: string
@@ -124,6 +128,87 @@ type TrendingMarketCardProps = {
   composableControls?: string
 }
 
+function VerifiedTrendingAction({
+  apr,
+  depositStatus,
+  isMobile,
+}: {
+  apr: number
+  depositStatus: DepositStatus
+  isMobile: boolean
+}) {
+  const verification = useLenderVerificationStatus()
+  const { t } = useTranslation()
+  const label = getVerifiedMarketActionLabel(depositStatus, verification)
+  const muted =
+    label !== "common.kyc.getVerified" && label !== "common.labels.deposit"
+
+  return (
+    <Box
+      component="button"
+      type="button"
+      disabled
+      sx={{
+        ...MarketContainerStyle,
+        width: "100%",
+        padding: "4px 12px",
+        border: 0,
+        borderRadius: "10px",
+        justifyContent: "space-between",
+        textAlign: "left",
+        cursor: "default",
+        ...(muted
+          ? {
+              bgcolor: isMobile ? COLORS.whiteSmoke : COLORS.athensGrey,
+              color: COLORS.santasGrey,
+            }
+          : { opacity: 0.78 }),
+      }}
+    >
+      <Box
+        component="span"
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "flex-start",
+        }}
+      >
+        {(!muted || isMobile) && (
+          <Typography
+            component="span"
+            variant="text4"
+            sx={{
+              color: "inherit",
+              fontSize: { xs: "10px", md: "11px" },
+              lineHeight: "16px",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {t("marketList.lender.explore.earn")} {formatBps(apr)}{" "}
+            {t("marketList.lender.explore.apr")}
+          </Typography>
+        )}
+        <VerifiedOnlyMarker
+          tone={muted ? "muted" : "light"}
+          isMobile={isMobile}
+        />
+      </Box>
+      <Typography
+        component="span"
+        variant="text3Highlighted"
+        sx={{
+          color: "inherit",
+          fontSize: { xs: "12px", md: "13px" },
+          lineHeight: "20px",
+          textAlign: "right",
+        }}
+      >
+        {t(label)}
+      </Typography>
+    </Box>
+  )
+}
+
 export const TrendingMarketCard = ({
   variant,
   value,
@@ -131,6 +216,7 @@ export const TrendingMarketCard = ({
   context,
   marketName,
   verifiedOnly,
+  depositStatus,
   marketAddress,
   chainId,
   borrowerName,
@@ -337,7 +423,9 @@ export const TrendingMarketCard = ({
 
         <TrendingMarketDetails
           marketName={marketName}
-          verifiedOnly={verifiedOnly}
+          marketHref={
+            verifiedOnly ? buildMarketHref(marketAddress, chainId) : undefined
+          }
           borrower={borrowerName}
           borrowerAddress={borrowerAddress}
           asset={asset}
@@ -350,40 +438,48 @@ export const TrendingMarketCard = ({
           isMobile={isMobile}
         />
 
-        <Box
-          component={Link}
-          href={buildMarketHref(marketAddress, chainId)}
-          sx={{
-            ...MarketContainerStyle,
-            justifyContent: "space-between",
-          }}
-        >
-          <>
-            <Typography
-              variant="text4"
-              sx={{
-                color: COLORS.white,
-                fontSize: "11px",
-                lineHeight: "16px",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {t("marketList.lender.explore.earn")} {formatBps(apr)}
-              {t("marketList.lender.explore.apr")}
-            </Typography>
-            <Typography
-              variant="text4Highlighted"
-              sx={{
-                color: COLORS.white,
-                fontSize: { xs: "13px", md: "11px" },
-                lineHeight: { xs: "20px", md: "16px" },
-                whiteSpace: "nowrap",
-              }}
-            >
-              {t("common.labels.deposit")}
-            </Typography>
-          </>
-        </Box>
+        {verifiedOnly ? (
+          <VerifiedTrendingAction
+            apr={apr}
+            isMobile={isMobile}
+            depositStatus={depositStatus}
+          />
+        ) : (
+          <Box
+            component={Link}
+            href={buildMarketHref(marketAddress, chainId)}
+            sx={{
+              ...MarketContainerStyle,
+              justifyContent: "space-between",
+            }}
+          >
+            <>
+              <Typography
+                variant="text4"
+                sx={{
+                  color: COLORS.white,
+                  fontSize: "11px",
+                  lineHeight: "16px",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {t("marketList.lender.explore.earn")} {formatBps(apr)}
+                {t("marketList.lender.explore.apr")}
+              </Typography>
+              <Typography
+                variant="text4Highlighted"
+                sx={{
+                  color: COLORS.white,
+                  fontSize: { xs: "13px", md: "11px" },
+                  lineHeight: { xs: "20px", md: "16px" },
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {t("common.labels.deposit")}
+              </Typography>
+            </>
+          </Box>
+        )}
 
         {showComposableFooter && (
           <ComposableCardFooter

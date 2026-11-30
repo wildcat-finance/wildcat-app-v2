@@ -8,6 +8,8 @@ import { useAccount } from "wagmi"
 
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
+import { useWagmiHydrated } from "@/hooks/useWagmiHydrated"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { useAppDispatch } from "@/store/hooks"
 import { setTouModalOpen } from "@/store/slices/touModalSlice/touModalSlice"
 import { COLORS } from "@/theme/colors"
@@ -80,7 +82,14 @@ export const Footer = ({
   // "Terms of Use status" opens the ToU status/re-acceptance modal on
   // demand (bypasses the session dismissal). Hidden without a wallet.
   const { address } = useAccount()
+  const hasWallet = useWagmiHydrated() && !!address
   const { touState } = useNetworkGate()
+  const verification = useLenderVerificationStatus()
+  const verificationLabels = {
+    unregistered: "common.kyc.getVerified",
+    pending: "common.kyc.inProgress",
+    verified: "common.kyc.completed",
+  } as const
   const handleOpenTouModal = () => dispatch(setTouModalOpen(true))
   const touAttentionColor =
     touState === "staleWithinGrace"
@@ -117,7 +126,7 @@ export const Footer = ({
         >
           {/* Agreement pages have the ToU actions themselves and suppress the
               modal - match the desktop footer and hide the button there. */}
-          {address && showFooterOnPage && (
+          {hasWallet && showFooterOnPage && (
             <Button
               size="small"
               variant="contained"
@@ -135,6 +144,36 @@ export const Footer = ({
             </Button>
           )}
 
+          {verification && showFooterOnPage && (
+            <Button
+              size="small"
+              variant="contained"
+              color="secondary"
+              disabled
+              sx={{
+                borderRadius: "8px",
+                "&.Mui-disabled": {
+                  color: COLORS.white06,
+                  bgcolor: COLORS.white03,
+                },
+              }}
+            >
+              {t(verificationLabels[verification])}
+              {verification === "pending" && (
+                <Box
+                  component="span"
+                  aria-hidden
+                  sx={{
+                    ml: "6px",
+                    width: "6px",
+                    height: "6px",
+                    borderRadius: "50%",
+                    bgcolor: COLORS.galliano,
+                  }}
+                />
+              )}
+            </Button>
+          )}
           <Link
             href="https://docs.wildcat.finance/legal/protocol-ui-privacy-policy"
             target="_blank"
@@ -167,7 +206,7 @@ export const Footer = ({
       <Box sx={ContentContainer}>
         {showFooterOnPage && (
           <>
-            {address && (
+            {hasWallet && (
               <Button
                 size="small"
                 variant="contained"

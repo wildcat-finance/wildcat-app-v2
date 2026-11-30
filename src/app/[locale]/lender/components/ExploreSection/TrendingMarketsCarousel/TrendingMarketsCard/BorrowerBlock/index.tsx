@@ -2,12 +2,12 @@ import * as React from "react"
 
 import { Box, Typography } from "@mui/material"
 import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
+import Link from "next/link"
 import { useTranslation } from "react-i18next"
 
 import { MarketStatusAndTermChip } from "@/components/@extended/MarketStatusAndTermChip"
 import { BorrowerProfileChip } from "@/components/BorrowerProfileChip"
 import { NetworkIcon } from "@/components/NetworkIcon"
-import { VerifiedOnlyMarker } from "@/components/VerifiedOnly"
 import { COLORS } from "@/theme/colors"
 import { buildBorrowerProfileHref } from "@/utils/formatters"
 import { getMarketStatusChip } from "@/utils/marketStatus"
@@ -16,7 +16,7 @@ import { SupplyProgressFillStyle, SupplyProgressTrackStyle } from "../style"
 
 export type TrendingMarketDetailsProps = {
   marketName: string
-  verifiedOnly?: boolean
+  marketHref?: string
   borrower: string
   borrowerAddress: string
   asset: string
@@ -70,7 +70,7 @@ const AssetChip = ({
 
 export const TrendingMarketDetails = ({
   marketName,
-  verifiedOnly,
+  marketHref,
   borrower,
   borrowerAddress,
   asset,
@@ -111,9 +111,6 @@ export const TrendingMarketDetails = ({
           termLabel={termLabel}
           size={isMobile ? "small" : "default"}
         />
-        {verifiedOnly && (
-          <VerifiedOnlyMarker tone="muted" isMobile={isMobile} />
-        )}
       </Box>
 
       <Box
@@ -135,7 +132,16 @@ export const TrendingMarketDetails = ({
             whiteSpace: "nowrap",
           }}
         >
-          {marketName}
+          {marketHref ? (
+            <Link
+              href={marketHref}
+              style={{ color: "inherit", textDecoration: "none" }}
+            >
+              {marketName}
+            </Link>
+          ) : (
+            marketName
+          )}
         </Typography>
 
         <Box

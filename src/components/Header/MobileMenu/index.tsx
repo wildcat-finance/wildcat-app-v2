@@ -21,6 +21,8 @@ import { useTranslation } from "react-i18next"
 import { useAccount, useDisconnect } from "wagmi"
 
 import { useGetBorrowerProfile } from "@/app/[locale]/borrower/profile/hooks/useGetBorrowerProfile"
+import { LenderKycMobileCard } from "@/app/[locale]/lender/components/LenderKyc/LenderKycMobileCard"
+import { LenderKycVerifiedBadge } from "@/app/[locale]/lender/components/LenderKyc/LenderKycVerifiedBadge"
 import Avatar from "@/assets/icons/avatar_icon.svg"
 import BackArrow from "@/assets/icons/backArrow_icon.svg"
 import Menu from "@/assets/icons/burgerMenu_icon.svg"
@@ -40,6 +42,7 @@ import { analyticsUiEnabled } from "@/config/featureFlags"
 import { EXTERNAL_LINKS } from "@/constants/external-links"
 import { useBlockExplorer } from "@/hooks/useBlockExplorer"
 import { useGetIsRegisteredBorrower } from "@/hooks/useIsRegisteredBorrower"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
 import { useAppDispatch } from "@/store/hooks"
 import { setTouModalOpen } from "@/store/slices/touModalSlice/touModalSlice"
@@ -64,6 +67,7 @@ type Panel = "main" | "help"
 
 export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
   const { address, isConnected } = useAccount()
+  const verification = useLenderVerificationStatus()
   const pathname = usePathname()
   const isMain = pathname.includes("lender") || pathname.includes("borrower")
   const isBorrowerContext = isBorrowerContextPath(pathname)
@@ -330,6 +334,11 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
                 </Box>
               ) : null}
 
+              {verification === "verified" && (
+                <Box sx={{ marginTop: "6px" }}>
+                  <LenderKycVerifiedBadge large />
+                </Box>
+              )}
               {/* Switch Account / Disconnect */}
               {isConnected ? (
                 <Box
@@ -411,6 +420,9 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
 
               <Divider sx={{ borderColor: COLORS.whiteLilac, mb: "12px" }} />
 
+              {verification && verification !== "verified" && (
+                <LenderKycMobileCard state={verification} placement="menu" />
+              )}
               {/* Telegram Banner */}
               <Box
                 component="aside"

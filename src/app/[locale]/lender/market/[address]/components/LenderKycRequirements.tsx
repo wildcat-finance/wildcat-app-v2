@@ -10,8 +10,6 @@ import {
 import { useTranslation } from "react-i18next"
 import { getAddress, type Address, type PublicClient } from "viem"
 
-import ShieldIcon from "@/assets/icons/verificationShieldLarge_icon.svg"
-import BannerBackground from "@/assets/pictures/verificationPendingCard_bg.png"
 import {
   readKycPolicyGaps,
   readLenderKycStatus,
@@ -21,25 +19,6 @@ import { COLORS } from "@/theme/colors"
 import { trimAddress } from "@/utils/formatters"
 import { MARKET_ACCESS_SECTION } from "@/utils/marketOnboarding"
 
-const actionStyle = {
-  position: "relative",
-  flexShrink: 0,
-  minHeight: "28px",
-  padding: "6px 12px",
-  borderRadius: "28px",
-  color: COLORS.blackRock,
-  backgroundColor: COLORS.white,
-  boxShadow: "none",
-  "&:hover, &.Mui-focusVisible": {
-    backgroundColor: COLORS.whiteLilac,
-    boxShadow: "none",
-  },
-  "&.Mui-focusVisible": {
-    outline: `2px solid ${COLORS.white}`,
-    outlineOffset: "2px",
-  },
-}
-
 type Props = {
   chainId: SupportedChainId
   hooks: Address
@@ -48,7 +27,6 @@ type Props = {
   withdrawals: boolean
   client?: PublicClient
   account?: Address
-  onConnect?: () => void
 }
 
 export function LenderKycRequirements({
@@ -59,14 +37,13 @@ export function LenderKycRequirements({
   withdrawals,
   client,
   account,
-  onConnect,
 }: Props) {
   const { t, i18n } = useTranslation()
   const [showRequirements, setShowRequirements] = useState(false)
   const detailsId = useId()
   const names = useQuery({
     queryKey: ["kycPolicyNames", chainId, policies],
-    enabled: !!client,
+    enabled: showRequirements && !!client,
     staleTime: Infinity,
     queryFn: () =>
       client!.multicall({
@@ -80,7 +57,7 @@ export function LenderKycRequirements({
   })
   const status = useQuery({
     queryKey: ["lenderKycStatus", chainId, hooks, policies, account ?? null],
-    enabled: !!client,
+    enabled: showRequirements && !!client,
     queryFn: () =>
       readLenderKycStatus(
         client!,
@@ -93,8 +70,10 @@ export function LenderKycRequirements({
     refetchInterval: 30_000,
   })
   const scrollToAccess = useCallback((element: HTMLElement | null) => {
-    if (element && window.location.hash === `#${MARKET_ACCESS_SECTION}`)
+    if (element && window.location.hash === `#${MARKET_ACCESS_SECTION}`) {
+      setShowRequirements(true)
       element.scrollIntoView()
+    }
   }, [])
   const labels = policies.map(
     (address, i) => names.data?.[i]?.trim() || trimAddress(address),
@@ -146,30 +125,6 @@ export function LenderKycRequirements({
       ? t("marketDetails.lender.kyc.forBoth")
       : t("marketDetails.lender.kyc.forDeposits")
   }
-  let action:
-    | { label: string; onClick: () => void; disclosure?: boolean }
-    | undefined
-  if (client && (status.isError || names.isError)) {
-    action = {
-      label: t("common.buttons.retry"),
-      onClick: () => {
-        if (status.isError) status.refetch()
-        if (names.isError) names.refetch()
-      },
-    }
-  } else if (!account && onConnect) {
-    action = { label: t("common.labels.connectWallet"), onClick: onConnect }
-  } else if (account && (unmet || matches.length > 0)) {
-    action = {
-      label: t(
-        showRequirements
-          ? "marketDetails.lender.kyc.hideRequirements"
-          : "marketDetails.lender.kyc.showRequirements",
-      ),
-      onClick: () => setShowRequirements((open) => !open),
-      disclosure: true,
-    }
-  }
   return (
     <Box
       component="section"
@@ -177,117 +132,57 @@ export function LenderKycRequirements({
       ref={scrollToAccess}
       aria-label={title}
     >
-      <Box
+      <Button
+        variant="text"
+        size="small"
+        aria-expanded={showRequirements}
+        aria-controls={detailsId}
+        onClick={() => setShowRequirements((open) => !open)}
         sx={{
-          position: "relative",
-          overflow: "hidden",
-          display: "flex",
-          alignItems: "center",
-          gap: { xs: "8px", md: "12px" },
-          width: "100%",
-          boxSizing: "border-box",
-          padding: { xs: "12px", md: "12px 20px" },
-          borderRadius: { xs: "16px", md: "40px" },
-          bgcolor: COLORS.bunker,
-          color: COLORS.white,
-          overflowWrap: "anywhere",
+          alignSelf: "flex-start",
+          justifyContent: "flex-start",
+          px: 0,
+          minHeight: "24px",
         }}
       >
+        {t(
+          showRequirements
+            ? "marketDetails.lender.kyc.hideRequirements"
+            : "marketDetails.lender.kyc.showRequirements",
+        )}
+      </Button>
+      {showRequirements && (
         <Box
-          aria-hidden="true"
-          sx={{
-            position: "absolute",
-            inset: 0,
-            overflow: "hidden",
-            pointerEvents: "none",
-            "&::before": {
-              content: '""',
-              position: "absolute",
-              left: "calc(50% - 81.41px)",
-              top: "calc(50% + 893.07px)",
-              width: "2093.158px",
-              height: "1039.038px",
-              transform: "translate(-50%, -50%) rotate(88.12deg)",
-              opacity: 0.5,
-              backgroundImage: `url(${BannerBackground.src})`,
-              backgroundSize: "100% 113.16%",
-              backgroundPosition: "left top",
-              backgroundRepeat: "no-repeat",
-            },
-          }}
-        />
-        <Box sx={{ position: "relative", display: "flex", flexShrink: 0 }}>
-          <ShieldIcon aria-hidden="true" />
-        </Box>
-        <Box
-          sx={{
-            position: "relative",
-            flex: 1,
-            minWidth: 0,
-            display: "flex",
-            flexDirection: "column",
-            gap: "2px",
-          }}
+          id={detailsId}
+          sx={{ py: 1, color: COLORS.blackRock, overflowWrap: "anywhere" }}
+          aria-live="polite"
         >
-          <Typography component="h2" variant="text2" color="inherit">
-            {title}
+          <Typography variant="text3Highlighted" component="p">
+            {policyList}
           </Typography>
-          {(!matches.length || status.isError) && (
-            <Typography component="p" variant="text4" color="inherit">
-              {policyList}
-            </Typography>
-          )}
-          <Typography
-            component="p"
-            variant="text4"
-            color="inherit"
-            sx={{ opacity: 0.85 }}
-            aria-live="polite"
-          >
+          <Typography variant="text3" component="p">
             {walletStatus}
           </Typography>
           {!status.isError && status.data?.authorized === false && (
-            <Typography component="p" variant="text4" color="inherit">
+            <Typography variant="text3" component="p">
               {t("marketDetails.lender.kyc.authorizationPending")}
             </Typography>
           )}
           {!account && (status.isError || !client) && (
-            <Typography component="p" variant="text4" color="inherit">
+            <Typography variant="text3" component="p">
               {t("marketDetails.lender.kyc.marketCheckUnavailable")}
             </Typography>
           )}
-        </Box>
-        {action && (
-          <Button
-            variant="contained"
-            size="small"
-            sx={actionStyle}
-            aria-expanded={action.disclosure ? showRequirements : undefined}
-            aria-controls={action.disclosure ? detailsId : undefined}
-            onClick={action.onClick}
-          >
-            {action.label}
-          </Button>
-        )}
-      </Box>
-      {account && showRequirements && !status.isError && (
-        <Box
-          id={detailsId}
-          sx={{
-            px: 2,
-            py: 1,
-            mt: "4px",
-            bgcolor: COLORS.white,
-            border: `1px solid ${COLORS.whiteLilac}`,
-            borderRadius: "14px",
-            overflowWrap: "anywhere",
-          }}
-          aria-live="polite"
-        >
-          {matches.length > 0 && (
-            <Typography variant="text3" component="p">
-              {policyList}
-            </Typography>
+          {(status.isError || names.isError) && (
+            <Button
+              size="small"
+              onClick={() => {
+                if (status.isError) status.refetch()
+                if (names.isError) names.refetch()
+              }}
+            >
+              {t("common.buttons.retry")}
+            </Button>
           )}
           {unmet && gaps.isPending && (
             <Typography variant="text3" component="p">

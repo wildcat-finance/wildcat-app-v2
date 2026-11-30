@@ -34,7 +34,10 @@ import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
 import { MarketDirectoryList } from "@/components/Mobile/MobileMarketList/MarketDirectoryList"
 import { TablePagination } from "@/components/TablePagination"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
-import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
+import {
+  VerifiedMarketAction,
+  VerifiedOnlyChip,
+} from "@/components/VerifiedOnly"
 import { useMarketHref } from "@/hooks/useMarketHref"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { ROUTES } from "@/routes"
@@ -488,6 +491,13 @@ export const OtherMarketsTable = ({
       headerAlign: "right",
       align: "right",
       renderCell: (params) => {
+        if (params.row.verifiedOnly) {
+          return (
+            <Box sx={{ ...LinkCell, justifyContent: "flex-end" }}>
+              <VerifiedMarketAction depositStatus={params.row.depositStatus} />
+            </Box>
+          )
+        }
         const action = getLenderMarketAction(
           params.row.onboardingMode,
           params.row.depositStatus,

@@ -53,7 +53,11 @@ import { MobileMarketsToolbar } from "@/components/Mobile/MobileMarketsToolbar"
 import { MobileSearchButton } from "@/components/Mobile/MobileSearchButton"
 import { RepeatingSkeletons } from "@/components/RepeatingSkeletons"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
-import { VerifiedOnlyChip, VerifiedOnlySwitch } from "@/components/VerifiedOnly"
+import {
+  VerifiedMarketAction,
+  VerifiedOnlyChip,
+  VerifiedOnlySwitch,
+} from "@/components/VerifiedOnly"
 import { useDestinations } from "@/hooks/destinations/useDestinations"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMarketHref } from "@/hooks/useMarketHref"
@@ -919,6 +923,15 @@ export const ExploreMarketsTable = ({
         headerAlign: "right",
         align: "right",
         renderCell: (params) => {
+          if (params.row.verifiedOnly) {
+            return (
+              <Box sx={{ ...LinkCell, justifyContent: "flex-end" }}>
+                <VerifiedMarketAction
+                  depositStatus={params.row.depositStatus}
+                />
+              </Box>
+            )
+          }
           const action = getLenderMarketAction(
             params.row.onboardingMode,
             params.row.depositStatus,

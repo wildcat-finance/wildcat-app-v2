@@ -35,7 +35,10 @@ import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
 import { MarketDirectoryList } from "@/components/Mobile/MobileMarketList/MarketDirectoryList"
 import { TablePagination } from "@/components/TablePagination"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
-import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
+import {
+  VerifiedMarketAction,
+  VerifiedOnlyChip,
+} from "@/components/VerifiedOnly"
 import { EXTERNAL_LINKS } from "@/constants/external-links"
 import { useMarketHref } from "@/hooks/useMarketHref"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
@@ -166,6 +169,7 @@ export const ActiveMarketsTables = ({
         term: getMarketTypeChip(market),
         name,
         verifiedOnly: isVerifiedOnlyMarket(market),
+        depositStatus: account.depositAvailability,
         borrower: borrowerName,
         borrowerAddress,
         borrowerDefaultedCount:
@@ -449,9 +453,10 @@ export const ActiveMarketsTables = ({
         : { minWidth: 100, flex: 1 }),
       headerAlign: "right",
       align: "right",
-      renderCell: () => (
-        <Box sx={{ ...LinkCell, justifyContent: "flex-end" }}>
-          {isDefaultedTab ? (
+      renderCell: (params) => {
+        let action
+        if (isDefaultedTab) {
+          action = (
             <Button
               size="small"
               variant="contained"
@@ -468,7 +473,13 @@ export const ActiveMarketsTables = ({
             >
               {t("marketDetails.defaults.jurisButton")}
             </Button>
-          ) : (
+          )
+        } else if (params.row.verifiedOnly) {
+          action = (
+            <VerifiedMarketAction depositStatus={params.row.depositStatus} />
+          )
+        } else {
+          action = (
             <Button
               size="small"
               variant="contained"
@@ -477,9 +488,12 @@ export const ActiveMarketsTables = ({
             >
               {t("marketList.shared.tables.other.depositBTN")}
             </Button>
-          )}
-        </Box>
-      ),
+          )
+        }
+        return (
+          <Box sx={{ ...LinkCell, justifyContent: "flex-end" }}>{action}</Box>
+        )
+      },
     },
   ]
   const columns = isDefaultedTab
