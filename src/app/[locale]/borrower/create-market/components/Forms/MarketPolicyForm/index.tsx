@@ -42,7 +42,10 @@ import {
   readKycCapacity,
   sepoliaKycFactory,
 } from "@/lib/kyc/marketAuthorization"
-import { readAttachableKycPolicies } from "@/lib/kyc/policyCatalog"
+import {
+  describeKycAudience,
+  readAttachableKycPolicies,
+} from "@/lib/kyc/policyCatalog"
 import {
   mockedAccessControlOptions,
   mockedMarketTypesOptions,
@@ -390,13 +393,49 @@ export const MarketPolicyForm = ({
               {t("borrower.kyc.noPolicies")}
             </Typography>
           )}
-          {policies.map(({ address: policy, name }) => (
+          {policies.map(({ address: policy, name, banks }) => (
             <FormControlLabel
               key={policy}
-              label={name || policy}
-              sx={{ m: 0, gap: 1, minHeight: 32 }}
+              disableTypography
+              label={
+                <Box
+                  component="span"
+                  sx={{
+                    display: "flex",
+                    alignItems: "baseline",
+                    flexWrap: "wrap",
+                    columnGap: 1.5,
+                    minWidth: 0,
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  <Typography component="span" variant="text3">
+                    {name || policy}
+                  </Typography>
+                  <Typography
+                    id={`kyc-audience-${policy}`}
+                    component="span"
+                    variant="text3"
+                    color={COLORS.blackRock07}
+                  >
+                    {describeKycAudience(banks, t)}
+                  </Typography>
+                </Box>
+              }
+              sx={{
+                m: 0,
+                gap: 1,
+                minHeight: 32,
+                "&.Mui-disabled .MuiTypography-root": {
+                  color: "text.disabled",
+                },
+              }}
               control={
                 <Checkbox
+                  inputProps={{
+                    "aria-label": name || policy,
+                    "aria-describedby": `kyc-audience-${policy}`,
+                  }}
                   disabled={!eligible}
                   checked={selectedPolicies.some(
                     (item) => item.address === policy,

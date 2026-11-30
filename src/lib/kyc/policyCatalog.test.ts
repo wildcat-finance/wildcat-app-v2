@@ -1,13 +1,93 @@
 /* eslint-disable no-bitwise -- Exercise the contract bitmasks directly. */
-import { KycMasks } from "@wildcatfi/wildcat-sdk"
+import { KycBanks, KycMasks } from "@wildcatfi/wildcat-sdk"
+import { createInstance } from "i18next"
 import type { Address, PublicClient } from "viem"
+
+import english from "@/locales/en/en.json"
 
 import {
   buildKycPolicy,
+  describeKycAudience,
   describeKycMask,
   readAttachableKycPolicies,
   readKycPolicyPage,
 } from "./policyCatalog"
+
+describe("borrower policy summaries", () => {
+  const i18n = createInstance()
+  beforeAll(async () => {
+    await i18n.init({ lng: "en", resources: { en: { translation: english } } })
+  })
+
+  it.each([
+    [{ verified: "required" }, "Any country · Any investor type"],
+    [
+      { verified: "required", institutional: "required" },
+      "Any country · Institutions only",
+    ],
+    [
+      { verified: "required", countryUS: "required", accredited: "required" },
+      "US lenders · Accreditation required",
+    ],
+    [
+      {
+        verified: "required",
+        countryUS: "required",
+        institutional: "required",
+      },
+      "US lenders · Institutions only",
+    ],
+    [
+      { countryNonUS: "required", countryUS: "forbidden" },
+      "Non-US lenders only",
+    ],
+    [
+      {
+        countryNonUS: "required",
+        countryUS: "forbidden",
+        institutional: "required",
+      },
+      "Non-US lenders only · Institutions only",
+    ],
+    [
+      { verified: "required", countryUS: "forbidden" },
+      "US jurisdiction excluded",
+    ],
+    [
+      { retail: "required", sourceSoma: "required" },
+      "Any country · Retail investors only · Data from Soma",
+    ],
+    [
+      { countryUS: "required", countryNonUS: "required" },
+      "Both US and non-US flags required",
+    ],
+  ] as const)("summarizes %j", (rules, expected) => {
+    expect(describeKycAudience(buildKycPolicy(rules), i18n.t)).toBe(expected)
+  })
+
+  it("does not describe an unmapped bank or flag as unrestricted", () => {
+    const core = buildKycPolicy({ verified: "required" })
+    expect(
+      describeKycAudience(
+        [
+          ...core,
+          {
+            bank: KycBanks.countries,
+            requiredMask: KycMasks.countryUS,
+            forbiddenMask: 0n,
+          },
+        ],
+        i18n.t,
+      ),
+    ).toBe("Additional eligibility rules")
+    expect(
+      describeKycAudience(
+        [{ ...core[0], requiredMask: KycMasks.accredited | (1n << 200n) }],
+        i18n.t,
+      ),
+    ).toBe("Accreditation required · Additional eligibility rules")
+  })
+})
 
 it("preserves provenance bits and the full restriction band across flag changes", () => {
   expect(
@@ -91,10 +171,14 @@ it("lists all attachable policies across admin pages at the same block", async (
   )
   const enabled = addresses.map((_, i) => i !== 9)
   const expected = addresses.filter((_, i) => enabled[i]).reverse()
+  const banks = expected.map((_, i) => [
+    { bank: 0, requiredMask: BigInt(i + 1), forbiddenMask: 0n },
+  ])
   const multicall = jest
     .fn()
     .mockResolvedValueOnce(enabled)
     .mockResolvedValueOnce(expected.map((_, i) => `Policy ${i}`))
+    .mockResolvedValueOnce(banks)
   const client = {
     getBlockNumber: async () => 17n,
     readContract: async () => addresses,
@@ -102,8 +186,23 @@ it("lists all attachable policies across admin pages at the same block", async (
   } as unknown as PublicClient
   const policies = await readAttachableKycPolicies(client, addresses[0])
   expect(policies).toEqual(
-    expected.map((address, i) => ({ address, name: `Policy ${i}` })),
+    expected.map((address, i) => ({
+      address,
+      name: `Policy ${i}`,
+      banks: banks[i],
+    })),
   )
+  expect(
+    multicall.mock.calls[2][0].contracts.map(
+      ({
+        address,
+        functionName,
+      }: {
+        address: Address
+        functionName: string
+      }) => [address, functionName],
+    ),
+  ).toEqual(expected.map((address) => [address, "policies"]))
   expect(multicall.mock.calls.every(([call]) => call.blockNumber === 17n)).toBe(
     true,
   )

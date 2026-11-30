@@ -52,10 +52,16 @@ export const RESTRICTION_FLAGS = {
   unknownRestriction: "admin.kyc.flags.unknownRestriction",
 } as const
 
+type Translate = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string
+const flagLabels = { ...RESTRICTION_FLAGS, ...POLICY_FLAGS }
+
 export function describeKycMask(
   bank: number,
   mask: bigint,
-  t: (key: string, values?: Record<string, string | number>) => string,
+  t: Translate,
 ): string[] {
   let remaining = mask
   const labels: string[] = []
@@ -64,11 +70,10 @@ export function describeKycMask(
       labels.push(t("admin.kyc.flags.allRestrictions"))
       remaining &= ~KycMasks.allRestrictions
     }
-    const flags = { ...RESTRICTION_FLAGS, ...POLICY_FLAGS }
-    const keys = Object.keys(flags) as (keyof typeof flags)[]
+    const keys = Object.keys(flagLabels) as (keyof typeof flagLabels)[]
     keys.forEach((flag) => {
       if (remaining & KycMasks[flag]) {
-        labels.push(t(flags[flag]))
+        labels.push(t(flagLabels[flag]))
         remaining &= ~KycMasks[flag]
       }
     })
@@ -81,9 +86,70 @@ export function describeKycMask(
   return labels
 }
 
+const audienceLabels = {
+  countryUS: "borrower.kyc.usLenders",
+  countryNonUS: "borrower.kyc.nonUsLenders",
+  accredited: "borrower.kyc.accreditationRequired",
+  institutional: "borrower.kyc.institutionsOnly",
+  retail: "borrower.kyc.retailOnly",
+  sourceSoma: POLICY_FLAGS.sourceSoma,
+  sourceWildcat: POLICY_FLAGS.sourceWildcat,
+  verified: POLICY_FLAGS.verified,
+  ...RESTRICTION_FLAGS,
+} as const
+const audienceFlags = Object.keys(
+  audienceLabels,
+) as (keyof typeof audienceLabels)[]
+
+export function describeKycAudience(
+  banks: readonly KycBankPolicy[],
+  t: Translate,
+) {
+  const { requiredMask = 0n, forbiddenMask = 0n } =
+    banks.find(({ bank }) => bank === KycBanks.core) ?? {}
+  const countries = KycMasks.countryUS | KycMasks.countryNonUS
+  let required = requiredMask & ~KycMasks.verified
+  let forbidden = forbiddenMask
+  const details: string[] = []
+  if ((forbidden & KycMasks.allRestrictions) === KycMasks.allRestrictions)
+    forbidden &= ~KycMasks.allRestrictions
+  // A required jurisdiction and an explicit exclusion of its opposite describe one audience.
+  if (required & countries && forbidden & countries) {
+    const group =
+      required & KycMasks.countryUS
+        ? t("borrower.kyc.usLenders")
+        : t("borrower.kyc.nonUsLenders")
+    details.push(t("borrower.kyc.only", { group }))
+    required &= ~countries
+    forbidden &= ~countries
+  } else if ((required & countries) === countries) {
+    details.push(t("borrower.kyc.bothCountryFlags"))
+    required &= ~countries
+  }
+  audienceFlags.forEach((flag) => {
+    const bit = KycMasks[flag]
+    if (required & bit) details.push(t(audienceLabels[flag]))
+    if (forbidden & bit)
+      details.push(t("borrower.kyc.excluded", { group: t(flagLabels[flag]) }))
+    required &= ~bit
+    forbidden &= ~bit
+  })
+  if (
+    required ||
+    forbidden ||
+    banks.some(({ bank }) => bank !== KycBanks.core)
+  ) {
+    details.push(t("borrower.kyc.additionalRules"))
+  } else if (!details.length) {
+    return t("borrower.kyc.anyAudience")
+  } else if (!((requiredMask | forbiddenMask) & countries)) {
+    details.unshift(t("borrower.kyc.anyCountry"))
+  }
+  return details.join(" · ")
+}
+
 export const POLICIES_PER_PAGE = 8
 
-/** The deployment form needs each attachable policy's address and name. */
 export async function readAttachableKycPolicies(
   client: PublicClient,
   factory: Address,
@@ -106,16 +172,33 @@ export async function readAttachableKycPolicies(
     })),
   })
   const attachable = addresses.filter((_, i) => enabled[i]).reverse()
-  const names = await client.multicall({
-    blockNumber,
-    allowFailure: false,
-    contracts: attachable.map((address) => ({
-      address,
-      abi: kycRoleProviderV2Abi,
-      functionName: "name" as const,
-    })),
-  })
-  return attachable.map((address, i) => ({ address, name: names[i] }))
+  const providers = attachable.map((address) => ({
+    address,
+    abi: kycRoleProviderV2Abi,
+  }))
+  const [names, banks] = await Promise.all([
+    client.multicall({
+      blockNumber,
+      allowFailure: false,
+      contracts: providers.map((provider) => ({
+        ...provider,
+        functionName: "name" as const,
+      })),
+    }),
+    client.multicall({
+      blockNumber,
+      allowFailure: false,
+      contracts: providers.map((provider) => ({
+        ...provider,
+        functionName: "policies" as const,
+      })),
+    }),
+  ])
+  return attachable.map((address, i) => ({
+    address,
+    name: names[i],
+    banks: banks[i],
+  }))
 }
 
 export async function readKycPolicyPage(
