@@ -68,13 +68,16 @@ export const defaultMarketForm: Partial<MarketValidationSchemaType> = {
 
 function getValidationSchema(
   constraints: MarketParameterConstraints,
-  isTestnet: boolean,
+  maxFixedTermDays: number,
   maxLabel: string,
 ) {
   const getFormattedConstrain = (key: RequiredMarketConstraint) =>
     formatConstrainToNumber(constraints, key)
 
-  const baseObjectSchema = createBaseMarketSchemaObject(isTestnet, maxLabel)
+  const baseObjectSchema = createBaseMarketSchemaObject(
+    maxFixedTermDays,
+    maxLabel,
+  )
 
   return baseObjectSchema
     .extend({
@@ -122,16 +125,23 @@ const withTermIssues =
     return { values: {}, errors }
   }
 
-export const useNewMarketForm = (isTestnet: boolean): NewMarketFormType => {
+export const useNewMarketForm = (
+  maxFixedTermDays: number,
+): NewMarketFormType => {
   const { t } = useTranslation()
-  const maxLabel = isTestnet
-    ? t("common.states.time.oneYear")
-    : t("common.states.time.twoYears")
+  const maxLabel =
+    maxFixedTermDays === 365
+      ? t("common.states.time.oneYear")
+      : t("common.states.time.twoYears")
 
   const validationSchemaAsync = useMemo(
     () =>
-      getValidationSchema(DefaultV2ParameterConstraints, isTestnet, maxLabel),
-    [isTestnet, maxLabel],
+      getValidationSchema(
+        DefaultV2ParameterConstraints,
+        maxFixedTermDays,
+        maxLabel,
+      ),
+    [maxFixedTermDays, maxLabel],
   )
 
   const form = useForm<MarketValidationSchemaType>({
@@ -140,7 +150,7 @@ export const useNewMarketForm = (isTestnet: boolean): NewMarketFormType => {
     mode: "onBlur",
   })
 
-  const { trigger, watch } = form
+  const { getValues, trigger, watch } = form
   const [marketType, periodDuration, withdrawalWindowDuration] = watch([
     "marketType",
     "periodDuration",
@@ -150,6 +160,15 @@ export const useNewMarketForm = (isTestnet: boolean): NewMarketFormType => {
   useEffect(() => {
     trigger(["periodDuration", "withdrawalWindowDuration"])
   }, [marketType, periodDuration, trigger, withdrawalWindowDuration])
+
+  useEffect(() => {
+    if (
+      marketType === "fixedTerm" &&
+      getValues("fixedTermEndTime") !== undefined
+    ) {
+      trigger("fixedTermEndTime")
+    }
+  }, [getValues, marketType, maxFixedTermDays, trigger])
 
   return form
 }

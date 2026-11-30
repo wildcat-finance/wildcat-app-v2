@@ -20,10 +20,6 @@ import {
   useDefaultedMarkets,
 } from "./useDefaultedMarkets"
 
-jest.mock("viem", () => ({
-  getAddress: (address: string) => address,
-  isAddress: (value: string) => /^0x[0-9a-f]{40}$/i.test(value),
-}))
 jest.mock("@/hooks/useSelectedNetwork", () => ({
   useSelectedNetwork: () => ({ chainId: 1 }),
   useIsSelectedNetworkRehydrated: () => true,

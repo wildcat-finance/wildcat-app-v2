@@ -676,7 +676,6 @@
       "clear": "Clear",
       "close": "Close",
       "confirm": "Confirm",
-      "cookiesSettings": "Cookies Settings",
       "decline": "Decline",
       "discard": "Discard",
       "download": "Download",
@@ -707,8 +706,6 @@
     },
     "consent": {
       "allow": "Allow",
-      "manageTracking": "Manage Tracking",
-      "weUseHotjarAnonymousAnalytics": "We use Hotjar for anonymous analytics. Allow tracking?",
       "weUseMatomoAnonymousAnalytics": "We use Matomo for anonymous analytics. Allow tracking?"
     },
     "dateRange": {

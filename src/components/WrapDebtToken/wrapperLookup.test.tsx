@@ -9,11 +9,6 @@ import { initTestEnglishTranslations } from "@/locales/testEnglishTranslations"
 
 beforeAll(initTestEnglishTranslations)
 
-jest.mock("viem", () => ({
-  getAddress: (value: string) => value,
-  isAddress: (value: string) => /^0x[a-fA-F0-9]{40}$/.test(value),
-}))
-
 jest.mock("@/components/WrapDebtToken/NoWrapperState", () => ({
   NoWrapperState: ({ canCreateWrapper }: { canCreateWrapper: boolean }) => (
     <div data-testid="no-wrapper">

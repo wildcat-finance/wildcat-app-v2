@@ -21,7 +21,6 @@ import initTranslations from "@/app/i18n"
 import { DefaultedMarketsPrefetch } from "@/components/DefaultedMarketsPrefetch"
 import Header from "@/components/Header"
 import { HelpModal } from "@/components/HelpModal"
-import HotjarConsent from "@/components/HotjarConsent"
 import { SafeMessageCoordinator } from "@/components/SafeMessageCoordinator"
 import { SanctionsGate } from "@/components/SanctionsGate"
 import { Sidebar } from "@/components/Sidebar"
@@ -97,9 +96,6 @@ export default async function RootLayout({
                                   <Sidebar />
                                 </Suspense>
                                 <Box sx={ContentArea}>{children}</Box>
-                                <Suspense>
-                                  <HotjarConsent />
-                                </Suspense>
                               </Box>
                             </Box>
                           </Box>

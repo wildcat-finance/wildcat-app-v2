@@ -1,5 +1,6 @@
 import {
   DepositAccess,
+  SupportedChainId,
   TransferAccess,
   WithdrawalAccess,
 } from "@wildcatfi/wildcat-sdk"
@@ -326,14 +327,11 @@ export const marketRefinementCallback = (
 }
 
 export const createBaseMarketSchemaObject = (
-  isTestnet: boolean,
+  maxFixedTermDays: number,
   maxLabel: string,
-) => {
-  const maxDays = getMaxFixedTermDays(isTestnet)
-
-  return z.object({
+) =>
+  z.object({
     ...baseMarketSchemaFields,
-    // overide fixedTermEndtime with network aware validation
     fixedTermEndTime: z.coerce
       .number()
       .optional()
@@ -343,23 +341,26 @@ export const createBaseMarketSchemaObject = (
           // validation bounds must use that same calendar rather than local time.
           const today = utcTodayAsPickerDate()
           const tomorrow = pickerDateToUtcMaturity(today.add(1, "day"))
-          const maxDate = pickerDateToUtcMaturity(today.add(maxDays, "days"))
+          const maxDate = pickerDateToUtcMaturity(
+            today.add(maxFixedTermDays, "days"),
+          )
           return value >= tomorrow && value <= maxDate
         }
         return true
       }, `Must be between tomorrow and ${maxLabel} from now`),
   })
-}
 
 export const createMarketValidationSchema = (
-  isTestnet: boolean,
-  maxLabel: string = "two years",
+  maxFixedTermDays: number,
+  maxLabel: string = `${maxFixedTermDays} days`,
 ) =>
-  createBaseMarketSchemaObject(isTestnet, maxLabel).superRefine(
+  createBaseMarketSchemaObject(maxFixedTermDays, maxLabel).superRefine(
     marketRefinementCallback,
   )
 
-export const marketValidationSchema = createMarketValidationSchema(false)
+export const marketValidationSchema = createMarketValidationSchema(
+  getMaxFixedTermDays(SupportedChainId.Mainnet),
+)
 // .refine(
 //   (data) => {
 //     if (data.marketType === "fixedTerm") {

@@ -9,6 +9,7 @@ import SvgIcon from "@mui/material/SvgIcon"
 import {
   DepositAccess,
   HooksKind,
+  type HooksTemplate,
   SupportedChainId,
   Token,
   TransferAccess,
@@ -34,9 +35,9 @@ import Cross from "@/assets/icons/cross_icon.svg"
 import Docs from "@/assets/icons/docs_icon.svg"
 import { Loader } from "@/components/Loader"
 import { toastError } from "@/components/Toasts"
+import { getMaxFixedTermDays } from "@/config/market-duration"
 import { DECLINE_MLA_ASSIGNMENT_MESSAGE } from "@/config/mla-rejection"
 import { NETWORKS_BY_ID } from "@/config/network"
-import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersSigner } from "@/hooks/useEthersSigner"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
 import { formatDate } from "@/lib/mlaFormatters"
@@ -201,7 +202,6 @@ export default function CreateMarketPage() {
   const signer = useEthersSigner()
   const { data: borrowerProfile, refetch: refetchBorrowerProfile } =
     useGetBorrowerProfile(address)
-  const { isTestnet } = useCurrentNetwork()
   const { touGateState, isAgreementFetching, refetchAgreementStatus } =
     useNetworkGate({ agreementParty: "Borrower" })
   const { chainId: targetChainId } = useAppSelector(
@@ -240,7 +240,13 @@ export default function CreateMarketPage() {
   const currentNumber = steps.find((step) => step.step === currentStep)?.number
   const currentTitle = steps.find((step) => step.step === currentStep)?.title
 
-  const newMarketForm = useNewMarketForm(isTestnet ?? false)
+  const [selectedHooksTemplate, setSelectedHooksTemplate] =
+    useState<HooksTemplate>()
+  const maxFixedTermDays = getMaxFixedTermDays(
+    targetChainId,
+    selectedHooksTemplate?.hooksTemplate,
+  )
+  const newMarketForm = useNewMarketForm(maxFixedTermDays)
   const implementationTypeWatch = newMarketForm.watch("implementationType")
   const flowVariant = getCreateMarketFlowVariant(implementationTypeWatch)
   const marketTypeWatch = newMarketForm.watch("marketType")
@@ -252,11 +258,11 @@ export default function CreateMarketPage() {
 
   const {
     selectedHooksInstance,
-    selectedHooksTemplate,
     hooksInstances,
     hooksTemplates,
     isFetched: hooksDataFetched,
   } = useNewMarketHooksData(newMarketForm, {
+    setSelectedHooksTemplate,
     preserveUnavailablePolicy: hasCommittedCreateMarketDeployment(signingDraft),
   })
 
@@ -1406,7 +1412,7 @@ export default function CreateMarketPage() {
           <MarketPolicyForm
             form={newMarketForm}
             policyOptions={policyOptions}
-            isTestnet={isTestnet ?? false}
+            maxFixedTermDays={maxFixedTermDays}
           />
         )}
 
