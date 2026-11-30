@@ -2,9 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   baseAccessControlsErrorAbi,
   iOpenTermHooksAbi,
+  kycRegistryAbi,
   kycRoleProviderFactoryAbi,
   type PartialTransaction,
-  type SupportedChainId,
+  SupportedChainId,
   toSafeTransactionInput,
 } from "@wildcatfi/wildcat-sdk"
 import { type Address, isAddressEqual } from "viem"
@@ -24,7 +25,7 @@ import {
 export const useRoleProviderAdmin = (
   chainId: SupportedChainId,
   contract: Address,
-  kind: "kycFactory" | "hooks",
+  kind: "kycFactory" | "hooks" | "kycRegistry",
 ) => {
   const { publicClient, walletClient, provider, targetChainId } =
     useEthersProvider({ chainId })
@@ -35,13 +36,25 @@ export const useRoleProviderAdmin = (
   const correctChain =
     targetChainId === chainId &&
     (inSafe ? safe.chainId : wallet.chainId) === chainId
-  const abi =
-    kind === "kycFactory"
-      ? kycRoleProviderFactoryAbi
-      : baseAccessControlsErrorAbi
+  const isKeeperRole = kind === "kycRegistry"
+  const abi = {
+    hooks: baseAccessControlsErrorAbi,
+    kycFactory: kycRoleProviderFactoryAbi,
+    kycRegistry: kycRegistryAbi,
+  }[kind]
 
-  const readAdministrator = async () => {
+  const readAuthority = async () => {
     if (!publicClient) throw Error("Network connection unavailable")
+    if (isKeeperRole) {
+      if (!actor || chainId !== SupportedChainId.Sepolia) return null
+      const keeper = await publicClient.readContract({
+        address: contract,
+        abi: kycRegistryAbi,
+        functionName: "isKeeper",
+        args: [actor],
+      })
+      return keeper ? actor : null
+    }
     // borrower() returns the current hooks administrator on both protocol generations.
     return kind === "hooks"
       ? publicClient.readContract({
@@ -56,9 +69,17 @@ export const useRoleProviderAdmin = (
         })
   }
   const authority = useQuery({
-    queryKey: ["roleProviderAdmin", chainId, kind, contract],
-    queryFn: readAdministrator,
-    enabled: !!publicClient,
+    queryKey: [
+      "roleProviderAdmin",
+      chainId,
+      kind,
+      contract,
+      isKeeperRole ? actor : null,
+    ],
+    queryFn: readAuthority,
+    enabled:
+      !!publicClient &&
+      (!isKeeperRole || (!!actor && chainId === SupportedChainId.Sepolia)),
     refetchInterval: 15_000,
   })
   const canWrite =
@@ -70,16 +91,19 @@ export const useRoleProviderAdmin = (
     (inSafe || !!walletClient?.account)
   const transaction = useMutation({
     mutationFn: async (tx: PartialTransaction) => {
+      const currentAuthority = canWrite && (await readAuthority())
       if (
-        !canWrite ||
+        !currentAuthority ||
         !actor ||
         !publicClient ||
         !provider ||
         !isAddressEqual(tx.to as Address, contract) ||
-        !isAddressEqual(actor, await readAdministrator())
+        !isAddressEqual(actor, currentAuthority)
       ) {
         throw Error(
-          "Connect the current administrator wallet on the selected network.",
+          isKeeperRole
+            ? "Connect a registry keeper wallet on Sepolia."
+            : "Connect the current administrator wallet on the selected network.",
         )
       }
       if (inSafe) {
@@ -109,9 +133,9 @@ export const useRoleProviderAdmin = (
       }
     },
     onSuccess: async () => {
-      if (kind === "kycFactory") {
+      if (kind !== "hooks") {
         await client.invalidateQueries({
-          queryKey: ["kycFactory", chainId, contract],
+          queryKey: [kind, chainId, contract],
         })
         return
       }
@@ -141,6 +165,7 @@ export const useRoleProviderAdmin = (
   })
 
   return {
+    isKeeperRole,
     publicClient,
     provider,
     actor,

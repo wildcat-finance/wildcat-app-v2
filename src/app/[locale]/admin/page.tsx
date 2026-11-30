@@ -3,9 +3,11 @@
 import { useState } from "react"
 
 import { Box } from "@mui/material"
+import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
 import { useTranslation } from "react-i18next"
 
 import AuthWrapper from "@/components/AuthWrapper"
+import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 
 import {
   AdminSectionSwitcher,
@@ -15,6 +17,7 @@ import { BorrowerAllowancesSection } from "./components/BorrowerAllowancesSectio
 import { BorrowerInvitesTable } from "./components/BorrowerInvitesTable"
 import { BorrowersTable } from "./components/BorrowersTable"
 import { KycAdminSection } from "./components/KycAdminSection"
+import { LenderRegistrySection } from "./components/LenderRegistrySection"
 
 const AdminPageContainer = {
   height: "calc(100vh - 43px - 43px - 52px)",
@@ -26,13 +29,17 @@ const AdminPageContainer = {
 const AdminPage = () => {
   const { t } = useTranslation()
 
-  const [activeSection, setActiveSection] =
-    useState<AdminSection>("invitations")
+  const { chainId } = useSelectedNetwork()
+  const showRegistry = chainId === SupportedChainId.Sepolia
+  const [section, setActiveSection] = useState<AdminSection>("invitations")
+  const activeSection =
+    section === "registry" && !showRegistry ? "invitations" : section
 
   return (
     <AuthWrapper requiresAdmin title={t("admin.title")}>
       <Box sx={AdminPageContainer}>
         <AdminSectionSwitcher
+          showRegistry={showRegistry}
           activeSection={activeSection}
           setActiveSection={setActiveSection}
         />
@@ -40,6 +47,7 @@ const AdminPage = () => {
         {activeSection === "borrowers" && <BorrowersTable />}
         {activeSection === "kyc" && <KycAdminSection />}
         {activeSection === "allowances" && <BorrowerAllowancesSection />}
+        {activeSection === "registry" && <LenderRegistrySection />}
       </Box>
     </AuthWrapper>
   )

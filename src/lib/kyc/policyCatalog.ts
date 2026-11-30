@@ -35,7 +35,7 @@ export function buildKycPolicy(rules: FlagRules): KycBankPolicy[] {
   return [{ bank: KycBanks.core, requiredMask, forbiddenMask }]
 }
 
-const restrictions = {
+export const RESTRICTION_FLAGS = {
   blacklisted: "admin.kyc.flags.blacklisted",
   locked: "admin.kyc.flags.locked",
   paused: "admin.kyc.flags.paused",
@@ -54,7 +54,7 @@ export function describeKycMask(
       labels.push(t("admin.kyc.flags.allRestrictions"))
       remaining &= ~KycMasks.allRestrictions
     }
-    const flags = { ...restrictions, ...POLICY_FLAGS }
+    const flags = { ...RESTRICTION_FLAGS, ...POLICY_FLAGS }
     const keys = Object.keys(flags) as (keyof typeof flags)[]
     keys.forEach((flag) => {
       if (remaining & KycMasks[flag]) {

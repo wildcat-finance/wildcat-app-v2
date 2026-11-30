@@ -5,6 +5,7 @@ import {
   getDeploymentAddress,
   iOpenTermHooksAbi,
   KycMasks,
+  kycRegistryAbi,
   kycRoleProviderFactoryAbi,
   SupportedChainId,
 } from "@wildcatfi/wildcat-sdk"
@@ -18,6 +19,7 @@ import {
 
 import { BorrowerAllowancesSection } from "@/app/[locale]/admin/components/BorrowerAllowancesSection"
 import { KycAdminSection } from "@/app/[locale]/admin/components/KycAdminSection"
+import { LenderRegistrySection } from "@/app/[locale]/admin/components/LenderRegistrySection"
 import { useEthersProvider } from "@/hooks/useEthersSigner"
 
 import { MarketRoleProviders } from "./MarketRoleProviders"
@@ -28,6 +30,7 @@ const lender = "0x2222222222222222222222222222222222222222"
 const hooks = "0x3333333333333333333333333333333333333333"
 const openProvider = getDeploymentAddress(chainId, "OpenAccessRoleProvider")
 const factory = getDeploymentAddress(chainId, "KYCRoleProviderFactory")
+const registry = getDeploymentAddress(chainId, "KYCRegistry")
 const mockWallet = jest.fn()
 const mockSafe = jest.fn()
 const mockSelected = jest.fn()
@@ -299,6 +302,146 @@ it("reports a reverted Safe execution without adding a policy to the catalog", a
   expect(mockCall).toHaveBeenCalledWith(
     expect.objectContaining({ account: admin }),
   )
+})
+
+function mockRegistryReads(
+  wallets: Address[],
+  flags = 0n,
+  keeper = admin as Address,
+) {
+  mockRead.mockImplementation(async ({ functionName, args }) => {
+    if (functionName === "isKeeper") return args[0] === keeper
+    if (functionName === "getRegisteredLenders")
+      return wallets.slice(Number(args[0]), Number(args[1]))
+    throw Error(functionName)
+  })
+  mockRpc.mockImplementation(async ({ method, params }) => {
+    if (method === "eth_blockNumber") return "0x7"
+    const [call, block] = params
+    expect(block).toBe("0x7")
+    expect(call.to.toLowerCase()).toBe(registry.toLowerCase())
+    const { functionName, args } = decodeFunctionData({
+      abi: kycRegistryAbi,
+      data: call.data,
+    })
+    let value: number | bigint
+    if (functionName === "isRegistered")
+      value = wallets.includes(args[0]) ? 1 : 0
+    else if (functionName === "getFlags") value = flags
+    else if (functionName === "getExpiringMask")
+      value = flags === 0n ? 0n : KycMasks.verified
+    else if (functionName === "getBitExpiry") value = 1893456000
+    else throw Error(functionName)
+    return numberToHex(value, { size: 32 })
+  })
+}
+
+it("filters registered lenders and sends only the edited core flags with Wildcat provenance", async () => {
+  const current =
+    KycMasks.verified + KycMasks.countryUS + KycMasks.locked + 2n ** 200n
+  mockRegistryReads([hooks, lender], current)
+  mount(<LenderRegistrySection />)
+  await screen.findByRole("button", { name: new RegExp(hooks) })
+  fireEvent.change(screen.getByLabelText("admin.registry.search"), {
+    target: { value: "22222" },
+  })
+  expect(screen.queryByRole("button", { name: new RegExp(hooks) })).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(lender) }))
+  const verified = await screen.findByLabelText("admin.kyc.flags.verified", {
+    exact: false,
+  })
+  expect((verified as HTMLInputElement).checked).toBe(true)
+  expect(screen.getByText("admin.registry.expiry")).toBeTruthy()
+  const save = screen.getByRole("button", {
+    name: "admin.registry.save",
+  }) as HTMLButtonElement
+  expect(save.disabled).toBe(true)
+  fireEvent.click(screen.getByLabelText("admin.kyc.flags.countryNonUS"))
+  expect(
+    (screen.getByLabelText("admin.kyc.flags.countryUS") as HTMLInputElement)
+      .checked,
+  ).toBe(false)
+  fireEvent.click(screen.getByLabelText("admin.kyc.flags.locked"))
+  fireEvent.click(save)
+  await screen.findByText("common.kyc.confirmed")
+  const [{ to, data }] = mockSend.mock.calls[0]
+  expect(to.toLowerCase()).toBe(registry.toLowerCase())
+  expect(decodeFunctionData({ abi: kycRegistryAbi, data })).toEqual({
+    functionName: "syncFlags",
+    args: [
+      [],
+      [
+        {
+          account: lender,
+          bank: 0,
+          setMask: KycMasks.countryNonUS,
+          clearMask: KycMasks.countryUS + KycMasks.locked,
+          sourceId: 1,
+        },
+      ],
+      [],
+    ],
+  })
+})
+
+it("opens a new demo wallet from an empty registry and lists it after its first flag confirms", async () => {
+  const wallets: Address[] = []
+  mockRegistryReads(wallets)
+  mockReceipt.mockImplementationOnce(async () => {
+    wallets.push(lender)
+    return { status: "success" }
+  })
+  mount(<LenderRegistrySection />)
+  await screen.findByText("admin.registry.empty")
+  const search = screen.getByLabelText("admin.registry.search")
+  fireEvent.change(search, { target: { value: zeroAddress } })
+  await screen.findByText("common.kyc.invalidAddress")
+  fireEvent.change(search, { target: { value: lender } })
+  fireEvent.click(screen.getByRole("button", { name: "admin.registry.open" }))
+  await screen.findByText("admin.registry.firstFlag")
+  fireEvent.click(screen.getByLabelText("admin.kyc.flags.verified"))
+  fireEvent.click(screen.getByRole("button", { name: "admin.registry.save" }))
+  await screen.findByRole("button", { name: new RegExp(lender) })
+  expect(screen.queryByRole("dialog")).toBeNull()
+})
+
+it("requires the actual registry keeper, including when a Safe is connected", async () => {
+  mockRegistryReads([lender], 0n, admin)
+  mockSafe.mockReturnValue({
+    connected: true,
+    safe: { chainId, safeAddress: hooks },
+    sdk: {},
+  })
+  mount(<LenderRegistrySection />)
+  await screen.findByText("admin.registry.keeperOnly")
+  fireEvent.click(
+    await screen.findByRole("button", { name: new RegExp(lender) }),
+  )
+  const verified = (await screen.findByLabelText(
+    "admin.kyc.flags.verified",
+  )) as HTMLInputElement
+  expect(verified.disabled).toBe(true)
+  expect(mockRead).toHaveBeenCalledWith(
+    expect.objectContaining({ functionName: "isKeeper", args: [hooks] }),
+  )
+  expect(mockSend).not.toHaveBeenCalled()
+})
+
+it("rechecks keeper access before sending and keeps the edit on revocation", async () => {
+  mockRegistryReads([lender])
+  mount(<LenderRegistrySection />)
+  fireEvent.click(
+    await screen.findByRole("button", { name: new RegExp(lender) }),
+  )
+  const verified = (await screen.findByLabelText(
+    "admin.kyc.flags.verified",
+  )) as HTMLInputElement
+  fireEvent.click(verified)
+  mockRegistryReads([lender], 0n, hooks)
+  fireEvent.click(screen.getByRole("button", { name: "admin.registry.save" }))
+  await screen.findByRole("alert")
+  expect(verified.checked).toBe(true)
+  expect(mockSend).not.toHaveBeenCalled()
 })
 
 function mockAllowanceReads(

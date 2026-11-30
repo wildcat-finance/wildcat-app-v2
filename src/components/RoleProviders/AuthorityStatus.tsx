@@ -14,6 +14,7 @@ export function AuthorityStatus({
 }) {
   const { t } = useTranslation()
   const {
+    isKeeperRole,
     authority,
     actor,
     correctChain,
@@ -28,17 +29,31 @@ export function AuthorityStatus({
       </Typography>
     )
   let message
-  if (!actor) message = t("common.kyc.connect")
+  if (!actor)
+    message = t(
+      isKeeperRole ? "admin.registry.connectKeeper" : "common.kyc.connect",
+    )
   else if (!correctChain) message = t("common.kyc.network")
   else if (authority.isError)
     return (
       <Typography variant="text3" color={COLORS.wildWatermelon} role="alert">
-        {t("common.kyc.authorityError")}
+        {t(
+          isKeeperRole
+            ? "admin.registry.keeperError"
+            : "common.kyc.authorityError",
+        )}
       </Typography>
     )
-  else if (!authority.data) message = t("common.kyc.checkingAuthority")
+  else if (authority.isPending)
+    message = t(
+      isKeeperRole
+        ? "admin.registry.checkingKeeper"
+        : "common.kyc.checkingAuthority",
+    )
   else if (!canWrite)
-    message = t("common.kyc.adminOnly", { address: authority.data })
+    message = isKeeperRole
+      ? t("admin.registry.keeperOnly")
+      : t("common.kyc.adminOnly", { address: authority.data })
   else if (showTransaction && transaction.isPending)
     message = t("common.kyc.pending")
   else if (showTransaction && transaction.isSuccess)
