@@ -46,19 +46,29 @@ const baseData = {
 
 describe("create market validation schema", () => {
   it.each([
-    [SupportedChainId.Sepolia, 730],
-    [SupportedChainId.PlasmaTestnet, 365],
-    [SupportedChainId.Mainnet, 730],
-    [SupportedChainId.PlasmaMainnet, 730],
+    [SupportedChainId.Sepolia, undefined, 730],
+    [SupportedChainId.PlasmaTestnet, undefined, 730],
+    [SupportedChainId.PlasmaMainnet, undefined, 730],
+    [SupportedChainId.Mainnet, undefined, 365],
+    [
+      SupportedChainId.Mainnet,
+      "0x7e49CabA6FB53CDc70CD98829731A2b8d76dfc36",
+      365,
+    ],
+    [
+      SupportedChainId.Mainnet,
+      "0x731c775385d0efb2caC61074Ba2d885D343A09cD",
+      730,
+    ],
   ] as const)(
-    "accepts the last fixed-term day on chain %i and rejects the next",
-    (chainId, days) => {
+    "accepts the last fixed-term day on chain %i for template %s and rejects the next",
+    (chainId, template, days) => {
       const market = { ...baseData, marketType: "fixedTerm" }
       const limit = pickerDateToUtcMaturity(
         utcTodayAsPickerDate().add(days, "days"),
       )
       const validation = createMarketValidationSchema(
-        getMaxFixedTermDays(chainId),
+        getMaxFixedTermDays(chainId, template),
       )
       expect(
         validation.safeParse({ ...market, fixedTermEndTime: limit }).success,

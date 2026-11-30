@@ -150,7 +150,7 @@ export const useNewMarketForm = (
     mode: "onBlur",
   })
 
-  const { trigger, watch } = form
+  const { getValues, trigger, watch } = form
   const [marketType, periodDuration, withdrawalWindowDuration] = watch([
     "marketType",
     "periodDuration",
@@ -160,6 +160,15 @@ export const useNewMarketForm = (
   useEffect(() => {
     trigger(["periodDuration", "withdrawalWindowDuration"])
   }, [marketType, periodDuration, trigger, withdrawalWindowDuration])
+
+  useEffect(() => {
+    if (
+      marketType === "fixedTerm" &&
+      getValues("fixedTermEndTime") !== undefined
+    ) {
+      trigger("fixedTermEndTime")
+    }
+  }, [getValues, marketType, maxFixedTermDays, trigger])
 
   return form
 }

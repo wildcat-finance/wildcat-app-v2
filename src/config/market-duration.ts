@@ -1,14 +1,24 @@
 import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
 
 const FIXED_TERM_DURATION_LIMITS = {
-  [SupportedChainId.Mainnet]: 730,
+  [SupportedChainId.Mainnet]: 365,
   [SupportedChainId.Sepolia]: 730,
   [SupportedChainId.PlasmaMainnet]: 730,
-  [SupportedChainId.PlasmaTestnet]: 365,
+  [SupportedChainId.PlasmaTestnet]: 730,
 } as const satisfies Record<SupportedChainId, number>
 
-export const getMaxFixedTermDays = (chainId: SupportedChainId) =>
-  FIXED_TERM_DURATION_LIMITS[chainId]
+// Ethereum defaults to 365 days. Existing policies from this template allow 730.
+const ETHEREUM_TWO_YEAR_FIXED_TERM_TEMPLATE =
+  "0x731c775385d0efb2cac61074ba2d885d343a09cd"
+
+export const getMaxFixedTermDays = (
+  chainId: SupportedChainId,
+  hooksTemplate?: string,
+) =>
+  chainId === SupportedChainId.Mainnet &&
+  hooksTemplate?.toLowerCase() === ETHEREUM_TWO_YEAR_FIXED_TERM_TEMPLATE
+    ? 730
+    : FIXED_TERM_DURATION_LIMITS[chainId]
 
 /**
  * Periodic-term schedule bounds. These MUST mirror the constants enforced by the

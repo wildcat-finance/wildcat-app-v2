@@ -9,6 +9,7 @@ import SvgIcon from "@mui/material/SvgIcon"
 import {
   DepositAccess,
   HooksKind,
+  type HooksTemplate,
   SupportedChainId,
   Token,
   TransferAccess,
@@ -239,7 +240,12 @@ export default function CreateMarketPage() {
   const currentNumber = steps.find((step) => step.step === currentStep)?.number
   const currentTitle = steps.find((step) => step.step === currentStep)?.title
 
-  const maxFixedTermDays = getMaxFixedTermDays(targetChainId)
+  const [selectedHooksTemplate, setSelectedHooksTemplate] =
+    useState<HooksTemplate>()
+  const maxFixedTermDays = getMaxFixedTermDays(
+    targetChainId,
+    selectedHooksTemplate?.hooksTemplate,
+  )
   const newMarketForm = useNewMarketForm(maxFixedTermDays)
   const implementationTypeWatch = newMarketForm.watch("implementationType")
   const flowVariant = getCreateMarketFlowVariant(implementationTypeWatch)
@@ -252,11 +258,11 @@ export default function CreateMarketPage() {
 
   const {
     selectedHooksInstance,
-    selectedHooksTemplate,
     hooksInstances,
     hooksTemplates,
     isFetched: hooksDataFetched,
   } = useNewMarketHooksData(newMarketForm, {
+    setSelectedHooksTemplate,
     preserveUnavailablePolicy: hasCommittedCreateMarketDeployment(signingDraft),
   })
 

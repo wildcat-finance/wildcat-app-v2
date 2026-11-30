@@ -67,16 +67,17 @@ export function useNewMarketHooksData(
   form: NewMarketFormType,
   {
     preserveUnavailablePolicy = false,
-  }: { preserveUnavailablePolicy?: boolean } = {},
+    setSelectedHooksTemplate,
+  }: {
+    preserveUnavailablePolicy?: boolean
+    setSelectedHooksTemplate: (template: HooksTemplate | undefined) => void
+  },
 ) {
   const { data: hooksData, ...queryData } = useGetBorrowerHooksData()
   const { chainId } = useCurrentNetwork()
   const { getValues, setValue } = form
   const [selectedHooksInstance, setSelectedHooksInstance] = useState<
     HooksInstance | undefined
-  >(undefined)
-  const [selectedHooksTemplate, setSelectedHooksTemplate] = useState<
-    HooksTemplate | undefined
   >(undefined)
 
   const policyValue = form.watch("policy")
@@ -140,6 +141,7 @@ export function useNewMarketHooksData(
     marketType,
     policyValue,
     preserveUnavailablePolicy,
+    setSelectedHooksTemplate,
     setValue,
     targetHooksFactory,
     targetMarketKind,
@@ -171,7 +173,6 @@ export function useNewMarketHooksData(
 
   return {
     selectedHooksInstance,
-    selectedHooksTemplate,
     hooksKind: MARKET_TYPE_TO_HOOKS_KIND[marketType] ?? HooksKind.Unknown,
     hooksInstances:
       hooksData?.hooksInstances.filter((instance) =>

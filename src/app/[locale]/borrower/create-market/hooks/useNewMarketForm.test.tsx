@@ -31,6 +31,31 @@ const setPeriodicTerms = (
   form.setValue("withdrawalWindowDuration", withdrawalWindowDuration)
 }
 
+it("revalidates a fixed maturity when the selected policy limit changes", async () => {
+  const { result, rerender } = renderHook(
+    ({ days }) => {
+      const form = useNewMarketForm(days)
+      return { form, errors: form.formState.errors }
+    },
+    { initialProps: { days: 730 } },
+  )
+  const maturity = Math.floor(Date.now() / 1000) + 500 * DAY
+  act(() => {
+    result.current.form.setValue("marketType", "fixedTerm")
+    result.current.form.setValue("fixedTermEndTime", maturity)
+  })
+
+  rerender({ days: 365 })
+  await waitFor(() => {
+    expect(result.current.errors.fixedTermEndTime).toBeDefined()
+  })
+  rerender({ days: 730 })
+  await waitFor(() => {
+    expect(result.current.errors.fixedTermEndTime).toBeUndefined()
+  })
+  expect(result.current.form.getValues("fixedTermEndTime")).toBe(maturity)
+})
+
 describe("useNewMarketForm periodic term field validation", () => {
   it("validates a sub-minimum period while the rest of the form is incomplete", async () => {
     const { result } = renderNewMarketForm()
