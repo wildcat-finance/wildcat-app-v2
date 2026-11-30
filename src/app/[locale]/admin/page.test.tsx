@@ -19,6 +19,9 @@ jest.mock("react-i18next", () => ({
 jest.mock("./components/KycAdminSection", () => ({
   KycAdminSection: () => <div>Policy catalog</div>,
 }))
+jest.mock("./components/BorrowerAllowancesSection", () => ({
+  BorrowerAllowancesSection: () => <div>Allowance editor</div>,
+}))
 jest.mock("./components/BorrowersTable", () => ({
   BorrowersTable: () => <div>Borrowers table</div>,
 }))
@@ -48,10 +51,13 @@ it.each([
     ).toBeNull()
     expect(screen.queryByText("Invitations table")).toBeNull()
     expect(screen.queryByText("Policy catalog")).toBeNull()
+    expect(
+      screen.queryByRole("button", { name: "admin.allowances.title" }),
+    ).toBeNull()
   },
 )
 
-it("switches all three admin sections in place", async () => {
+it("switches the four admin sections in place", async () => {
   render(<AdminPage />)
   await screen.findByText("Invitations table")
   const url = window.location.href
@@ -60,10 +66,19 @@ it("switches all three admin sections in place", async () => {
   expect(kyc.getAttribute("aria-pressed")).toBe("true")
   expect(screen.getByText("Policy catalog")).toBeTruthy()
   expect(screen.queryByText("Invitations table")).toBeNull()
+  const allowances = screen.getByRole("button", {
+    name: "admin.allowances.title",
+  })
+  fireEvent.click(allowances)
+  expect(allowances.getAttribute("aria-pressed")).toBe("true")
+  expect(screen.getByText("Allowance editor")).toBeTruthy()
+  expect(screen.queryByText("Borrowers table")).toBeNull()
+  expect(screen.queryByText("Policy catalog")).toBeNull()
   fireEvent.click(
     screen.getByRole("button", { name: "admin.borrowers.registeredTitle" }),
   )
   expect(screen.getByText("Borrowers table")).toBeTruthy()
+  expect(screen.queryByText("Allowance editor")).toBeNull()
   expect(screen.queryByText("Policy catalog")).toBeNull()
   fireEvent.click(
     screen.getByRole("button", { name: "admin.invites.pendingTitle" }),

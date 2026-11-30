@@ -111,7 +111,7 @@ export const useRoleProviderAdmin = (
     onSuccess: async () => {
       if (kind === "kycFactory") {
         await client.invalidateQueries({
-          queryKey: ["kycPolicies", chainId, contract],
+          queryKey: ["kycFactory", chainId, contract],
         })
         return
       }

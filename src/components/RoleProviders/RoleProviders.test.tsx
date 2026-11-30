@@ -8,8 +8,15 @@ import {
   kycRoleProviderFactoryAbi,
   SupportedChainId,
 } from "@wildcatfi/wildcat-sdk"
-import { type Address, decodeFunctionData, type Hex, zeroAddress } from "viem"
+import {
+  type Address,
+  decodeFunctionData,
+  type Hex,
+  numberToHex,
+  zeroAddress,
+} from "viem"
 
+import { BorrowerAllowancesSection } from "@/app/[locale]/admin/components/BorrowerAllowancesSection"
 import { KycAdminSection } from "@/app/[locale]/admin/components/KycAdminSection"
 import { useEthersProvider } from "@/hooks/useEthersSigner"
 
@@ -47,6 +54,7 @@ const mockCall = jest.fn()
 const mockWait = jest.fn()
 const mockEstimate = jest.fn()
 const mockMulticall = jest.fn()
+const mockRpc = jest.fn()
 const connected = useEthersProvider as jest.MockedFunction<
   typeof useEthersProvider
 >
@@ -82,6 +90,7 @@ beforeEach(() => {
   mockReceipt.mockResolvedValue({ status: "success" })
   mockEstimate.mockReset().mockResolvedValue(BigInt(31000))
   mockMulticall.mockReset().mockResolvedValue([])
+  mockRpc.mockReset()
   connected.mockReturnValue({
     publicClient: {
       getBytecode: mockBytecode,
@@ -97,7 +106,7 @@ beforeEach(() => {
       chain: { id: chainId },
       sendTransaction: mockSend,
     },
-    provider: { waitForTransaction: mockWait },
+    provider: { request: mockRpc, waitForTransaction: mockWait },
     targetChainId: chainId,
   } as unknown as ReturnType<typeof useEthersProvider>)
 })
@@ -278,6 +287,126 @@ it("reports a reverted Safe execution without adding a policy to the catalog", a
   expect(mockCall).toHaveBeenCalledWith(
     expect.objectContaining({ account: admin }),
   )
+})
+
+function mockAllowanceReads(
+  slots: (borrower: Address) => { allowance: number; usedSlots: number },
+) {
+  mockRpc.mockImplementation(async ({ method, params }) => {
+    if (method === "eth_blockNumber") return "0x7"
+    expect(method).toBe("eth_call")
+    const [call, block] = params
+    expect(block).toBe("0x7")
+    expect(call.to.toLowerCase()).toBe(factory.toLowerCase())
+    const { functionName, args } = decodeFunctionData({
+      abi: kycRoleProviderFactoryAbi,
+      data: call.data,
+    })
+    if (functionName !== "borrowerAllowance" && functionName !== "usedSlots")
+      throw Error(functionName)
+    const current = slots(args[0])
+    return numberToHex(
+      functionName === "usedSlots" ? current.usedSlots : current.allowance,
+      { size: 32 },
+    )
+  })
+}
+
+it("sets an absolute allowance below usage and refreshes it after the receipt", async () => {
+  let allowance = 4
+  mockAllowanceReads(() => ({ allowance, usedSlots: 2 }))
+  mockSend.mockImplementation(async ({ to, data }) => {
+    expect(to.toLowerCase()).toBe(factory.toLowerCase())
+    expect(
+      decodeFunctionData({ abi: kycRoleProviderFactoryAbi, data }),
+    ).toEqual({
+      functionName: "setBorrowerAllowance",
+      args: [lender, 0],
+    })
+    return "0xabc"
+  })
+  mockReceipt.mockImplementationOnce(async () => {
+    allowance = 0
+    return { status: "success" }
+  })
+  mount(<BorrowerAllowancesSection />)
+  const address = screen.getByLabelText("admin.allowances.address")
+  fireEvent.change(address, { target: { value: zeroAddress } })
+  expect(screen.getByText("common.kyc.invalidAddress")).toBeTruthy()
+  expect(mockRpc).not.toHaveBeenCalled()
+  fireEvent.change(address, { target: { value: lender } })
+  const field = await screen.findByDisplayValue("4")
+  const save = screen.getByRole("button", {
+    name: "admin.allowances.save",
+  }) as HTMLButtonElement
+  expect(save.disabled).toBe(true)
+  fireEvent.change(field, { target: { value: "4294967295" } })
+  expect(save.disabled).toBe(false)
+  const invalidTotals = ["4294967296", "-1", "0.5", "1e3", ""]
+  invalidTotals.forEach((value) => {
+    fireEvent.change(field, { target: { value } })
+    expect(save.disabled).toBe(true)
+  })
+  fireEvent.change(field, { target: { value: "0" } })
+  expect(screen.getByText("admin.allowances.belowUsage")).toBeTruthy()
+  fireEvent.click(save)
+  await screen.findByText("common.kyc.confirmed")
+  expect(
+    screen.getByText("admin.allowances.current").nextElementSibling
+      ?.textContent,
+  ).toBe("0")
+  expect(
+    screen.getByText("admin.allowances.used").nextElementSibling?.textContent,
+  ).toBe("2")
+  expect(
+    screen.getByText("admin.allowances.available").nextElementSibling
+      ?.textContent,
+  ).toBe("0")
+  expect(save.disabled).toBe(true)
+  expect(mockSend).toHaveBeenCalledTimes(1)
+})
+
+it("clears the previous borrower's draft and retries a failed lookup for the new address", async () => {
+  let offline = true
+  mockAllowanceReads((borrower) => {
+    if (borrower === hooks && offline) throw Error("RPC unavailable")
+    return { allowance: borrower === hooks ? 7 : 4, usedSlots: 1 }
+  })
+  mount(<BorrowerAllowancesSection />)
+  const address = screen.getByLabelText("admin.allowances.address")
+  fireEvent.change(address, { target: { value: lender } })
+  fireEvent.change(await screen.findByDisplayValue("4"), {
+    target: { value: "50" },
+  })
+  fireEvent.change(address, { target: { value: hooks } })
+  const retry = await screen.findByRole("button", {
+    name: "common.buttons.retry",
+  })
+  expect(screen.queryByDisplayValue("50")).toBeNull()
+  expect(
+    screen.queryByRole("button", { name: "admin.allowances.save" }),
+  ).toBeNull()
+  offline = false
+  fireEvent.click(retry)
+  await screen.findByDisplayValue("7")
+  expect(
+    screen.getByText("admin.allowances.available").nextElementSibling
+      ?.textContent,
+  ).toBe("6")
+  expect(mockSend).not.toHaveBeenCalled()
+})
+
+it("allows lookup while reserving allowance changes for the factory administrator", async () => {
+  mockWallet.mockReturnValue({ address: lender, chainId })
+  mockAllowanceReads(() => ({ allowance: 3, usedSlots: 1 }))
+  mount(<BorrowerAllowancesSection />)
+  fireEvent.change(screen.getByLabelText("admin.allowances.address"), {
+    target: { value: lender },
+  })
+  const field = (await screen.findByDisplayValue("3")) as HTMLInputElement
+  expect(field.disabled).toBe(true)
+  await screen.findByText("common.kyc.adminOnly")
+  expect(mockSend).not.toHaveBeenCalled()
 })
 
 it("manages the market's shared policy and distinguishes a zero TTL from absence", async () => {

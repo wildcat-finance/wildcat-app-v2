@@ -1,5 +1,18 @@
 {
   "admin": {
+    "allowances": {
+      "title": "Borrower allowances",
+      "description": "Set how many market slots a borrower can reserve across all KYC policies.",
+      "address": "Borrower address",
+      "current": "Total allowance",
+      "used": "Slots in use",
+      "available": "Slots available",
+      "newTotal": "New total allowance",
+      "save": "Set allowance",
+      "invalidTotal": "Enter a whole number from 0 to 4,294,967,295.",
+      "belowUsage": "Existing slots stay active. This leaves no slots available for new reservations.",
+      "lookupError": "Could not load this borrower’s allowance."
+    },
     "kyc": {
       "adminTitle": "KYC policies",
       "create": "Create policy",

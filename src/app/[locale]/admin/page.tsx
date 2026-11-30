@@ -11,6 +11,7 @@ import {
   AdminSectionSwitcher,
   type AdminSection,
 } from "./components/AdminSectionSwitcher"
+import { BorrowerAllowancesSection } from "./components/BorrowerAllowancesSection"
 import { BorrowerInvitesTable } from "./components/BorrowerInvitesTable"
 import { BorrowersTable } from "./components/BorrowersTable"
 import { KycAdminSection } from "./components/KycAdminSection"
@@ -38,6 +39,7 @@ const AdminPage = () => {
         {activeSection === "invitations" && <BorrowerInvitesTable />}
         {activeSection === "borrowers" && <BorrowersTable />}
         {activeSection === "kyc" && <KycAdminSection />}
+        {activeSection === "allowances" && <BorrowerAllowancesSection />}
       </Box>
     </AuthWrapper>
   )

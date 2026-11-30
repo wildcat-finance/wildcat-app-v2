@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 
 import { COLORS } from "@/theme/colors"
 
-export type AdminSection = "invitations" | "borrowers" | "kyc"
+export type AdminSection = "invitations" | "borrowers" | "kyc" | "allowances"
 
 const SwitcherButton = ({
   label,
@@ -66,6 +66,12 @@ export const AdminSectionSwitcher = ({
       <SwitcherButton
         label={t("admin.kyc.adminTitle")}
         section="kyc"
+        activeSection={activeSection}
+        onSetSection={setActiveSection}
+      />
+      <SwitcherButton
+        label={t("admin.allowances.title")}
+        section="allowances"
         activeSection={activeSection}
         onSetSection={setActiveSection}
       />

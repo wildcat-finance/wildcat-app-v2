@@ -55,7 +55,7 @@ export function CreateKycPolicyDialog({
   const hasRequired = banks[0].requiredMask !== 0n
   const hash = getKycPolicyHash(banks)
   const match = useQuery({
-    queryKey: ["kycPolicies", chainId, factory, "hash", hash],
+    queryKey: ["kycFactory", chainId, factory, "policyHash", hash],
     enabled: !!publicClient && hasRequired,
     queryFn: () =>
       publicClient!.readContract({

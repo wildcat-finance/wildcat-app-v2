@@ -41,7 +41,7 @@ function PolicyCatalog({
   const admin = useRoleProviderAdmin(chainId, factory, "kycFactory")
   const { publicClient } = admin
   const catalog = useQuery({
-    queryKey: ["kycPolicies", chainId, factory, "page", page],
+    queryKey: ["kycFactory", chainId, factory, "policyPage", page],
     enabled: !!publicClient,
     queryFn: () => readKycPolicyPage(publicClient!, factory, page),
     refetchInterval: 30_000,
