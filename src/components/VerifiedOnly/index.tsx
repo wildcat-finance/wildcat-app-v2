@@ -16,9 +16,14 @@ import { VerificationShieldIcon } from "./VerificationShieldIcon"
 export const VerifiedOnlyChip = ({
   size = "small",
 }: {
-  size?: "small" | "medium"
+  size?: "small" | "medium" | "mobile"
 }) => {
   const { t } = useTranslation()
+  const padding = {
+    small: "0 4px 0 2px",
+    medium: "2px 8px 2px 4px",
+    mobile: "0 8px 0 4px",
+  }[size]
 
   return (
     <Box
@@ -28,7 +33,7 @@ export const VerifiedOnlyChip = ({
         alignItems: "center",
         gap: "3px",
         width: "fit-content",
-        padding: size === "medium" ? "2px 8px 2px 4px" : "0 4px 0 2px",
+        padding,
         borderRadius: "20px",
         boxShadow: `inset 0 0 0 1px ${COLORS.hawkesBlue}`,
         flexShrink: 0,
@@ -37,7 +42,7 @@ export const VerifiedOnlyChip = ({
       <VerificationShieldIcon tone="blue" />
       <Typography
         component="span"
-        variant="text4"
+        variant={size === "mobile" ? "mobText4" : "text4"}
         color={COLORS.ultramarineBlue}
         sx={{ whiteSpace: "nowrap" }}
       >

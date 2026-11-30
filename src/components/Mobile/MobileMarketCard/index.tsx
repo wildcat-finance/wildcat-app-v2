@@ -372,8 +372,6 @@ export const MobileMarketCard = ({
           <WithdrawalCycleText seconds={marketItem.withdrawalBatchDuration} />
         </Box>
 
-        {marketItem.verifiedOnly && <VerifiedOnlyChip />}
-
         <Box
           sx={{
             display: "flex",
@@ -454,6 +452,7 @@ export const MobileMarketCard = ({
                 asset={marketItem.asset}
                 chainId={marketItem.chainId}
               />
+              {marketItem.verifiedOnly && <VerifiedOnlyChip size="mobile" />}
             </Box>
 
             <MarketPointsChip
