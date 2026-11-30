@@ -11,7 +11,6 @@ import {
 import { DesktopDatePicker } from "@mui/x-date-pickers"
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs"
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider"
-import { hasDeploymentAddress } from "@wildcatfi/wildcat-sdk"
 import { useRouter } from "next/navigation"
 import { useTranslation } from "react-i18next"
 
@@ -24,7 +23,6 @@ import ArrowLeftIcon from "@/assets/icons/sharpArrow_icon.svg"
 import { ExtendedSelect } from "@/components/@extended/ExtendedSelect"
 import { HorizontalInputLabel } from "@/components/HorisontalInputLabel"
 import { InputLabel } from "@/components/InputLabel"
-import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 import {
   mockedAccessControlOptions,
   mockedMarketTypesOptions,
@@ -76,12 +74,6 @@ export const MarketPolicyForm = ({
   maxFixedTermDays,
 }: MarketPolicyFormProps) => {
   const { t } = useTranslation()
-  const { chainId } = useSelectedNetwork()
-  const accessOptions = mockedAccessControlOptions.filter(
-    (option) =>
-      option.value !== "sharedKyc" ||
-      hasDeploymentAddress(chainId, "KYCRoleProvider"),
-  )
   const dispatch = useAppDispatch()
   const router = useRouter()
 
@@ -116,6 +108,15 @@ export const MarketPolicyForm = ({
     policyWatch === "createNewPolicy" || policyWatch === ""
   )
 
+  const accessOptions = mockedAccessControlOptions.filter(
+    (option) =>
+      option.value !== "sharedKyc" ||
+      (disableFields && accessControlWatch === "sharedKyc"),
+  )
+  const hasValidAccessControl = accessOptions.some(
+    (option) => option.value === accessControlWatch,
+  )
+
   const isStandardFormValid =
     !!policyWatch &&
     policyWatch.trim() !== "" &&
@@ -125,8 +126,7 @@ export const MarketPolicyForm = ({
     implementationTypeWatch.trim() !== "" &&
     !!marketTypeWatch &&
     marketTypeWatch.trim() !== "" &&
-    !!accessControlWatch &&
-    accessControlWatch.trim() !== "" &&
+    hasValidAccessControl &&
     !errors.fixedTermEndTime
 
   const isFixedFormValid =
@@ -138,8 +138,7 @@ export const MarketPolicyForm = ({
     implementationTypeWatch.trim() !== "" &&
     !!marketTypeWatch &&
     marketTypeWatch.trim() !== "" &&
-    !!accessControlWatch &&
-    accessControlWatch.trim() !== "" &&
+    hasValidAccessControl &&
     !!fixedTermEndTimeWatch &&
     !errors.fixedTermEndTime
 
@@ -150,8 +149,7 @@ export const MarketPolicyForm = ({
     policyNameWatch.trim() !== "" &&
     !!marketTypeWatch &&
     marketTypeWatch.trim() !== "" &&
-    !!accessControlWatch &&
-    accessControlWatch.trim() !== "" &&
+    hasValidAccessControl &&
     !!firstWithdrawalWindowStartWatch &&
     !!periodDurationWatch &&
     !!withdrawalWindowDurationWatch &&

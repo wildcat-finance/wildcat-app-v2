@@ -76,22 +76,15 @@ export const getCreateMarketRoleProviderInputs = ({
 }: CreateMarketRoleProviderInput): CreateMarketRoleProviderInputs => {
   if (hasExistingHooks) return {}
 
-  if (
-    accessControl === "sharedKyc" ||
-    accessControl === "defaultPullProvider"
-  ) {
-    const sharedKyc = accessControl === "sharedKyc"
-    if (sharedKyc && !hasDeploymentAddress(chainId, "KYCRoleProvider")) {
-      throw Error("Shared KYC is unavailable on this network")
-    }
+  if (accessControl === "defaultPullProvider") {
     return {
       existingProviders: [
         {
           providerAddress: getDeploymentAddress(
             chainId,
-            sharedKyc ? "KYCRoleProvider" : "OpenAccessRoleProvider",
+            "OpenAccessRoleProvider",
           ),
-          timeToLive: sharedKyc ? 0 : 90 * 86_400,
+          timeToLive: 90 * 86_400,
         },
       ],
       newProviderInputs: [],

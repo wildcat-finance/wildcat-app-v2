@@ -17,7 +17,7 @@ jest.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
 jest.mock("./components/KycAdminSection", () => ({
-  KycAdminSection: () => <div>Membership form</div>,
+  KycAdminSection: () => <div>Policy catalog</div>,
 }))
 jest.mock("./components/BorrowersTable", () => ({
   BorrowersTable: () => <div>Borrowers table</div>,
@@ -47,7 +47,7 @@ it.each([
       screen.queryByRole("button", { name: "admin.kyc.adminTitle" }),
     ).toBeNull()
     expect(screen.queryByText("Invitations table")).toBeNull()
-    expect(screen.queryByText("Membership form")).toBeNull()
+    expect(screen.queryByText("Policy catalog")).toBeNull()
   },
 )
 
@@ -58,13 +58,13 @@ it("switches all three admin sections in place", async () => {
   const kyc = screen.getByRole("button", { name: "admin.kyc.adminTitle" })
   fireEvent.click(kyc)
   expect(kyc.getAttribute("aria-pressed")).toBe("true")
-  expect(screen.getByText("Membership form")).toBeTruthy()
+  expect(screen.getByText("Policy catalog")).toBeTruthy()
   expect(screen.queryByText("Invitations table")).toBeNull()
   fireEvent.click(
     screen.getByRole("button", { name: "admin.borrowers.registeredTitle" }),
   )
   expect(screen.getByText("Borrowers table")).toBeTruthy()
-  expect(screen.queryByText("Membership form")).toBeNull()
+  expect(screen.queryByText("Policy catalog")).toBeNull()
   fireEvent.click(
     screen.getByRole("button", { name: "admin.invites.pendingTitle" }),
   )
@@ -77,9 +77,9 @@ it("opens on invitations after reloading from the KYC section", async () => {
   fireEvent.click(
     await screen.findByRole("button", { name: "admin.kyc.adminTitle" }),
   )
-  expect(screen.getByText("Membership form")).toBeTruthy()
+  expect(screen.getByText("Policy catalog")).toBeTruthy()
   page.unmount()
   render(<AdminPage />)
   await screen.findByText("Invitations table")
-  expect(screen.queryByText("Membership form")).toBeNull()
+  expect(screen.queryByText("Policy catalog")).toBeNull()
 })

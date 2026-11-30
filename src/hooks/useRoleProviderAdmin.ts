@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   baseAccessControlsErrorAbi,
   iOpenTermHooksAbi,
-  kycRoleProviderAbi,
+  kycRoleProviderFactoryAbi,
   type PartialTransaction,
   type SupportedChainId,
   toSafeTransactionInput,
@@ -24,7 +24,7 @@ import {
 export const useRoleProviderAdmin = (
   chainId: SupportedChainId,
   contract: Address,
-  kind: "kyc" | "hooks",
+  kind: "kycFactory" | "hooks",
 ) => {
   const { publicClient, walletClient, provider, targetChainId } =
     useEthersProvider({ chainId })
@@ -35,7 +35,10 @@ export const useRoleProviderAdmin = (
   const correctChain =
     targetChainId === chainId &&
     (inSafe ? safe.chainId : wallet.chainId) === chainId
-  const abi = kind === "kyc" ? kycRoleProviderAbi : baseAccessControlsErrorAbi
+  const abi =
+    kind === "kycFactory"
+      ? kycRoleProviderFactoryAbi
+      : baseAccessControlsErrorAbi
 
   const readAdministrator = async () => {
     if (!publicClient) throw Error("Network connection unavailable")
@@ -48,7 +51,7 @@ export const useRoleProviderAdmin = (
         })
       : publicClient.readContract({
           address: contract,
-          abi: kycRoleProviderAbi,
+          abi: kycRoleProviderFactoryAbi,
           functionName: "administrator",
         })
   }
@@ -106,19 +109,23 @@ export const useRoleProviderAdmin = (
       }
     },
     onSuccess: async () => {
-      invalidateMarketListQueries({ client, chainId })
-      if (kind === "hooks") {
-        client.invalidateQueries({
-          queryKey: QueryKeys.Borrower.GET_POLICY(chainId, contract),
+      if (kind === "kycFactory") {
+        await client.invalidateQueries({
+          queryKey: ["kycPolicies", chainId, contract],
         })
-        client.invalidateQueries({
-          queryKey: QueryKeys.Borrower.GET_HOOKS_DATA(chainId),
-        })
-        client.invalidateQueries({
-          queryKey: QueryKeys.Borrower.GET_HOOKS_DATA_WITH_SUBGRAPH(chainId),
-        })
+        return
       }
-      // One policy or shared list can affect accounts on several markets.
+      invalidateMarketListQueries({ client, chainId })
+      client.invalidateQueries({
+        queryKey: QueryKeys.Borrower.GET_POLICY(chainId, contract),
+      })
+      client.invalidateQueries({
+        queryKey: QueryKeys.Borrower.GET_HOOKS_DATA(chainId),
+      })
+      client.invalidateQueries({
+        queryKey: QueryKeys.Borrower.GET_HOOKS_DATA_WITH_SUBGRAPH(chainId),
+      })
+      // One hooks instance can affect accounts on several markets.
       await Promise.all([
         client.invalidateQueries({
           queryKey: ["roleProvider", chainId, contract],

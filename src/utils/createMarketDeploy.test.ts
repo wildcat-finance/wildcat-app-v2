@@ -295,7 +295,7 @@ describe("createMarketDeploy", () => {
   })
 })
 
-it("attaches the deployed shared KYC provider only for a new policy on a supported chain", () => {
+it("rejects a fresh deployment from a retired shared KYC draft", () => {
   const input = {
     accessControl: "sharedKyc",
     chainId: SupportedChainId.Sepolia,
@@ -303,19 +303,9 @@ it("attaches the deployed shared KYC provider only for a new policy on a support
     salt: "",
     hasExistingHooks: false,
   }
-  expect(getCreateMarketRoleProviderInputs(input)).toEqual({
-    existingProviders: [
-      {
-        providerAddress: getDeploymentAddress(
-          SupportedChainId.Sepolia,
-          "KYCRoleProvider",
-        ),
-        timeToLive: 0,
-      },
-    ],
-    newProviderInputs: [],
-    roleProviderFactory: zeroAddress,
-  })
+  expect(() => getCreateMarketRoleProviderInputs(input)).toThrow(
+    "Unsupported access-control selection",
+  )
   expect(
     getCreateMarketRoleProviderInputs({ ...input, hasExistingHooks: true }),
   ).toEqual({})
@@ -324,5 +314,5 @@ it("attaches the deployed shared KYC provider only for a new policy on a support
       ...input,
       chainId: SupportedChainId.Mainnet,
     }),
-  ).toThrow("unavailable")
+  ).toThrow("Unsupported access-control selection")
 })
