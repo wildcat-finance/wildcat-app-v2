@@ -18,6 +18,7 @@ import {
 import { useRouter } from "next/navigation"
 import { FieldErrors } from "react-hook-form"
 import { useTranslation } from "react-i18next"
+import { getAddress } from "viem"
 import { useAccount } from "wagmi"
 
 import {
@@ -34,6 +35,7 @@ import CircledCrossRed from "@/assets/icons/circledCrossRed_icon.svg"
 import Cross from "@/assets/icons/cross_icon.svg"
 import Docs from "@/assets/icons/docs_icon.svg"
 import { Loader } from "@/components/Loader"
+import { DeployedMarketKycAuthorization } from "@/components/RoleProviders/KycMarketAuthorization"
 import { toastError } from "@/components/Toasts"
 import { getMaxFixedTermDays } from "@/config/market-duration"
 import { DECLINE_MLA_ASSIGNMENT_MESSAGE } from "@/config/mla-rejection"
@@ -167,6 +169,7 @@ const FIELD_TO_STEP: Partial<
   implementationType: CreateMarketSteps.POLICY,
   marketType: CreateMarketSteps.POLICY,
   accessControl: CreateMarketSteps.POLICY,
+  kycPolicies: CreateMarketSteps.POLICY,
   fixedTermEndTime: CreateMarketSteps.POLICY,
   firstWithdrawalWindowStart: CreateMarketSteps.POLICY,
   periodDuration: CreateMarketSteps.POLICY,
@@ -268,6 +271,7 @@ export default function CreateMarketPage() {
 
   const {
     deployNewMarket,
+    deployedMarketAddress,
     resumeSafeDeployment,
     completeDeployedMarket,
     isDeploying,
@@ -1018,13 +1022,26 @@ export default function CreateMarketPage() {
       mlaSignature
     ) {
       if (!validateRepaymentTerms()) return
-      const roleProviderInputs = getCreateMarketRoleProviderInputs({
-        accessControl: marketParams.accessControl,
-        borrower: address,
-        chainId: targetChainId,
-        hasExistingHooks: !!selectedHooksInstance,
-        salt,
-      })
+      let roleProviderInputs: ReturnType<
+        typeof getCreateMarketRoleProviderInputs
+      >
+      try {
+        roleProviderInputs = getCreateMarketRoleProviderInputs({
+          accessControl: marketParams.accessControl,
+          borrower: address,
+          chainId: targetChainId,
+          hasExistingHooks: !!selectedHooksInstance,
+          kycPolicies: marketParams.kycPolicies,
+          salt,
+        })
+      } catch (error) {
+        toastError(
+          error instanceof Error
+            ? error.message
+            : t("borrower.createMarket.toasts.deploymentNotReady"),
+        )
+        return
+      }
       const realParams: DeployNewV2MarketParams = {
         timeSigned,
         deployFingerprint: getCreateMarketFormFingerprint(marketParams),
@@ -1051,6 +1068,10 @@ export default function CreateMarketPage() {
         hooksInstanceName: marketParams.policyName,
         salt,
         hooksAddress: selectedHooksInstance?.address,
+        kycPolicies:
+          !selectedHooksInstance && marketParams.accessControl === "kycPolicies"
+            ? marketParams.kycPolicies
+            : undefined,
         ...roleProviderInputs,
         minimumDeposit: marketParams.minimumDeposit,
         deployWrapper: marketParams.deployWrapper,
@@ -1293,7 +1314,12 @@ export default function CreateMarketPage() {
   }
 
   const handleGoToMarkets = () => {
-    router.push(`${ROUTES.borrower.root}`)
+    router.push(
+      newMarketForm.getValues("accessControl") === "kycPolicies" &&
+        deployedMarketAddress
+        ? `${ROUTES.borrower.market}/${deployedMarketAddress}?chainId=${targetChainId}`
+        : ROUTES.borrower.root,
+    )
   }
 
   useEffect(() => {
@@ -1605,6 +1631,12 @@ export default function CreateMarketPage() {
               </Box>
 
               <Box sx={DeployButtonContainer}>
+                {newMarketForm.getValues("accessControl") === "kycPolicies" &&
+                  deployedMarketAddress && (
+                    <DeployedMarketKycAuthorization
+                      market={getAddress(deployedMarketAddress)}
+                    />
+                  )}
                 {newMarketForm.getValues("mla") === "wildcatMLA" && (
                   <Button
                     variant="contained"
@@ -1621,7 +1653,11 @@ export default function CreateMarketPage() {
                   size="large"
                   fullWidth
                 >
-                  {t("borrower.createMarket.deploy.success.markets")}
+                  {t(
+                    newMarketForm.getValues("accessControl") === "kycPolicies"
+                      ? "borrower.kyc.viewMarket"
+                      : "borrower.createMarket.deploy.success.markets",
+                  )}
                 </Button>
               </Box>
             </Box>

@@ -8,9 +8,12 @@ import {
   type HooksInstance,
   HooksKind,
   type HooksTemplate,
+  SupportedChainId,
 } from "@wildcatfi/wildcat-sdk"
+import { getAddress, isAddress } from "viem"
 
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
+import { useKycMarketAuthorization } from "@/hooks/useKycMarketAuthorization"
 import { getPolicyAccessControl } from "@/utils/marketCapabilities"
 
 import { NewMarketFormType } from "./useNewMarketForm"
@@ -88,6 +91,19 @@ export function useNewMarketHooksData(
     chainId && hasHooksFactoryDeployment(chainId, targetMarketKind)
       ? getHooksFactoryAddress(chainId, targetMarketKind).toLowerCase()
       : undefined
+  const existingKyc = useKycMarketAuthorization(
+    chainId === SupportedChainId.Sepolia &&
+      targetHooksFactory &&
+      isAddress(policyValue) &&
+      !preserveUnavailablePolicy
+      ? {
+          hooksFactory: getAddress(targetHooksFactory),
+          hooks: getAddress(policyValue),
+        }
+      : undefined,
+    true,
+  )
+  const onlyKyc = existingKyc.data?.onlyKycPullProviders
 
   useEffect(() => {
     const selectedHooksKind = MARKET_TYPE_TO_HOOKS_KIND[marketType]
@@ -100,6 +116,12 @@ export function useNewMarketHooksData(
         ),
       )
       if (policyValue === "createNewPolicy") {
+        if (
+          !preserveUnavailablePolicy &&
+          getValues("accessControl") === "existingKycPolicies"
+        ) {
+          setValue("accessControl", "")
+        }
         const hooksTemplate = selectedHooksKind
           ? getDeployableHooksTemplate({
               hooksTemplates: hooksData.hooksTemplates,
@@ -126,10 +148,13 @@ export function useNewMarketHooksData(
               shouldValidate: true,
             },
           )
-          setValue(
-            "accessControl",
-            getPolicyAccessControl(hooksInstance.roleProviders),
-          )
+          if (!preserveUnavailablePolicy)
+            setValue(
+              "accessControl",
+              onlyKyc
+                ? "existingKycPolicies"
+                : getPolicyAccessControl(hooksInstance.roleProviders),
+            )
           setValue("policyName", hooksInstance.name)
         } else if (!preserveUnavailablePolicy) {
           setValue("policyName", "")
@@ -138,7 +163,9 @@ export function useNewMarketHooksData(
     }
   }, [
     hooksData,
+    getValues,
     marketType,
+    onlyKyc,
     policyValue,
     preserveUnavailablePolicy,
     setSelectedHooksTemplate,

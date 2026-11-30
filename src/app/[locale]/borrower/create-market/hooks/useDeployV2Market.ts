@@ -3,6 +3,7 @@ import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   MarketParameters,
+  DepositAccess,
   deployToken,
   Token,
   getNextTokenAddress,
@@ -26,13 +27,18 @@ import {
   PeriodicTermMarketDeploymentArgs,
 } from "@wildcatfi/wildcat-sdk"
 import { useTranslation } from "react-i18next"
-import { zeroAddress } from "viem"
+import { getAddress, zeroAddress } from "viem"
 
 import { toastError, toastRequest, toastSuccess } from "@/components/Toasts"
 import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
-import { useEthersSigner } from "@/hooks/useEthersSigner"
+import { useEthersProvider, useEthersSigner } from "@/hooks/useEthersSigner"
 import { useScreenedSafeAppsSDK as useSafeAppsSDK } from "@/hooks/useScreenedSafeAppsSDK"
+import {
+  checkNewKycMarket,
+  readKycMarketAuthorization,
+} from "@/lib/kyc/marketAuthorization"
+import type { SelectedKycPolicy } from "@/lib/kyc/policyCatalog"
 import { useAppDispatch, useAppStore } from "@/store/hooks"
 import {
   clearCreateMarketSafeTransactionProposal,
@@ -93,6 +99,7 @@ export type DeployNewV2MarketParams = (
   deployWrapper?: boolean
   draftId?: string
   deployFingerprint: string
+  kycPolicies?: SelectedKycPolicy[]
 }
 
 export type CompleteDeployedV2MarketParams = {
@@ -121,6 +128,7 @@ export const useDeployV2Market = () => {
   const signer = useEthersSigner()
   const client = useQueryClient()
   const { isTestnet, targetChainId } = useCurrentNetwork()
+  const { publicClient } = useEthersProvider({ chainId: targetChainId })
   const { connected: isConnectedToSafe, sdk: gnosisSafeSDK } = useSafeAppsSDK()
 
   const waitForTransaction = async (txHash: string) => {
@@ -494,6 +502,7 @@ export const useDeployV2Market = () => {
       deployWrapper,
       draftId,
       deployFingerprint,
+      kycPolicies,
       ...marketParams
     } = params
     if (!hooksTemplate) throw Error("No hooks template")
@@ -590,6 +599,40 @@ export const useDeployV2Market = () => {
     }
 
     if (!marketAddress) {
+      const checkKycBeforeDeploy = async () => {
+        if (
+          !kycPolicies &&
+          !(
+            targetChainId === SupportedChainId.Sepolia &&
+            marketParams.hooksAddress
+          )
+        )
+          return
+        if (targetChainId !== SupportedChainId.Sepolia || !publicClient)
+          throw Error("Sepolia KYC is unavailable.")
+        const hooksFactory = getAddress(lookupFactory.address)
+        if (marketParams.hooksAddress) {
+          const existing = await readKycMarketAuthorization(
+            publicClient,
+            { hooksFactory, hooks: getAddress(marketParams.hooksAddress) },
+            true,
+          )
+          if (existing && !existing.covered)
+            throw Error(
+              "Reserve a KYC slot for this market in Market Policy, then retry deployment.",
+            )
+        } else if (kycPolicies) {
+          if (marketParams.depositAccess !== DepositAccess.RequiresCredential)
+            throw Error("KYC markets require credentials for deposits.")
+          await checkNewKycMarket(
+            publicClient,
+            getAddress(borrowerAddress),
+            hooksFactory,
+            kycPolicies,
+          )
+        }
+      }
+      await checkKycBeforeDeploy()
       const useGnosisMultiSend = isConnectedToSafe && isTestnet
       let asset: Token
       const gnosisTransactions: SafeTransactionInput[] = []
@@ -672,6 +715,8 @@ export const useDeployV2Market = () => {
       }
 
       const send = async () => {
+        // The EOA has signed a separate mock-token deployment since the first allowance check.
+        if (includeMockTokenStep) await checkKycBeforeDeploy()
         const x = marketParams as Parameters<
           typeof hooksTemplate.previewDeployMarket
         >[0]
@@ -803,6 +848,7 @@ export const useDeployV2Market = () => {
       deployWrapper,
       deploymentSteps,
     })
+    return marketAddress
   }
 
   const completeDeployedMarket = async (
@@ -905,19 +951,22 @@ export const useDeployV2Market = () => {
 
   const {
     mutate: runOperation,
+    data: deployedMarketAddress,
     isPending: isDeploying,
     isSuccess,
     isError,
     error: deployError,
-  } = useMutation<void, Error, DeployV2MarketOperation>({
+  } = useMutation<string, Error, DeployV2MarketOperation>({
     mutationFn: async (operation) => {
       if (operation.kind === "deploy") {
-        await deployMarket(operation.params)
-      } else if (operation.kind === "resumeSafeDeployment") {
+        return deployMarket(operation.params)
+      }
+      if (operation.kind === "resumeSafeDeployment") {
         await resumeSafeDeployment(operation.params)
       } else {
         await completeDeployedMarket(operation.params)
       }
+      return operation.params.marketAddress
     },
     onSuccess: (_, variables) => {
       const borrowerAddress =
@@ -949,6 +998,7 @@ export const useDeployV2Market = () => {
   }
 
   return {
+    deployedMarketAddress,
     deployNewMarket: (params: DeployNewV2MarketParams) =>
       runOperation({ kind: "deploy", params }),
     resumeSafeDeployment: (params: CompleteDeployedV2MarketParams) =>

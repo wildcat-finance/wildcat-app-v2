@@ -6,7 +6,17 @@ import {
   kycRoleProviderV2Abi,
   type KycBankPolicy,
 } from "@wildcatfi/wildcat-sdk"
-import type { Address, PublicClient } from "viem"
+import { isAddress, zeroAddress, type Address, type PublicClient } from "viem"
+
+export type SelectedKycPolicy = { address: string; name: string }
+
+export const validKycSelection = (policies: readonly SelectedKycPolicy[]) =>
+  policies.length > 0 &&
+  policies.every(
+    ({ address }) => isAddress(address) && address !== zeroAddress,
+  ) &&
+  new Set(policies.map(({ address }) => address.toLowerCase())).size ===
+    policies.length
 
 export const POLICY_FLAGS = {
   verified: "admin.kyc.flags.verified",
@@ -72,6 +82,41 @@ export function describeKycMask(
 }
 
 export const POLICIES_PER_PAGE = 8
+
+/** The deployment form needs each attachable policy's address and name. */
+export async function readAttachableKycPolicies(
+  client: PublicClient,
+  factory: Address,
+) {
+  const blockNumber = await client.getBlockNumber({ cacheTime: 0 })
+  const contract = { address: factory, abi: kycRoleProviderFactoryAbi } as const
+  const addresses = await client.readContract({
+    ...contract,
+    blockNumber,
+    functionName: "getRoleProviders",
+    args: [],
+  })
+  const enabled = await client.multicall({
+    blockNumber,
+    allowFailure: false,
+    contracts: addresses.map((address) => ({
+      ...contract,
+      functionName: "isProviderAttachmentEnabled" as const,
+      args: [address] as const,
+    })),
+  })
+  const attachable = addresses.filter((_, i) => enabled[i]).reverse()
+  const names = await client.multicall({
+    blockNumber,
+    allowFailure: false,
+    contracts: attachable.map((address) => ({
+      address,
+      abi: kycRoleProviderV2Abi,
+      functionName: "name" as const,
+    })),
+  })
+  return attachable.map((address, i) => ({ address, name: names[i] }))
+}
 
 export async function readKycPolicyPage(
   client: PublicClient,

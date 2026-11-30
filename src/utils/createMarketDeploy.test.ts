@@ -316,3 +316,45 @@ it("rejects a fresh deployment from a retired shared KYC draft", () => {
     }),
   ).toThrow("Unsupported access-control selection")
 })
+
+it("attaches each selected KYC policy with immediate credential refresh", () => {
+  const first = "0x000000000000000000000000000000000000000a"
+  const second = "0x000000000000000000000000000000000000000b"
+  const input = {
+    accessControl: "kycPolicies",
+    borrower: zeroAddress,
+    chainId: SupportedChainId.Sepolia,
+    hasExistingHooks: false,
+    salt: "",
+    kycPolicies: [
+      { address: first, name: "A" },
+      { address: second, name: "B" },
+    ],
+  }
+  expect(getCreateMarketRoleProviderInputs(input)).toEqual({
+    existingProviders: [
+      { providerAddress: first, timeToLive: 0 },
+      { providerAddress: second, timeToLive: 0 },
+    ],
+    newProviderInputs: [],
+    roleProviderFactory: zeroAddress,
+  })
+  expect(
+    getCreateMarketRoleProviderInputs({ ...input, hasExistingHooks: true }),
+  ).toEqual({})
+  expect(() =>
+    getCreateMarketRoleProviderInputs({
+      ...input,
+      chainId: SupportedChainId.Mainnet,
+    }),
+  ).toThrow()
+  const invalidSelections = [[], [first, first], ["invalid"], [zeroAddress]]
+  invalidSelections.forEach((addresses) => {
+    expect(() =>
+      getCreateMarketRoleProviderInputs({
+        ...input,
+        kycPolicies: addresses.map((address) => ({ address, name: "" })),
+      }),
+    ).toThrow()
+  })
+})

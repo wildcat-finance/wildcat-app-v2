@@ -5,6 +5,7 @@ import type { Address, PublicClient } from "viem"
 import {
   buildKycPolicy,
   describeKycMask,
+  readAttachableKycPolicies,
   readKycPolicyPage,
 } from "./policyCatalog"
 
@@ -80,5 +81,30 @@ it("pages from newest to oldest at one block, including disabled policies", asyn
   )
   expect(multicall).toHaveBeenCalledWith(
     expect.objectContaining({ blockNumber: 15n }),
+  )
+})
+
+it("lists all attachable policies across admin pages at the same block", async () => {
+  const addresses = Array.from(
+    { length: 11 },
+    (_, i) => `0x${(i + 1).toString(16).padStart(40, "0")}` as Address,
+  )
+  const enabled = addresses.map((_, i) => i !== 9)
+  const expected = addresses.filter((_, i) => enabled[i]).reverse()
+  const multicall = jest
+    .fn()
+    .mockResolvedValueOnce(enabled)
+    .mockResolvedValueOnce(expected.map((_, i) => `Policy ${i}`))
+  const client = {
+    getBlockNumber: async () => 17n,
+    readContract: async () => addresses,
+    multicall,
+  } as unknown as PublicClient
+  const policies = await readAttachableKycPolicies(client, addresses[0])
+  expect(policies).toEqual(
+    expected.map((address, i) => ({ address, name: `Policy ${i}` })),
+  )
+  expect(multicall.mock.calls.every(([call]) => call.blockNumber === 17n)).toBe(
+    true,
   )
 })

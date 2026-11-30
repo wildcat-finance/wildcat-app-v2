@@ -10,6 +10,11 @@ import {
 } from "@wildcatfi/wildcat-sdk"
 import { zeroAddress } from "viem"
 
+import {
+  type SelectedKycPolicy,
+  validKycSelection,
+} from "@/lib/kyc/policyCatalog"
+
 export const WRAPPER_TRANSFERS_DISABLED_ERROR =
   "A wrapper cannot be deployed when market transfers are disabled"
 
@@ -59,22 +64,36 @@ type CreateMarketRoleProviderInput = {
   borrower: string
   chainId: SupportedChainId
   hasExistingHooks: boolean
+  kycPolicies?: SelectedKycPolicy[]
   salt: string
 }
 
-/**
- * Keeps legacy deployments unchanged while giving fresh v2.5 borrower-operated
- * policies their own managed allowlist. Provider creation happens inside the
- * existing deployMarketAndHooks transaction.
- */
 export const getCreateMarketRoleProviderInputs = ({
   accessControl,
   borrower,
   chainId,
   hasExistingHooks,
+  kycPolicies = [],
   salt,
 }: CreateMarketRoleProviderInput): CreateMarketRoleProviderInputs => {
   if (hasExistingHooks) return {}
+
+  if (accessControl === "kycPolicies") {
+    if (
+      chainId !== SupportedChainId.Sepolia ||
+      !validKycSelection(kycPolicies)
+    ) {
+      throw Error("Select at least one distinct Sepolia KYC policy.")
+    }
+    return {
+      existingProviders: kycPolicies.map(({ address }) => ({
+        providerAddress: address,
+        timeToLive: 0,
+      })),
+      newProviderInputs: [],
+      roleProviderFactory: zeroAddress,
+    }
+  }
 
   if (accessControl === "defaultPullProvider") {
     return {
