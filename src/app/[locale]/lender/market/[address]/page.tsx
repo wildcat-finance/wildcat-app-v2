@@ -116,6 +116,7 @@ import { useLenderMarketAnalytics } from "./hooks/useLenderMarketAnalytics"
 import { useMarketDailyFlows } from "./hooks/useMarketDailyFlows"
 import { useMarketDelinquencyHistory } from "./hooks/useMarketDelinquencyHistory"
 import {
+  DefaultNoticeWrapper,
   LenderBannerWrapper,
   MarketContentColumn,
   MarketPageContainer,
@@ -995,6 +996,14 @@ export default function LenderMarketDetails({
             sx={{ margin: "8px 0 4px" }}
           />
 
+          {showLenderRequestBanner && (
+            <MobileLenderBanner
+              {...requestBannerCopy}
+              href={buildBorrowerProfileHref(market.borrower, market.chainId)}
+              sticky={false}
+            />
+          )}
+
           {hasMarketIndicators(market) && (
             <Box
               sx={{
@@ -1115,13 +1124,6 @@ export default function LenderMarketDetails({
             />
           )}
 
-          {showLenderRequestBanner && (
-            <MobileLenderBanner
-              {...requestBannerCopy}
-              href={buildBorrowerProfileHref(market.borrower, market.chainId)}
-            />
-          )}
-
           {!isConnected && (
             <MobileConnectWallet
               open={isConnectDialogOpen}
@@ -1239,6 +1241,7 @@ export default function LenderMarketDetails({
           <Box sx={LenderBannerWrapper}>
             <LeadBanner
               {...requestBannerCopy}
+              compact
               buttonLink={{
                 isExternal: false,
                 url: buildBorrowerProfileHref(market.borrower, market.chainId),
@@ -1254,9 +1257,14 @@ export default function LenderMarketDetails({
           />
         )}
 
-        {isMarketDefaulted && <LenderMarketDefaultNotice />}
-        {!isMarketDefaulted && otherBorrowerDefault && (
-          <BorrowerDefaultNotice />
+        {(isMarketDefaulted || otherBorrowerDefault) && (
+          <Box sx={DefaultNoticeWrapper(showDesktopMarketActions)}>
+            {isMarketDefaulted ? (
+              <LenderMarketDefaultNotice />
+            ) : (
+              <BorrowerDefaultNotice />
+            )}
+          </Box>
         )}
 
         {!isMarketDefaulted &&
