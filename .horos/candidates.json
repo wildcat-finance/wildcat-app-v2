@@ -3,7 +3,7 @@
     "bytes_asset": 206567,
     "bytes_binary": 102801,
     "bytes_blob": 186479,
-    "bytes_generated": 314173
+    "bytes_generated": 318553
   },
   "entries": [
     {
@@ -173,6 +173,13 @@
       "evidence": "sql file under a migrations directory segment",
       "grade": "candidate",
       "path": "prisma/ops/migrations/20261120190000_nonce_expires_at_index/migration.sql"
+    },
+    {
+      "bytes": 4380,
+      "category": "generated",
+      "evidence": "sql file under a migrations directory segment",
+      "grade": "candidate",
+      "path": "prisma/ops/migrations/20261130120000_verification_terms/migration.sql"
     },
     {
       "bytes": 1375,

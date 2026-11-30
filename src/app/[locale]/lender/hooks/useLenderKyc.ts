@@ -16,6 +16,7 @@ import {
 import {
   LenderKycDetailsResult,
   LenderKycSavedProfile,
+  LenderKycTermsRef,
 } from "@/lib/lenderKyc/types"
 import {
   buildLenderKycMessage,
@@ -34,6 +35,18 @@ const issueNonce = async (address: string, chainId: number) => {
   }
   return issued
 }
+
+type PendingContext = Record<string, string | number | boolean>
+
+/// The terms a pending Safe request was issued for, stored with its nonce so a
+/// resumed request rebuilds exactly the message the Safe owners are signing.
+const parsePendingTerms = (
+  context?: PendingContext,
+): LenderKycTermsRef | undefined =>
+  typeof context?.termsVersion === "string" &&
+  typeof context.termsHash === "string"
+    ? { version: context.termsVersion, plaintextSha256: context.termsHash }
+    : undefined
 
 const parsePendingDetails = (
   context?: Record<string, string | number | boolean>,
@@ -87,13 +100,15 @@ export const usePendingSafeLenderKycDetails = () => {
         )
         .flatMap((record) => {
           const details = parsePendingDetails(record.context)
-          if (!details) return []
+          const terms = parsePendingTerms(record.context)
+          if (!details || !terms) return []
           const rebuilt = buildLenderKycMessage({
             kind: "details",
             address: address.toLowerCase(),
             chainId,
             nonce: String(record.context?.nonce),
             timeSigned: record.timeSigned,
+            terms,
             details,
           })
           return rebuilt === record.message ? [details] : []
@@ -131,6 +146,16 @@ export const useLenderKycWalletStatus = (
     refetchOnWindowFocus: false,
   })
 
+export const useLenderKycCurrentTerms = (enabled: boolean) =>
+  useQuery({
+    queryKey: QueryKeys.LenderKyc.GET_CURRENT_TERMS(),
+    queryFn: () => lenderKycApi.getCurrentTerms(),
+    enabled,
+    retry: false,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  })
+
 export const useSignLenderKyc = () => {
   const signer = useEthersSigner()
   const safeSigning = useSafeMessageSigning()
@@ -150,13 +175,12 @@ export const useSignLenderKyc = () => {
       const detailsKey = details
         ? JSON.stringify(normalizeLenderKycDetails(details))
         : ""
-      const matchesAttempt = (
-        context?: Record<string, string | number | boolean>,
-      ) =>
+      const matchesAttempt = (context?: PendingContext) =>
         context?.kind === input.kind &&
         context?.detailsKey === detailsKey &&
         typeof context?.nonce === "string" &&
-        typeof context?.secret === "string"
+        typeof context?.secret === "string" &&
+        !!parsePendingTerms(context)
 
       const isStillRelevant = () =>
         !input.isStillRelevant || input.isStillRelevant()
@@ -176,12 +200,15 @@ export const useSignLenderKyc = () => {
                 )
             : undefined
         const pendingContext = pendingRecord?.context
-        const { nonce, secret } = pendingContext
-          ? {
-              nonce: String(pendingContext.nonce),
-              secret: String(pendingContext.secret),
-            }
-          : await issueNonce(address, input.chainId)
+        const pendingTerms = parsePendingTerms(pendingContext)
+        const { nonce, secret, terms } =
+          pendingContext && pendingTerms
+            ? {
+                nonce: String(pendingContext.nonce),
+                secret: String(pendingContext.secret),
+                terms: pendingTerms,
+              }
+            : await issueNonce(address, input.chainId)
         const timeSigned = Date.now() + serverClockOffsetMs
 
         const signed = await safeSigning.signMessage({
@@ -190,7 +217,14 @@ export const useSignLenderKyc = () => {
           chainId: input.chainId,
           timeSigned,
           expiresAt: timeSigned + LENDER_KYC_SIGNATURE_MAX_AGE_MS,
-          context: { nonce, secret, kind: input.kind, detailsKey },
+          context: {
+            nonce,
+            secret,
+            kind: input.kind,
+            detailsKey,
+            termsVersion: terms.version,
+            termsHash: terms.plaintextSha256,
+          },
           canResumePending: allowResume ? matchesAttempt : () => false,
           isStillRelevant: input.isStillRelevant,
           buildMessage: (time, context) =>
@@ -200,6 +234,7 @@ export const useSignLenderKyc = () => {
               chainId: input.chainId,
               nonce: String(context?.nonce ?? nonce),
               timeSigned: time,
+              terms: parsePendingTerms(context) ?? terms,
               details,
             }),
         })

@@ -5,6 +5,7 @@ import {
   issueLenderKycNonce,
   lenderKycRepository,
 } from "@/lib/lenderKyc/server"
+import { LenderKycIssuedNonce } from "@/lib/lenderKyc/types"
 
 import { LenderKycNonceInputDTO } from "../dto"
 import {
@@ -19,17 +20,19 @@ export const POST = withNoStore(async (request: NextRequest) => {
   const parsed = await parseLenderKycBody(request, LenderKycNonceInputDTO)
   if ("response" in parsed) return parsed.response
   try {
-    const { nonce, secret, issuedAt, expiresAt } = await issueLenderKycNonce(
+    const issued = await issueLenderKycNonce(
       lenderKycRepository,
       parsed.data.address,
       parsed.data.chainId,
     )
-    return NextResponse.json({
-      nonce,
-      secret,
-      issuedAt: issuedAt.toISOString(),
-      expiresAt: expiresAt.toISOString(),
-    })
+    const response: LenderKycIssuedNonce = {
+      nonce: issued.nonce,
+      secret: issued.secret,
+      issuedAt: issued.issuedAt.toISOString(),
+      expiresAt: issued.expiresAt.toISOString(),
+      terms: issued.terms,
+    }
+    return NextResponse.json(response)
   } catch (error) {
     return lenderKycErrorResponse(error)
   }

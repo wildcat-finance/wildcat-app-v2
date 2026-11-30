@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
+import { useQueryClient } from "@tanstack/react-query"
+
 import {
   SignLenderKycResult,
   usePendingSafeLenderKycDetails,
   useSignLenderKyc,
 } from "@/app/[locale]/lender/hooks/useLenderKyc"
+import { QueryKeys } from "@/config/query-keys"
 import { EXTERNAL_LINKS } from "@/constants/external-links"
 import {
   isLenderKycUnavailable,
@@ -40,6 +43,18 @@ export const useLenderKycDialogState = ({
   chainId: number
 }) => {
   const signMutation = useSignLenderKyc()
+  const queryClient = useQueryClient()
+  // Through the shared query cache, so the sidebar dot and the dialog's
+  // terms notice read the same answer the dialog acts on.
+  const fetchWalletStatus = useCallback(
+    (wallet: string, network: number) =>
+      queryClient.fetchQuery({
+        queryKey: QueryKeys.LenderKyc.GET_WALLET_STATUS(network, wallet),
+        queryFn: () => lenderKycApi.getWalletStatus(wallet, network),
+        retry: false,
+      }),
+    [queryClient],
+  )
   const { reset: resetSign } = signMutation
   const findPendingSafeDetails = usePendingSafeLenderKycDetails()
   const findPendingSafeDetailsRef = useRef(findPendingSafeDetails)
@@ -115,7 +130,7 @@ export const useLenderKycDialogState = ({
       setIsReady(true)
     }
 
-    lenderKycApi.getWalletStatus(address, chainId).then(
+    fetchWalletStatus(address, chainId).then(
       ({ hasSavedRecord }) => {
         if (session !== sessionRef.current) return
         showWalletStatus(hasSavedRecord)
@@ -130,7 +145,7 @@ export const useLenderKycDialogState = ({
     return () => {
       sessionRef.current += 1
     }
-  }, [open, address, chainId, resetForm])
+  }, [open, address, chainId, resetForm, fetchWalletStatus])
 
   const fieldErrors = useMemo(
     () => validateLenderKycDetails(details),
@@ -222,10 +237,7 @@ export const useLenderKycDialogState = ({
       setIsCheckingStatus(true)
       let hasSavedRecord: boolean
       try {
-        ;({ hasSavedRecord } = await lenderKycApi.getWalletStatus(
-          address,
-          chainId,
-        ))
+        ;({ hasSavedRecord } = await fetchWalletStatus(address, chainId))
       } catch (error) {
         if (isStillRelevant()) {
           setIsCheckingStatus(false)
@@ -299,6 +311,7 @@ export const useLenderKycDialogState = ({
     details,
     applySignResult,
     refreshPendingSafeDetails,
+    fetchWalletStatus,
   ])
 
   const continueToSoma = useCallback(() => {

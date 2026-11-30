@@ -159,7 +159,7 @@ export const LenderKycTable = () => {
       renderCell: ({ value }) => <CellText value={formatUtcDateTime(value)} />,
     },
     {
-      field: "termsVersion",
+      field: "termsLabel",
       headerName: t("ops.lenderKyc.columns.termsVersion"),
       minWidth: 110,
       flex: 0.6,
@@ -218,7 +218,7 @@ export const LenderKycTable = () => {
       row.address,
       formatCsvUtcDateTime(row.firstSignedAt),
       formatCsvUtcDateTime(row.lastSignedAt),
-      row.termsVersion,
+      row.termsLabel,
       row.name ?? (row.detailsUnreadable ? unreadable : ""),
       row.email ?? (row.detailsUnreadable ? unreadable : ""),
       row.company ?? (row.detailsUnreadable ? unreadable : ""),

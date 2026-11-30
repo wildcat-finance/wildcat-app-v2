@@ -32,14 +32,35 @@ enum LenderKycSignatureKind {
   EIP1271
 }
 
+/// One row per published version of the Wildcat Verification Terms. Rows are
+/// history: a new version is a new row, never an edit. The migration adds what
+/// schema.prisma cannot express: one current version, plaintextSha256 always
+/// matching plaintext, and a trigger that refuses edits to published text.
+model LenderKycTerms {
+  id              Int      @id @default(autoincrement())
+  version         String   @unique
+  label           String
+  plaintext       String
+  plaintextSha256 String   @unique
+  effectiveDate   DateTime
+  isCurrent       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  nonces     LenderKycNonce[]
+  signatures LenderKycSignature[]
+}
+
 model LenderKycNonce {
   nonce      String    @id
   chainId    Int
   address    String
   secretHash String
+  termsId    Int
   issuedAt   DateTime  @default(now())
   expiresAt  DateTime
   usedAt     DateTime?
+
+  terms LenderKycTerms @relation(fields: [termsId], references: [id], onDelete: Restrict)
 
   @@index([expiresAt])
 }
@@ -57,12 +78,14 @@ model LenderKycSignature {
   timeSigned    DateTime
   signature     String
   signedMessage String
-  termsVersion  String
+  termsId       Int
   createdAt     DateTime               @default(now())
 
+  terms     LenderKycTerms             @relation(fields: [termsId], references: [id], onDelete: Restrict)
   revisions LenderKycProfileRevision[]
 
   @@index([chainId, address])
+  @@index([termsId])
 }
 
 model LenderKycProfileRevision {

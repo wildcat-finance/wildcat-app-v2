@@ -178,6 +178,7 @@ const ADMIN_QUERY_KEYS = {
 const LENDER_KYC_QUERY_KEYS = {
   GET_WALLET_STATUS: (chainId: number, address?: string) =>
     k(["lender-kyc", "GET_WALLET_STATUS", chainId, address?.toLowerCase()]),
+  GET_CURRENT_TERMS: () => k(["lender-kyc", "GET_CURRENT_TERMS"]),
 } as const
 
 const OPS_QUERY_KEYS = {

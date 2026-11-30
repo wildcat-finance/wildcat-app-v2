@@ -7,9 +7,35 @@ export type LenderKycSavedProfile = {
   savedAt: string
 }
 
+/// What a signed message pins: the terms version and the SHA-256 of its text.
+export type LenderKycTermsRef = {
+  version: string
+  plaintextSha256: string
+}
+
+export type LenderKycTermsSummary = LenderKycTermsRef & {
+  label: string
+  effectiveDate: string
+}
+
+export type LenderKycTermsContent = LenderKycTermsSummary & {
+  plaintext: string
+}
+
 export type LenderKycWalletStatus = {
   hasSavedRecord: boolean
   hasSigned: boolean
+  /// Terms of the wallet's latest signature on this chain; null before signing.
+  acceptedTerms: LenderKycTermsSummary | null
+  currentTerms: LenderKycTermsSummary
+}
+
+export type LenderKycIssuedNonce = {
+  nonce: string
+  secret: string
+  issuedAt: string
+  expiresAt: string
+  terms: LenderKycTermsRef
 }
 
 export type LenderKycSignedPayload = {
@@ -31,7 +57,8 @@ export type LenderKycWalletRow = {
   chainId: number
   firstSignedAt: string
   lastSignedAt: string
-  termsVersion: string
+  /// Label of the terms version the wallet's latest signature accepted.
+  termsLabel: string
   details?: LenderKycDetails
   detailsUnreadable?: boolean
 }

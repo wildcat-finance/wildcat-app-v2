@@ -87,7 +87,9 @@
       "button": "Get verified"
     },
     "sidebar": {
-      "button": "Get Verified"
+      "button": "Get Verified",
+      "signed": "Signed. Verification continues on SOMA.finance.",
+      "termsUpdated": "The verification terms were updated. Sign again to accept them."
     },
     "modal": {
       "title": "Get verified via SOMA.finance",
@@ -120,9 +122,14 @@
       "terms": "I accept the <termsLink>Wildcat Verification Terms</termsLink> and agree to be forwarded to SOMA.finance.",
       "termsByReturning": "By signing you accept the <termsLink>Wildcat Verification Terms</termsLink> and agree to be forwarded to SOMA.finance.",
       "privacyNotice": "All fields are optional. Wildcat Labs stores what you share with your wallet address and signing time and uses it to contact you about your verification and Wildcat markets.",
+      "showTerms": "Show the Wildcat Verification Terms",
+      "hideTerms": "Hide the Wildcat Verification Terms",
+      "termsLoadError": "The terms could not be loaded.",
+      "termsRetry": "Try again",
       "showMessage": "Show the message you sign",
       "hideMessage": "Hide the message you sign",
       "messagePreviewNonce": "issued when you sign",
+      "messagePreviewTerms": "set when you sign",
       "editDetails": "Edit details (you sign again)",
       "buttons": {
         "sign": "Sign with wallet",
@@ -150,7 +157,8 @@
         "signedNoDetails": "Signed by {{address}}. Terms accepted. No details shared.",
         "signedUnchanged": "Signed by {{address}}. No further signature needed unless you edit.",
         "edited": "You changed your details after signing. Sign again to save them.",
-        "safePending": "Your Safe already has a signature request for this form from an earlier visit. Sign to pick it up: no new request is created, but other owners may still need to confirm it."
+        "termsUpdated": "The Wildcat Verification Terms were updated on {{date}}. Signing again accepts the new version. <termsLink>Read the updated terms</termsLink>",
+      "safePending": "Your Safe already has a signature request for this form from an earlier visit. Sign to pick it up: no new request is created, but other owners may still need to confirm it."
       }
     }
   },

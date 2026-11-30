@@ -1,5 +1,3 @@
-export const LENDER_KYC_TERMS_VERSION = "v1"
-
 export const LENDER_KYC_DOMAIN = "app.wildcat.finance"
 
 export const LENDER_KYC_URI = "https://app.wildcat.finance"

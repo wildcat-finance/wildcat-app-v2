@@ -1,32 +1,49 @@
+import { ReactNode } from "react"
+
 import { Box, Link as MuiLink, Typography } from "@mui/material"
 import { Trans, useTranslation } from "react-i18next"
 
 import ExtendedCheckbox from "@/components/@extended/ExtendedСheckbox"
-import { EXTERNAL_LINKS } from "@/constants/external-links"
 import { COLORS } from "@/theme/colors"
 
-import { TermsLabelSx } from "../style"
+import { TermsButtonSx, TermsLabelSx } from "../style"
 
-const TermsLink = (
+/// Opens the terms panel. A button, so a click inside the checkbox label reads
+/// the terms without ticking the box.
+export const TermsButton = ({
+  onClick,
+  children,
+}: {
+  onClick: () => void
+  children?: ReactNode
+}) => (
   <MuiLink
-    href={EXTERNAL_LINKS.LENDER_KYC_TERMS}
-    target="_blank"
-    rel="noopener noreferrer"
+    component="button"
+    type="button"
     underline="always"
     color={COLORS.blueRibbon}
-  />
+    onClick={(event) => {
+      event.preventDefault()
+      onClick()
+    }}
+    sx={TermsButtonSx}
+  >
+    {children}
+  </MuiLink>
 )
 
 type KycTermsCheckboxProps = {
   checked: boolean
   disabled?: boolean
   onChange: (checked: boolean) => void
+  onOpenTerms: () => void
 }
 
 export const KycTermsCheckbox = ({
   checked,
   disabled,
   onChange,
+  onOpenTerms,
 }: KycTermsCheckboxProps) => (
   <Box
     component="label"
@@ -48,17 +65,21 @@ export const KycTermsCheckbox = ({
     <Typography variant="text3" color={COLORS.blackRock}>
       <Trans
         i18nKey="lenderKyc.modal.terms"
-        components={{ termsLink: TermsLink }}
+        components={{ termsLink: <TermsButton onClick={onOpenTerms} /> }}
       />
     </Typography>
   </Box>
 )
 
-export const KycTermsStatement = () => (
+export const KycTermsStatement = ({
+  onOpenTerms,
+}: {
+  onOpenTerms: () => void
+}) => (
   <Typography variant="text3" color={COLORS.blackRock}>
     <Trans
       i18nKey="lenderKyc.modal.termsByReturning"
-      components={{ termsLink: TermsLink }}
+      components={{ termsLink: <TermsButton onClick={onOpenTerms} /> }}
     />
   </Typography>
 )

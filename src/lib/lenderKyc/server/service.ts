@@ -7,10 +7,7 @@ import {
 } from "@wildcatfi/wildcat-sdk"
 import { utils } from "ethers"
 
-import {
-  LENDER_KYC_SIGNATURE_MAX_AGE_MS,
-  LENDER_KYC_TERMS_VERSION,
-} from "@/config/lender-kyc"
+import { LENDER_KYC_SIGNATURE_MAX_AGE_MS } from "@/config/lender-kyc"
 import { getProviderForServer } from "@/lib/provider"
 import { verifyAndDescribeSignature } from "@/lib/signatures"
 import {
@@ -115,8 +112,12 @@ const requireOwnNonce = async (
   return nonce
 }
 
+// The message is rebuilt with the terms bound to the nonce at issue time, so a
+// signature made while a newer version was published still verifies, and
+// records the version the lender was actually shown.
 const buildMessage = (
   input: LenderKycSignedInput,
+  nonce: LenderKycNonceRecord,
   kind: LenderKycMessageKind,
   details?: LenderKycDetails,
 ) =>
@@ -126,12 +127,14 @@ const buildMessage = (
     chainId: input.chainId,
     nonce: input.nonce,
     timeSigned: input.timeSigned,
+    terms: nonce.terms,
     details,
   })
 
 const findReplay = async (
   repository: LenderKycRepository,
   input: LenderKycSignedInput,
+  nonce: LenderKycNonceRecord,
   kind: LenderKycMessageKind,
   details?: LenderKycDetails,
 ): Promise<LenderKycStoredSignature | undefined> => {
@@ -140,7 +143,7 @@ const findReplay = async (
   if (
     stored.messageKind !== kind ||
     stored.signature !== input.signature ||
-    stored.signedMessage !== buildMessage(input, kind, details) ||
+    stored.signedMessage !== buildMessage(input, nonce, kind, details) ||
     Date.now() - stored.createdAt.getTime() > REPLAY_WINDOW_MS
   ) {
     throw nonceConsumedError()
@@ -207,7 +210,7 @@ const verifySignedInput = async (
     )
   }
 
-  const signedMessage = buildMessage(input, kind, details)
+  const signedMessage = buildMessage(input, nonce, kind, details)
   const provider = getProviderForServer(input.chainId)
   let verified: Awaited<ReturnType<typeof verifyAndDescribeSignature>>
   try {
@@ -250,7 +253,7 @@ const verifySignedInput = async (
     timeSigned: new Date(input.timeSigned),
     signature: input.signature,
     signedMessage,
-    termsVersion: LENDER_KYC_TERMS_VERSION,
+    termsId: nonce.termsId,
   }
 }
 
@@ -268,13 +271,15 @@ export const issueLenderKycNonce = async (
   chainId: number,
 ) => {
   const secret = randomBytes(32).toString("hex")
-  const { nonce, issuedAt, expiresAt } = await repository.issueNonce({
+  const currentTerms = await repository.getCurrentTerms()
+  const { nonce, issuedAt, expiresAt, terms } = await repository.issueNonce({
     address,
     chainId,
     secretHash: hashLenderKycSecret(secret),
     expiresAt: new Date(Date.now() + LENDER_KYC_SIGNATURE_MAX_AGE_MS),
+    termsId: currentTerms.id,
   })
-  return { nonce, secret, issuedAt, expiresAt }
+  return { nonce, secret, issuedAt, expiresAt, terms }
 }
 
 export const submitLenderKycDetails = async (
@@ -283,14 +288,20 @@ export const submitLenderKycDetails = async (
   details: LenderKycDetails,
 ): Promise<LenderKycDetailsResult> => {
   const nonce = await requireOwnNonce(repository, input)
-  const replay = await findReplay(repository, input, "details", details)
+  const replay = await findReplay(repository, input, nonce, "details", details)
   if (replay) return replayDetails(repository, input, details, replay)
   const signed = await verifySignedInput(input, nonce, "details", details)
   try {
     return await repository.recordSignedDetails(signed, details)
   } catch (error) {
     if (isNonceConsumedConflict(error)) {
-      const concurrent = await findReplay(repository, input, "details", details)
+      const concurrent = await findReplay(
+        repository,
+        input,
+        nonce,
+        "details",
+        details,
+      )
       if (concurrent) {
         return replayDetails(repository, input, details, concurrent)
       }
@@ -304,14 +315,14 @@ export const confirmLenderKycOwnership = async (
   input: LenderKycSignedInput,
 ): Promise<LenderKycSavedProfile> => {
   const nonce = await requireOwnNonce(repository, input)
-  const replay = await findReplay(repository, input, "ownership")
+  const replay = await findReplay(repository, input, nonce, "ownership")
   if (replay) return replayOwnership(repository, input)
   const signed = await verifySignedInput(input, nonce, "ownership")
   try {
     return await repository.recordOwnership(signed)
   } catch (error) {
     if (isNonceConsumedConflict(error)) {
-      const concurrent = await findReplay(repository, input, "ownership")
+      const concurrent = await findReplay(repository, input, nonce, "ownership")
       if (concurrent) return replayOwnership(repository, input)
     }
     return mapRepositoryError(error)

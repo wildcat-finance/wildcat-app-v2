@@ -74,11 +74,11 @@ export const HeaderSx = {
   gap: "12px",
 }
 
-export const BodySx = (isMessageOpen: boolean) => ({
+export const BodySx = (isPanelOpen: boolean) => ({
   ...SectionPaddingSx,
   flex: "1 1 auto",
   minHeight: 0,
-  overflowY: isMessageOpen ? "hidden" : "auto",
+  overflowY: isPanelOpen ? "hidden" : "auto",
   display: "flex",
   flexDirection: "column",
 })
@@ -93,17 +93,21 @@ export const BodyInnerSx = (lockedHeight: number | null) => ({
   gap: "16px",
 })
 
-export const MESSAGE_PANEL_TRANSITION = "0.35s cubic-bezier(0.4, 0, 0.2, 1)"
+export const PANEL_TRANSITION = "0.35s cubic-bezier(0.4, 0, 0.2, 1)"
 
-export const ContentLayerSx = (isMessageOpen: boolean) => ({
+// Hide after a fade out, show before a fade in.
+const visibilityTransition = (isHidden: boolean) =>
+  isHidden ? "visibility 0s linear 0.35s" : "visibility 0s"
+
+export const ContentLayerSx = (isPanelOpen: boolean) => ({
   display: "flex",
   flexDirection: "column",
   gap: "16px",
-  opacity: isMessageOpen ? 0 : 1,
-  visibility: isMessageOpen ? "hidden" : "visible",
-  transition: isMessageOpen
-    ? `opacity ${MESSAGE_PANEL_TRANSITION}, visibility 0s linear 0.35s`
-    : `opacity ${MESSAGE_PANEL_TRANSITION}, visibility 0s`,
+  opacity: isPanelOpen ? 0 : 1,
+  visibility: isPanelOpen ? "hidden" : "visible",
+  transition: `opacity ${PANEL_TRANSITION}, ${visibilityTransition(
+    isPanelOpen,
+  )}`,
 })
 
 export const FooterSx = {
@@ -200,27 +204,49 @@ export const TermsLabelSx = {
   cursor: "pointer",
 }
 
-export const MessageSpacerSx = {
-  flexShrink: 0,
-  height: `${ROW_HEIGHT}px`,
-}
+export const DISCLOSURE_ROW_GAP = 8
 
-export const MessagePanelSx = (isOpen: boolean) => ({
+export const DisclosureRowsSx = (rows: number) => ({
+  flexShrink: 0,
+  height: `${rows * ROW_HEIGHT + (rows - 1) * DISCLOSURE_ROW_GAP}px`,
+  display: "flex",
+  flexDirection: "column",
+  gap: `${DISCLOSURE_ROW_GAP}px`,
+})
+
+export const DisclosurePanelSx = ({
+  row,
+  isOpen,
+  isRaised,
+  isCovered,
+}: {
+  row: number
+  isOpen: boolean
+  isRaised: boolean
+  isCovered: boolean
+}) => ({
   position: "absolute",
   left: 0,
   right: 0,
-  bottom: 0,
-  zIndex: 1,
+  bottom: isOpen ? 0 : `${row * (ROW_HEIGHT + DISCLOSURE_ROW_GAP)}px`,
+  zIndex: isRaised ? 2 : 1,
   height: isOpen ? "100%" : `${ROW_HEIGHT}px`,
   display: "flex",
   flexDirection: "column",
   gap: "8px",
   backgroundColor: COLORS.white,
   overflow: "hidden",
-  transition: `height ${MESSAGE_PANEL_TRANSITION}`,
+  opacity: isCovered ? 0 : 1,
+  visibility: isCovered ? "hidden" : "visible",
+  transition: [
+    `height ${PANEL_TRANSITION}`,
+    `bottom ${PANEL_TRANSITION}`,
+    `opacity ${PANEL_TRANSITION}`,
+    visibilityTransition(isCovered),
+  ].join(", "),
 })
 
-export const MessageContentSx = (isOpen: boolean) => ({
+export const DisclosureContentSx = (isOpen: boolean) => ({
   flex: "1 1 auto",
   minHeight: 0,
   overflowY: "auto",
@@ -228,8 +254,33 @@ export const MessageContentSx = (isOpen: boolean) => ({
   borderRadius: "12px",
   backgroundColor: COLORS.whiteSmoke,
   opacity: isOpen ? 1 : 0,
-  transition: `opacity ${MESSAGE_PANEL_TRANSITION}`,
+  visibility: isOpen ? "visible" : "hidden",
+  transition: `opacity ${PANEL_TRANSITION}, ${visibilityTransition(!isOpen)}`,
 })
+
+export const TermsTextSx = {
+  color: COLORS.blackRock,
+  overflowWrap: "anywhere",
+  "& .prose-rendered > *:first-of-type": { marginTop: 0 },
+  "& .prose-rendered > *:last-child": { marginBottom: 0 },
+  "& .prose-rendered :is(h1, h2, h3, h4)": {
+    typography: "text3Highlighted",
+    margin: "16px 0 4px",
+  },
+  "& .prose-rendered :is(p, li)": { typography: "text3", margin: 0 },
+  "& .prose-rendered p": { marginBottom: "10px" },
+  "& .prose-rendered :is(ul, ol)": { margin: "0 0 10px", paddingLeft: "20px" },
+  "& .prose-rendered a": {
+    color: COLORS.blueRibbon,
+    textDecoration: "underline",
+  },
+}
+
+export const TermsButtonSx = {
+  font: "inherit",
+  verticalAlign: "baseline",
+  textAlign: "inherit",
+}
 
 export const MessageTextSx = {
   whiteSpace: "pre-line",

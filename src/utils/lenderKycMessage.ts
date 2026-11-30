@@ -1,6 +1,5 @@
 import {
   LENDER_KYC_DOMAIN,
-  LENDER_KYC_TERMS_VERSION,
   LENDER_KYC_URI,
   LENDER_TYPE_MESSAGE_LABELS,
   LenderType,
@@ -23,6 +22,8 @@ export type LenderKycMessageInput = {
   chainId: number
   nonce: string
   timeSigned: number
+  /// The terms version the nonce was issued for, and the SHA-256 of its text.
+  terms: { version: string; plaintextSha256: string }
   details?: LenderKycDetails
 }
 
@@ -77,8 +78,8 @@ export const areLenderKycDetailsEqual = (
 
 const buildStatement = (kind: LenderKycMessageKind) =>
   kind === "ownership"
-    ? `I confirm that I control this wallet. I accept the Wildcat Verification Terms ${LENDER_KYC_TERMS_VERSION} and agree to be forwarded to SOMA.finance.`
-    : `I accept the Wildcat Verification Terms ${LENDER_KYC_TERMS_VERSION} and agree to be forwarded to SOMA.finance. The details below are linked to this wallet.`
+    ? "I confirm that I control this wallet. I accept the Wildcat Verification Terms named below and agree to be forwarded to SOMA.finance."
+    : "I accept the Wildcat Verification Terms named below and agree to be forwarded to SOMA.finance. The details below are linked to this wallet."
 
 const buildDetailsBlock = (details: LenderKycDetails) => {
   const normalized = normalizeLenderKycDetails(details)
@@ -102,6 +103,7 @@ export const buildLenderKycMessage = ({
   chainId,
   nonce,
   timeSigned,
+  terms,
   details,
 }: LenderKycMessageInput) => {
   const blocks = [
@@ -116,7 +118,8 @@ export const buildLenderKycMessage = ({
       `Chain ID: ${chainId}`,
       `Nonce: ${nonce}`,
       `Issued At: ${new Date(timeSigned).toISOString()}`,
-      `Terms version: ${LENDER_KYC_TERMS_VERSION}`,
+      `Terms version: ${terms.version}`,
+      `Terms hash: ${terms.plaintextSha256}`,
     ].join("\n"),
   )
   blocks.push(`Date: ${formatUnixMsAsDate(timeSigned)}`)

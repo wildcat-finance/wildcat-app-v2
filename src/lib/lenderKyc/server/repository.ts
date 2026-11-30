@@ -20,9 +20,14 @@ import {
   LenderKycDetailsResult,
   LenderKycOutcome,
   LenderKycSavedProfile,
+  LenderKycTermsContent,
+  LenderKycTermsRef,
+  LenderKycTermsSummary,
   LenderKycWalletRow,
   LenderKycWalletStatus,
 } from "../types"
+
+export type LenderKycCurrentTerms = LenderKycTermsSummary & { id: number }
 
 export type LenderKycNonceRecord = {
   nonce: string
@@ -32,6 +37,9 @@ export type LenderKycNonceRecord = {
   issuedAt: Date
   expiresAt: Date
   usedAt: Date | null
+  termsId: number
+  /// The terms version current when the nonce was issued: the one signed.
+  terms: LenderKycTermsRef
 }
 
 export type LenderKycSignedRecord = {
@@ -45,7 +53,7 @@ export type LenderKycSignedRecord = {
   timeSigned: Date
   signature: string
   signedMessage: string
-  termsVersion: string
+  termsId: number
 }
 
 export type LenderKycStoredSignature = {
@@ -69,6 +77,8 @@ export class LenderKycConflictError extends Error {
 }
 
 export type LenderKycRepository = {
+  getCurrentTerms(): Promise<LenderKycCurrentTerms>
+  getCurrentTermsContent(): Promise<LenderKycTermsContent>
   getWalletStatus(
     address: string,
     chainId: number,
@@ -78,6 +88,7 @@ export type LenderKycRepository = {
     chainId: number
     secretHash: string
     expiresAt: Date
+    termsId: number
   }): Promise<LenderKycNonceRecord>
   findNonce(nonce: string): Promise<LenderKycNonceRecord | undefined>
   findSignatureByNonce(
@@ -103,6 +114,51 @@ export type LenderKycRepository = {
 type Client = PrismaClient | Prisma.TransactionClient
 
 const NONCE_PURGE_GRACE_MS = 60 * 60 * 1000
+
+const TERMS_SUMMARY_SELECT = {
+  id: true,
+  version: true,
+  label: true,
+  plaintextSha256: true,
+  effectiveDate: true,
+} satisfies Prisma.LenderKycTermsSelect
+
+type TermsSummaryRow = Prisma.LenderKycTermsGetPayload<{
+  select: typeof TERMS_SUMMARY_SELECT
+}>
+
+const toTermsSummary = (row: TermsSummaryRow): LenderKycTermsSummary => ({
+  version: row.version,
+  label: row.label,
+  plaintextSha256: row.plaintextSha256,
+  effectiveDate: row.effectiveDate.toISOString(),
+})
+
+const NONCE_SELECT = {
+  nonce: true,
+  chainId: true,
+  address: true,
+  secretHash: true,
+  issuedAt: true,
+  expiresAt: true,
+  usedAt: true,
+  termsId: true,
+  terms: { select: { version: true, plaintextSha256: true } },
+} satisfies Prisma.LenderKycNonceSelect
+
+const findCurrentTerms = async (client: Client) => {
+  // The LenderKycTerms_one_current partial unique index allows at most one.
+  const row = await client.lenderKycTerms.findFirst({
+    where: { isCurrent: true },
+    select: { ...TERMS_SUMMARY_SELECT, plaintext: true },
+  })
+  if (!row) {
+    throw new Error(
+      "No current LenderKycTerms - has the verification terms migration been applied?",
+    )
+  }
+  return row
+}
 
 const toProfile = (row: DbLenderKycProfileRevision): LenderKycSavedProfile => ({
   details: {
@@ -193,7 +249,7 @@ const createSignature = (
         id,
         signed.signedMessage,
       ),
-      termsVersion: signed.termsVersion,
+      termsId: signed.termsId,
       createdAt: now,
     },
   })
@@ -202,18 +258,37 @@ const createSignature = (
 export const createPrismaLenderKycRepository = (
   database: PrismaClient,
 ): LenderKycRepository => ({
+  async getCurrentTerms() {
+    const row = await findCurrentTerms(database)
+    return { id: row.id, ...toTermsSummary(row) }
+  },
+
+  async getCurrentTermsContent() {
+    const row = await findCurrentTerms(database)
+    return { ...toTermsSummary(row), plaintext: row.plaintext }
+  },
+
   async getWalletStatus(address, chainId) {
-    const [revision, signature] = await Promise.all([
+    const [revision, latestSignature, current] = await Promise.all([
       findVisibleRevision(database, address, chainId),
       database.lenderKycSignature.findFirst({
         where: { address, chainId },
-        select: { id: true },
+        orderBy: { createdAt: "desc" },
+        select: { terms: { select: TERMS_SUMMARY_SELECT } },
       }),
+      findCurrentTerms(database),
     ])
-    return { hasSavedRecord: !!revision, hasSigned: !!signature }
+    return {
+      hasSavedRecord: !!revision,
+      hasSigned: !!latestSignature,
+      acceptedTerms: latestSignature
+        ? toTermsSummary(latestSignature.terms)
+        : null,
+      currentTerms: toTermsSummary(current),
+    }
   },
 
-  async issueNonce({ address, chainId, secretHash, expiresAt }) {
+  async issueNonce({ address, chainId, secretHash, expiresAt, termsId }) {
     await database.lenderKycNonce.deleteMany({
       where: { expiresAt: { lt: new Date(Date.now() - NONCE_PURGE_GRACE_MS) } },
     })
@@ -224,12 +299,17 @@ export const createPrismaLenderKycRepository = (
         chainId,
         secretHash,
         expiresAt,
+        termsId,
       },
+      select: NONCE_SELECT,
     })
   },
 
   async findNonce(nonce) {
-    const row = await database.lenderKycNonce.findUnique({ where: { nonce } })
+    const row = await database.lenderKycNonce.findUnique({
+      where: { nonce },
+      select: NONCE_SELECT,
+    })
     return row ?? undefined
   },
 
@@ -353,7 +433,11 @@ export const createPrismaLenderKycRepository = (
     const [signatures, revisions] = await Promise.all([
       database.lenderKycSignature.findMany({
         where: { chainId },
-        select: { address: true, termsVersion: true, createdAt: true },
+        select: {
+          address: true,
+          createdAt: true,
+          terms: { select: { label: true } },
+        },
         orderBy: { createdAt: "asc" },
       }),
       database.lenderKycProfileRevision.findMany({
@@ -374,7 +458,7 @@ export const createPrismaLenderKycRepository = (
       const row = rows.get(signature.address)
       if (row) {
         row.lastSignedAt = signedAt
-        row.termsVersion = signature.termsVersion
+        row.termsLabel = signature.terms.label
         return
       }
       const revision = latestRevision.get(signature.address)
@@ -383,7 +467,7 @@ export const createPrismaLenderKycRepository = (
         chainId,
         firstSignedAt: signedAt,
         lastSignedAt: signedAt,
-        termsVersion: signature.termsVersion,
+        termsLabel: signature.terms.label,
         ...(revision ? readRevisionDetails(revision) : {}),
       })
     })

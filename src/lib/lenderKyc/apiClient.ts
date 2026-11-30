@@ -2,8 +2,10 @@ import { LenderKycDetails } from "@/utils/lenderKycMessage"
 
 import {
   LenderKycDetailsResult,
+  LenderKycIssuedNonce,
   LenderKycSavedProfile,
   LenderKycSignedPayload,
+  LenderKycTermsContent,
   LenderKycWalletRow,
   LenderKycWalletStatus,
 } from "./types"
@@ -69,12 +71,11 @@ export const lenderKycApi = {
   },
 
   issueNonce(address: string, chainId: number) {
-    return postJson<{
-      nonce: string
-      secret: string
-      issuedAt: string
-      expiresAt: string
-    }>("/nonce", { address, chainId })
+    return postJson<LenderKycIssuedNonce>("/nonce", { address, chainId })
+  },
+
+  getCurrentTerms() {
+    return request<LenderKycTermsContent>("/terms/current")
   },
 
   submitDetails(payload: LenderKycSignedPayload, details: LenderKycDetails) {

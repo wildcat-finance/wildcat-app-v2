@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import { useAccount } from "wagmi"
 
-import { useLenderKycWalletStatus } from "@/app/[locale]/lender/hooks/useLenderKyc"
+import { useLenderKycStatusDot } from "@/app/[locale]/lender/hooks/useLenderKycStatusDot"
 import { StatusDot } from "@/components/StatusDot"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
@@ -98,12 +98,12 @@ export const Footer = ({
         COLORS.dullRed
   const touDot = touAttentionColor && <StatusDot color={touAttentionColor} />
 
-  // "Get verified" opens the verification dialog. Amber once the wallet has
-  // signed: verification is then in progress at SOMA.finance.
+  // "Get Verified" opens the verification dialog; the dot is explained in
+  // useLenderKycStatusDot.
   const { chainId } = useSelectedNetwork()
-  const { data: kycStatus } = useLenderKycWalletStatus(address, chainId)
+  const kycStatusDot = useLenderKycStatusDot(address, chainId)
   const handleOpenKycDialog = () => dispatch(setLenderKycDialogOpen(true))
-  const kycDot = kycStatus?.hasSigned && <StatusDot color={COLORS.galliano} />
+  const kycDot = kycStatusDot && <StatusDot {...kycStatusDot} />
 
   const COMMIT_INFO = getCommitInfo(isMobile)
 

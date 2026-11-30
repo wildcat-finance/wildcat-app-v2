@@ -21,7 +21,7 @@ import { useTranslation } from "react-i18next"
 import { useAccount, useDisconnect } from "wagmi"
 
 import { useGetBorrowerProfile } from "@/app/[locale]/borrower/profile/hooks/useGetBorrowerProfile"
-import { useLenderKycWalletStatus } from "@/app/[locale]/lender/hooks/useLenderKyc"
+import { useLenderKycStatusDot } from "@/app/[locale]/lender/hooks/useLenderKycStatusDot"
 import Avatar from "@/assets/icons/avatar_icon.svg"
 import BackArrow from "@/assets/icons/backArrow_icon.svg"
 import Menu from "@/assets/icons/burgerMenu_icon.svg"
@@ -101,7 +101,7 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
   }
 
   const { chainId } = useSelectedNetwork()
-  const { data: kycStatus } = useLenderKycWalletStatus(address, chainId)
+  const kycStatusDot = useLenderKycStatusDot(address, chainId)
 
   const handleOpenKycDialog = () => {
     dispatch(setLenderKycDialogOpen(true))
@@ -626,9 +626,7 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
                         <Typography variant="text3">
                           {t("lenderKyc.sidebar.button")}
                         </Typography>
-                        {kycStatus?.hasSigned && (
-                          <StatusDot color={COLORS.galliano} />
-                        )}
+                        {kycStatusDot && <StatusDot {...kycStatusDot} />}
                       </Box>
                       <SvgIcon
                         aria-hidden="true"

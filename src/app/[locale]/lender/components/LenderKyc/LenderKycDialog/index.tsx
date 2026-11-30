@@ -11,8 +11,12 @@ import {
   SvgIcon,
   Typography,
 } from "@mui/material"
-import { useTranslation } from "react-i18next"
+import { Trans, useTranslation } from "react-i18next"
 
+import {
+  useLenderKycCurrentTerms,
+  useLenderKycWalletStatus,
+} from "@/app/[locale]/lender/hooks/useLenderKyc"
 import Cross from "@/assets/icons/cross_icon.svg"
 import ExternalLink from "@/assets/icons/externalLink_icon.svg"
 import { Alert } from "@/components/Alert"
@@ -22,26 +26,31 @@ import { LENDER_KYC_FIELD_MAX_LENGTH } from "@/config/lender-kyc"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useSafeMessageSigning } from "@/hooks/useSafeMessageSigning"
 import { COLORS } from "@/theme/colors"
+import { dayjs } from "@/utils/dayjs"
 import { formatUnixMsAsDate, trimAddress } from "@/utils/formatters"
 import { buildLenderKycMessage } from "@/utils/lenderKycMessage"
 
+import { DisclosurePanel } from "./components/DisclosurePanel"
 import {
   KycPrivacyNotice,
   KycTermsCheckbox,
   KycTermsStatement,
+  TermsButton,
 } from "./components/KycTermsCheckbox"
 import { KycTextField } from "./components/KycTextField"
 import { LenderTypeSelect } from "./components/LenderTypeSelect"
-import { SignedMessagePreview } from "./components/SignedMessagePreview"
+import { VerificationTermsText } from "./components/VerificationTermsText"
 import {
   BodyInnerSx,
   BodySx,
   ContentLayerSx,
   DesktopDialogSx,
+  DisclosureRowsSx,
   FieldsGridSx,
   FooterSx,
   HeaderSx,
   LoadingSkeletonSx,
+  MessageTextSx,
   MobileCloseIconSx,
   MobileDialogSx,
   MobileTitleRowSx,
@@ -51,6 +60,8 @@ import {
   WalletRowSx,
 } from "./style"
 import { useLenderKycDialogState } from "./useLenderKycDialogState"
+
+type DisclosureId = "terms" | "message"
 
 export type LenderKycDialogProps = {
   open: boolean
@@ -71,34 +82,64 @@ export const LenderKycDialog = ({
   const isMobile = useMobileResolution()
   const { safeConnected } = useSafeMessageSigning()
   const state = useLenderKycDialogState({ open, address, chainId })
+  const { data: walletStatus } = useLenderKycWalletStatus(address, chainId)
+  const termsQuery = useLenderKycCurrentTerms(open)
+  const currentTerms = walletStatus?.currentTerms
+  // Signed before the current terms were published: the next signature
+  // accepts the new version, so say so and offer the new text first.
+  const hasUpdatedTerms =
+    !!walletStatus?.acceptedTerms &&
+    walletStatus.acceptedTerms.version !== walletStatus.currentTerms.version &&
+    !state.isVerified
 
   const trimmedAddress = trimAddress(address)
-  const [isMessageOpen, setIsMessageOpen] = useState(false)
+  const [openPanel, setOpenPanel] = useState<DisclosureId | null>(null)
+  // The last panel opened stays on top until another opens, so it covers the
+  // other row while it closes.
+  const [raisedPanel, setRaisedPanel] = useState<DisclosureId | null>(null)
   const [lockedBodyHeight, setLockedBodyHeight] = useState<number | null>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
+  const termsToggleRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (!state.isLoading) return
-    setIsMessageOpen(false)
+    setOpenPanel(null)
     setLockedBodyHeight(null)
   }, [state.isLoading])
 
-  const toggleMessage = () => {
-    if (isMessageOpen) {
-      setIsMessageOpen(false)
-      return
-    }
+  const showPanel = (panel: DisclosureId) => {
     const body = bodyRef.current
     if (body) {
       body.scrollTop = 0
       setLockedBodyHeight(body.clientHeight)
     }
-    setIsMessageOpen(true)
+    setRaisedPanel(panel)
+    setOpenPanel(panel)
+  }
+
+  const togglePanel = (panel: DisclosureId) => {
+    if (openPanel === panel) setOpenPanel(null)
+    else showPanel(panel)
+  }
+
+  // From a link in the form: focus moves to the panel's toggle before the
+  // form fades out under it.
+  const showTerms = () => {
+    showPanel("terms")
+    termsToggleRef.current?.focus()
   }
 
   const handlePanelTransitionEnd = () => {
-    if (!isMessageOpen) setLockedBodyHeight(null)
+    if (openPanel === null) setLockedBodyHeight(null)
   }
+
+  const panelProps = (panel: DisclosureId) => ({
+    isOpen: openPanel === panel,
+    isRaised: raisedPanel === panel,
+    isCovered: openPanel !== null && openPanel !== panel,
+    onToggle: () => togglePanel(panel),
+    onTransitionEnd: handlePanelTransitionEnd,
+  })
 
   const messagePreview = useMemo(
     () =>
@@ -108,9 +149,13 @@ export const LenderKycDialog = ({
         chainId,
         nonce: t("lenderKyc.modal.messagePreviewNonce"),
         timeSigned: Date.now(),
+        terms: currentTerms ?? {
+          version: t("lenderKyc.modal.messagePreviewTerms"),
+          plaintextSha256: t("lenderKyc.modal.messagePreviewTerms"),
+        },
         details: state.details,
       }),
-    [address, chainId, state.isReturningLocked, state.details, t],
+    [address, chainId, state.isReturningLocked, state.details, currentTerms, t],
   )
 
   const signErrorNotice: { color: AlertColor; text: string } | null =
@@ -294,6 +339,7 @@ export const LenderKycDialog = ({
           checked={state.termsAccepted}
           disabled={state.isSigning || state.isVerified}
           onChange={state.setTermsAccepted}
+          onOpenTerms={showTerms}
         />,
       )}
 
@@ -306,6 +352,24 @@ export const LenderKycDialog = ({
 
     return (
       <>
+        {hasUpdatedTerms && currentTerms && (
+          <Alert
+            color="blue"
+            variant="text3"
+            sx={{ maxWidth: "none" }}
+            text={
+              <Trans
+                i18nKey="lenderKyc.modal.notices.termsUpdated"
+                values={{
+                  date: dayjs(currentTerms.effectiveDate)
+                    .utc()
+                    .format("DD MMM YYYY"),
+                }}
+                components={{ termsLink: <TermsButton onClick={showTerms} /> }}
+              />
+            }
+          />
+        )}
         {state.isReturningLocked && (
           <Alert
             color="blue"
@@ -333,7 +397,11 @@ export const LenderKycDialog = ({
           />
         )}
 
-        {state.isReturningLocked ? <KycTermsStatement /> : renderForm()}
+        {state.isReturningLocked ? (
+          <KycTermsStatement onOpenTerms={showTerms} />
+        ) : (
+          renderForm()
+        )}
       </>
     )
   }
@@ -392,9 +460,12 @@ export const LenderKycDialog = ({
         </Box>
       )}
 
-      <Box ref={bodyRef} sx={BodySx(isMessageOpen)}>
+      <Box ref={bodyRef} sx={BodySx(openPanel !== null)}>
         <Box sx={BodyInnerSx(lockedBodyHeight)}>
-          <Box sx={ContentLayerSx(isMessageOpen)} aria-hidden={isMessageOpen}>
+          <Box
+            sx={ContentLayerSx(openPanel !== null)}
+            aria-hidden={openPanel !== null}
+          >
             <Box sx={WalletRowSx}>
               <Typography variant="text3" color={COLORS.santasGrey}>
                 {t("lenderKyc.modal.connectedWallet")}
@@ -406,18 +477,55 @@ export const LenderKycDialog = ({
             {renderBody()}
           </Box>
           {state.isLoading ? (
-            <Skeleton
-              variant="rounded"
-              height={ROW_HEIGHT}
-              sx={{ ...LoadingSkeletonSx, flexShrink: 0 }}
-            />
+            <Box sx={DisclosureRowsSx(2)}>
+              {[0, 1].map((row) => (
+                <Skeleton
+                  key={row}
+                  variant="rounded"
+                  height={ROW_HEIGHT}
+                  sx={{ ...LoadingSkeletonSx, flexShrink: 0 }}
+                />
+              ))}
+            </Box>
           ) : (
-            <SignedMessagePreview
-              message={messagePreview}
-              isOpen={isMessageOpen}
-              onToggle={toggleMessage}
-              onTransitionEnd={handlePanelTransitionEnd}
-            />
+            <>
+              <Box sx={DisclosureRowsSx(2)} />
+              <DisclosurePanel
+                {...panelProps("terms")}
+                row={1}
+                buttonRef={termsToggleRef}
+                label={
+                  openPanel === "terms"
+                    ? t("lenderKyc.modal.hideTerms")
+                    : t("lenderKyc.modal.showTerms")
+                }
+              >
+                <VerificationTermsText
+                  terms={termsQuery.data}
+                  isError={termsQuery.isError}
+                  onRetry={() => termsQuery.refetch()}
+                />
+              </DisclosurePanel>
+              <DisclosurePanel
+                {...panelProps("message")}
+                row={0}
+                label={
+                  openPanel === "message"
+                    ? t("lenderKyc.modal.hideMessage")
+                    : t("lenderKyc.modal.showMessage")
+                }
+              >
+                <Typography
+                  variant="text4"
+                  component="p"
+                  color={COLORS.blackRock}
+                >
+                  <Box component="span" sx={MessageTextSx}>
+                    {messagePreview}
+                  </Box>
+                </Typography>
+              </DisclosurePanel>
+            </>
           )}
         </Box>
       </Box>
