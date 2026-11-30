@@ -18,7 +18,6 @@ import {
 import { useRouter } from "next/navigation"
 import { FieldErrors } from "react-hook-form"
 import { useTranslation } from "react-i18next"
-import { getAddress } from "viem"
 import { useAccount } from "wagmi"
 
 import {
@@ -35,7 +34,6 @@ import CircledCrossRed from "@/assets/icons/circledCrossRed_icon.svg"
 import Cross from "@/assets/icons/cross_icon.svg"
 import Docs from "@/assets/icons/docs_icon.svg"
 import { Loader } from "@/components/Loader"
-import { DeployedMarketKycAuthorization } from "@/components/RoleProviders/KycMarketAuthorization"
 import { toastError } from "@/components/Toasts"
 import { getMaxFixedTermDays } from "@/config/market-duration"
 import { DECLINE_MLA_ASSIGNMENT_MESSAGE } from "@/config/mla-rejection"
@@ -272,6 +270,9 @@ export default function CreateMarketPage() {
   const {
     deployNewMarket,
     deployedMarketAddress,
+    kycAuthorized,
+    kycStep,
+    retryKyc,
     resumeSafeDeployment,
     completeDeployedMarket,
     isDeploying,
@@ -1315,9 +1316,8 @@ export default function CreateMarketPage() {
 
   const handleGoToMarkets = () => {
     router.push(
-      newMarketForm.getValues("accessControl") === "kycPolicies" &&
-        deployedMarketAddress
-        ? `${ROUTES.borrower.market}/${deployedMarketAddress}?chainId=${targetChainId}`
+      kycAuthorized && deployedMarketAddress
+        ? `${ROUTES.borrower.market}/${deployedMarketAddress}?chainId=${SupportedChainId.Sepolia}`
         : ROUTES.borrower.root,
     )
   }
@@ -1568,7 +1568,11 @@ export default function CreateMarketPage() {
 
                   <Box sx={DeployTypoBox}>
                     <Typography variant="title3">
-                      {t("common.states.error")}
+                      {t(
+                        kycStep
+                          ? "borrower.kyc.deployInterrupted"
+                          : "common.states.error",
+                      )}
                     </Typography>
                     <Typography variant="text3" sx={DeploySubtitle}>
                       {deployError?.message || t("common.errors.reachOut")}
@@ -1583,11 +1587,21 @@ export default function CreateMarketPage() {
                     size="large"
                     fullWidth
                     onClick={() => {
+                      if (kycStep) {
+                        router.push(
+                          `${ROUTES.borrower.market}/${kycStep.marketAddress}?chainId=${SupportedChainId.Sepolia}`,
+                        )
+                        return
+                      }
                       handleResetModal()
                       setFinalOpen(false)
                     }}
                   >
-                    {t("borrower.createMarket.deploy.error.back")}
+                    {t(
+                      kycStep
+                        ? "borrower.kyc.viewMarket"
+                        : "borrower.createMarket.deploy.error.back",
+                    )}
                   </Button>
                   <Button
                     variant="contained"
@@ -1595,10 +1609,15 @@ export default function CreateMarketPage() {
                     fullWidth
                     onClick={() => {
                       handleResetModal()
-                      handleDeployMarket()
+                      if (kycStep) retryKyc()
+                      else handleDeployMarket()
                     }}
                   >
-                    {t("common.buttons.tryAgain")}
+                    {t(
+                      kycStep
+                        ? "borrower.kyc.retryAuthorization"
+                        : "common.buttons.tryAgain",
+                    )}
                   </Button>
                 </Box>
               </Box>
@@ -1625,18 +1644,16 @@ export default function CreateMarketPage() {
                     {t("borrower.createMarket.deploy.success.title")}
                   </Typography>
                   <Typography variant="text3" sx={DeploySubtitle}>
-                    {t("borrower.createMarket.deploy.success.message")}
+                    {t(
+                      kycAuthorized
+                        ? "borrower.kyc.authorized"
+                        : "borrower.createMarket.deploy.success.message",
+                    )}
                   </Typography>
                 </Box>
               </Box>
 
               <Box sx={DeployButtonContainer}>
-                {newMarketForm.getValues("accessControl") === "kycPolicies" &&
-                  deployedMarketAddress && (
-                    <DeployedMarketKycAuthorization
-                      market={getAddress(deployedMarketAddress)}
-                    />
-                  )}
                 {newMarketForm.getValues("mla") === "wildcatMLA" && (
                   <Button
                     variant="contained"
@@ -1654,7 +1671,7 @@ export default function CreateMarketPage() {
                   fullWidth
                 >
                   {t(
-                    newMarketForm.getValues("accessControl") === "kycPolicies"
+                    kycAuthorized
                       ? "borrower.kyc.viewMarket"
                       : "borrower.createMarket.deploy.success.markets",
                   )}
@@ -1667,12 +1684,21 @@ export default function CreateMarketPage() {
             <Box sx={DeployContentContainer} rowGap="24px">
               <Loader />
 
-              <Box sx={DeployTypoBox}>
+              <Box sx={DeployTypoBox} role="status">
                 <Typography variant="text1">
-                  {t("borrower.createMarket.deploy.loading.title")}
+                  {kycStep
+                    ? t("borrower.kyc.deployStep", {
+                        current: kycStep.current,
+                        total: kycStep.total,
+                      })
+                    : t("borrower.createMarket.deploy.loading.title")}
                 </Typography>
                 <Typography variant="text3" sx={DeploySubtitle}>
-                  {t("borrower.createMarket.deploy.loading.message")}
+                  {t(
+                    kycStep
+                      ? "borrower.kyc.deployPending"
+                      : "borrower.createMarket.deploy.loading.message",
+                  )}
                 </Typography>
               </Box>
             </Box>

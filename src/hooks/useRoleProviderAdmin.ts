@@ -24,29 +24,97 @@ import {
   waitForSubmittedTransaction,
 } from "@/utils/transactions"
 
-export const useRoleProviderAdmin = (
-  chainId: SupportedChainId,
-  contract: Address,
-  kind: "kycFactory" | "hooks" | "kycRegistry" | "kycAuthorization",
-) => {
+const roleProviderAbis = {
+  hooks: baseAccessControlsErrorAbi,
+  kycFactory: kycRoleProviderFactoryAbi,
+  kycRegistry: kycRegistryAbi,
+  kycAuthorization: kycRoleProviderFactoryAbi,
+} as const
+
+type RoleProviderOperation = keyof typeof roleProviderAbis
+
+export function useRoleProviderTransaction(chainId: SupportedChainId) {
   const { publicClient, walletClient, provider, targetChainId } =
     useEthersProvider({ chainId })
   const wallet = useAccount()
   const { connected: inSafe, safe, sdk } = useSafeAppsSDK()
-  const client = useQueryClient()
   const actor = inSafe ? (safe.safeAddress as Address) : wallet.address
   const correctChain =
     targetChainId === chainId &&
     (inSafe ? safe.chainId : wallet.chainId) === chainId
+  const canSign = correctChain && !!actor && (inSafe || !!walletClient?.account)
+
+  const submit = async (
+    tx: PartialTransaction,
+    kind: RoleProviderOperation,
+  ) => {
+    if (!canSign || !actor || !publicClient || !provider)
+      throw Error("Wallet account or network changed.")
+    const isKycAuthorization = kind === "kycAuthorization"
+    if (
+      isKycAuthorization &&
+      (chainId !== SupportedChainId.Sepolia ||
+        !isAddressEqual(tx.to as Address, sepoliaKycFactory))
+    ) {
+      throw Error("Invalid Sepolia KYC authorization target.")
+    }
+    if (inSafe) {
+      // A Safe proposal may outlive the wizard. Resume the same authorization from the market page.
+      const proposalKey = isKycAuthorization
+        ? `wildcat:kyc-authorization:${chainId}:${actor}:${sepoliaKycFactory}:${tx.data}`
+        : undefined
+      let hash = proposalKey ? localStorage.getItem(proposalKey) : null
+      if (!hash) {
+        await publicClient.call({
+          account: actor,
+          ...toViemTransactionRequest(tx),
+        })
+        const { safeTxHash } = await sdk.txs.send({
+          txs: [toSafeTransactionInput(tx)],
+        })
+        hash = safeTxHash
+        if (proposalKey) localStorage.setItem(proposalKey, hash)
+      }
+      try {
+        await waitForSubmittedTransaction({
+          provider,
+          hash,
+          safeConnected: true,
+          safeSdk: sdk,
+        })
+        if (proposalKey) localStorage.removeItem(proposalKey)
+      } catch (error) {
+        if (proposalKey && isFinalSafeTransactionError(error))
+          localStorage.removeItem(proposalKey)
+        throw error
+      }
+    } else {
+      if (
+        !walletClient?.account ||
+        walletClient.chain?.id !== chainId ||
+        !isAddressEqual(walletClient.account.address, actor)
+      )
+        throw Error("Wallet account or network changed.")
+      await sendTransactionAndWait(publicClient, walletClient, tx, {
+        errorAbi: roleProviderAbis[kind],
+      })
+    }
+  }
+  return { publicClient, provider, actor, correctChain, canSign, submit }
+}
+
+export const useRoleProviderAdmin = (
+  chainId: SupportedChainId,
+  contract: Address,
+  kind: RoleProviderOperation,
+) => {
+  const { publicClient, provider, actor, correctChain, canSign, submit } =
+    useRoleProviderTransaction(chainId)
+  const client = useQueryClient()
   const isKeeperRole = kind === "kycRegistry"
   const isKycAuthorization = kind === "kycAuthorization"
   const recipient = isKycAuthorization ? sepoliaKycFactory : contract
-  const abi = {
-    hooks: baseAccessControlsErrorAbi,
-    kycFactory: kycRoleProviderFactoryAbi,
-    kycRegistry: kycRegistryAbi,
-    kycAuthorization: kycRoleProviderFactoryAbi,
-  }[kind]
+  const abi = roleProviderAbis[kind]
 
   const readAuthority = async () => {
     if (!publicClient) throw Error("Network connection unavailable")
@@ -89,11 +157,10 @@ export const useRoleProviderAdmin = (
   })
   const canWrite =
     !!actor &&
-    correctChain &&
+    canSign &&
     !!authority.data &&
     !authority.isError &&
-    isAddressEqual(actor, authority.data) &&
-    (inSafe || !!walletClient?.account)
+    isAddressEqual(actor, authority.data)
   const transaction = useMutation({
     mutationFn: async (
       input: PartialTransaction | (() => Promise<PartialTransaction>),
@@ -103,9 +170,6 @@ export const useRoleProviderAdmin = (
       if (
         !currentAuthority ||
         !actor ||
-        !publicClient ||
-        !provider ||
-        (isKycAuthorization && chainId !== SupportedChainId.Sepolia) ||
         !isAddressEqual(tx.to as Address, recipient) ||
         !isAddressEqual(actor, currentAuthority)
       ) {
@@ -115,47 +179,7 @@ export const useRoleProviderAdmin = (
             : "Connect the current administrator wallet on the selected network.",
         )
       }
-      if (inSafe) {
-        // A Safe proposal may outlive the wizard. Resume the same authorization from the market page.
-        const proposalKey = isKycAuthorization
-          ? `wildcat:kyc-authorization:${chainId}:${actor}:${recipient}:${tx.data}`
-          : undefined
-        let hash = proposalKey ? localStorage.getItem(proposalKey) : null
-        if (!hash) {
-          await publicClient.call({
-            account: actor,
-            ...toViemTransactionRequest(tx),
-          })
-          const { safeTxHash } = await sdk.txs.send({
-            txs: [toSafeTransactionInput(tx)],
-          })
-          hash = safeTxHash
-          if (proposalKey) localStorage.setItem(proposalKey, hash)
-        }
-        try {
-          await waitForSubmittedTransaction({
-            provider,
-            hash,
-            safeConnected: true,
-            safeSdk: sdk,
-          })
-          if (proposalKey) localStorage.removeItem(proposalKey)
-        } catch (error) {
-          if (proposalKey && isFinalSafeTransactionError(error))
-            localStorage.removeItem(proposalKey)
-          throw error
-        }
-      } else {
-        if (
-          !walletClient?.account ||
-          walletClient.chain?.id !== chainId ||
-          !isAddressEqual(walletClient.account.address, actor)
-        )
-          throw Error("Wallet account or network changed.")
-        await sendTransactionAndWait(publicClient, walletClient, tx, {
-          errorAbi: abi,
-        })
-      }
+      await submit(tx, kind)
     },
     onSuccess: async () => {
       if (isKycAuthorization) {

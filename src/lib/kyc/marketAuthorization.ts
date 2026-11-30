@@ -4,6 +4,8 @@ import {
   hooksFactoryV2_5Abi as hooksFactoryAbi,
   iOpenTermHooksAbi,
   kycRoleProviderFactoryAbi,
+  prepareAuthorizeKycHooks,
+  type PartialTransaction,
   SupportedChainId,
   wildcatMarketV2_5Abi as marketAbi,
 } from "@wildcatfi/wildcat-sdk"
@@ -165,4 +167,47 @@ export async function readKycMarketAuthorization(
     onlyKycPullProviders: official.every(Boolean),
     ...capacity,
   }
+}
+
+/** During deployment the borrower authorizes one slot for the market’s new hooks. */
+export async function authorizeDeployedKycMarket(
+  client: PublicClient,
+  market: Address,
+  expectedBorrower: Address,
+  expectedFactory: Address,
+  submit: (tx: PartialTransaction) => Promise<void>,
+) {
+  const target = await getMarketKycHooks(client, market)
+  if (!isAddressEqual(target.hooksFactory, expectedFactory))
+    throw Error("The market uses a different hooks factory.")
+  const state = await readKycMarketAuthorization(client, target, false)
+  if (!state)
+    throw Error("No official KYC policy is attached to the deployed market.")
+  if (!isAddressEqual(state.borrower, expectedBorrower))
+    throw Error("The hooks administrator has changed.")
+  if (state.covered) return
+  if (state.target !== 1 || state.slotsNeeded !== 1)
+    throw Error(
+      "Review the shared hooks slot count on the borrower market page.",
+    )
+  if (!state.canAuthorize)
+    throw Error(
+      "The borrower cannot authorize this KYC slot. Check the allowance and hooks factory.",
+    )
+  await submit(
+    prepareAuthorizeKycHooks(
+      sepoliaKycFactory,
+      target.hooksFactory,
+      target.hooks,
+      1,
+    ),
+  )
+  // A wallet can replace a pending transaction. Confirm the slot before reporting deployment success.
+  const active = await client.readContract({
+    ...kyc,
+    functionName: "isHooksAuthorized",
+    args: [target.hooks],
+    blockNumber: await client.getBlockNumber({ cacheTime: 0 }),
+  })
+  if (!active) throw Error("The market’s hooks still need KYC authorization.")
 }

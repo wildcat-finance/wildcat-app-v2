@@ -1,8 +1,11 @@
+import { prepareAuthorizeKycHooks } from "@wildcatfi/wildcat-sdk"
 import { type Address, type PublicClient, zeroAddress } from "viem"
 
 import {
+  authorizeDeployedKycMarket,
   checkNewKycMarket,
   readKycMarketAuthorization,
+  sepoliaKycFactory,
 } from "./marketAuthorization"
 
 const borrower = "0x0000000000000000000000000000000000000001"
@@ -91,4 +94,57 @@ it("reserves against deployed markets once per hook and respects reclaimed slots
   })
   multicall.mockResolvedValueOnce([false])
   expect(await readKycMarketAuthorization(client, target, true)).toBeNull()
+})
+
+it("confirms the one-slot authorization on chain, then skips it on a retry", async () => {
+  const market = "0x0000000000000000000000000000000000000020"
+  const submit = jest.fn().mockResolvedValue(undefined)
+  const readContract = jest.fn()
+  const multicall = jest.fn()
+  const client = {
+    getBlockNumber: async () => 5n,
+    readContract,
+    multicall,
+  } as unknown as PublicClient
+  const setup = (count: number, approved: number, active: boolean) => {
+    multicall
+      .mockResolvedValueOnce([
+        target.hooksFactory,
+        BigInt(target.hooks) * 2n ** 96n,
+      ])
+      .mockResolvedValueOnce([true])
+      .mockResolvedValueOnce([
+        borrower,
+        BigInt(count),
+        { borrower, approvedMarketCount: approved, reclaimedMarketCount: 0 },
+      ])
+      .mockResolvedValueOnce([3, approved, true])
+    readContract.mockImplementation(async ({ functionName }) =>
+      functionName === "getPullProviders"
+        ? [BigInt(policy) * 2n ** 64n]
+        : active,
+    )
+    return authorizeDeployedKycMarket(
+      client,
+      market,
+      borrower,
+      target.hooksFactory,
+      submit,
+    )
+  }
+  await expect(setup(1, 0, false)).rejects.toThrow(
+    "still need KYC authorization",
+  )
+  expect(submit).toHaveBeenCalledWith(
+    prepareAuthorizeKycHooks(
+      sepoliaKycFactory,
+      target.hooksFactory,
+      target.hooks,
+      1,
+    ),
+  )
+  await setup(1, 0, true)
+  await setup(1, 1, true)
+  await expect(setup(2, 0, false)).rejects.toThrow("shared hooks slot count")
+  expect(submit).toHaveBeenCalledTimes(2)
 })

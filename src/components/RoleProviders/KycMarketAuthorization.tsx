@@ -1,17 +1,14 @@
 import { Button, Stack, Typography } from "@mui/material"
-import { useQuery } from "@tanstack/react-query"
 import {
   prepareAuthorizeKycHooks,
   SupportedChainId,
 } from "@wildcatfi/wildcat-sdk"
 import { useTranslation } from "react-i18next"
-import { type Address, isAddressEqual } from "viem"
+import { isAddressEqual } from "viem"
 
-import { useEthersProvider } from "@/hooks/useEthersSigner"
 import { useKycMarketAuthorization } from "@/hooks/useKycMarketAuthorization"
 import { useRoleProviderAdmin } from "@/hooks/useRoleProviderAdmin"
 import {
-  getMarketKycHooks,
   type KycHooksTarget,
   readKycMarketAuthorization,
   sepoliaKycFactory,
@@ -112,31 +109,18 @@ function AuthorizeButton({
 export function KycHooksAuthorization({
   target,
   reserveNext = false,
-  expected = false,
 }: {
   target: KycHooksTarget
   reserveNext?: boolean
-  expected?: boolean
 }) {
   const { t } = useTranslation()
   const status = useKycMarketAuthorization(target, reserveNext)
   if (status.isError) return <ReadError retry={() => status.refetch()} />
-  if (status.isPending)
-    return expected ? (
-      <Typography variant="text3" role="status">
-        {t("common.kyc.checking")}
-      </Typography>
-    ) : null
-  if (!status.data)
-    return expected ? (
-      <Typography role="alert" variant="text3">
-        {t("borrower.kyc.noAttachment")}
-      </Typography>
-    ) : null
+  if (!status.data) return null
   if (status.data.covered)
-    return expected || reserveNext ? (
+    return reserveNext ? (
       <Typography variant="text3" role="status">
-        {t(reserveNext ? "borrower.kyc.reserved" : "borrower.kyc.authorized")}
+        {t("borrower.kyc.reserved")}
       </Typography>
     ) : null
   return (
@@ -146,27 +130,4 @@ export function KycHooksAuthorization({
       refresh={status.refetch}
     />
   )
-}
-
-/** Resolve the mined market directly while its subgraph record is still indexing. */
-export function DeployedMarketKycAuthorization({
-  market,
-}: {
-  market: Address
-}) {
-  const { t } = useTranslation()
-  const { publicClient } = useEthersProvider({ chainId })
-  const target = useQuery({
-    queryKey: ["kycMarketHooks", chainId, market],
-    enabled: !!publicClient,
-    queryFn: () => getMarketKycHooks(publicClient!, market),
-  })
-  if (target.isError) return <ReadError retry={() => target.refetch()} />
-  if (!target.data)
-    return (
-      <Typography variant="text3" role="status">
-        {t("common.kyc.checking")}
-      </Typography>
-    )
-  return <KycHooksAuthorization target={target.data} expected />
 }
