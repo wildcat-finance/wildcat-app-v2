@@ -32,6 +32,7 @@ import {
   MarketContainerStyle,
   VerificationCtaStyle,
   VerificationPendingCtaStyle,
+  VerificationPendingMobileCtaStyle,
 } from "./style"
 
 export type TrendingMarketCardVariant =
@@ -132,12 +133,18 @@ type TrendingMarketCardProps = {
   verificationAction?: LenderMarketAction
 }
 
-const CtaApr = ({ apr }: { apr: number }) => (
+const CtaApr = ({
+  apr,
+  color = COLORS.white,
+}: {
+  apr: number
+  color?: string
+}) => (
   <Typography
     variant="text4"
     sx={{
-      color: COLORS.white,
-      fontSize: "11px",
+      color,
+      fontSize: { xs: "10px", md: "11px" },
       lineHeight: "16px",
       whiteSpace: "nowrap",
     }}
@@ -146,23 +153,38 @@ const CtaApr = ({ apr }: { apr: number }) => (
   </Typography>
 )
 
-const CtaAprWithMarker = ({ apr }: { apr: number }) => (
+const CtaAprWithMarker = ({
+  apr,
+  isMobile,
+}: {
+  apr: number
+  isMobile: boolean
+}) => (
   <Box component="span" sx={CtaAprColumnStyle}>
     <CtaApr apr={apr} />
-    <VerifiedOnlyMarker tone="light" />
+    <VerifiedOnlyMarker tone="light" isMobile={isMobile} />
   </Box>
 )
+
+const CtaLabelSx = {
+  fontSize: { xs: "12px", md: "13px" },
+  lineHeight: "20px",
+  textAlign: "right",
+  whiteSpace: "nowrap",
+}
 
 const TrendingMarketCta = ({
   apr,
   href,
   showVerifiedMarker,
   verificationAction,
+  isMobile,
 }: {
   apr: number
   href: string
   showVerifiedMarker: boolean
   verificationAction?: LenderMarketAction
+  isMobile: boolean
 }) => {
   const { t } = useTranslation()
   const openVerificationDialog = useOpenVerificationDialog()
@@ -176,16 +198,10 @@ const TrendingMarketCta = ({
         onClick={openVerificationDialog}
         sx={{ ...MarketContainerStyle, ...VerificationCtaStyle }}
       >
-        <CtaAprWithMarker apr={apr} />
+        <CtaAprWithMarker apr={apr} isMobile={isMobile} />
         <Typography
           variant="text3Highlighted"
-          sx={{
-            color: COLORS.white,
-            fontSize: "13px",
-            lineHeight: "20px",
-            textAlign: "right",
-            whiteSpace: "nowrap",
-          }}
+          sx={{ ...CtaLabelSx, color: COLORS.white }}
         >
           {t("lenderKyc.markets.getVerified")}
         </Typography>
@@ -195,17 +211,24 @@ const TrendingMarketCta = ({
 
   if (verificationAction === LenderMarketAction.VerificationInProgress) {
     return (
-      <Box sx={{ ...MarketContainerStyle, ...VerificationPendingCtaStyle }}>
-        <VerifiedOnlyMarker tone="muted" />
+      <Box
+        sx={{
+          ...MarketContainerStyle,
+          ...VerificationPendingCtaStyle,
+          ...(isMobile && VerificationPendingMobileCtaStyle),
+        }}
+      >
+        {isMobile ? (
+          <Box component="span" sx={CtaAprColumnStyle}>
+            <CtaApr apr={apr} color={COLORS.santasGrey} />
+            <VerifiedOnlyMarker tone="muted" isMobile />
+          </Box>
+        ) : (
+          <VerifiedOnlyMarker tone="muted" />
+        )}
         <Typography
           variant="text3Highlighted"
-          sx={{
-            color: COLORS.santasGrey,
-            fontSize: "13px",
-            lineHeight: "20px",
-            textAlign: "right",
-            whiteSpace: "nowrap",
-          }}
+          sx={{ ...CtaLabelSx, color: COLORS.santasGrey }}
         >
           {t("lenderKyc.markets.inProgress")}
         </Typography>
@@ -224,7 +247,7 @@ const TrendingMarketCta = ({
       }}
     >
       {showVerifiedMarker ? (
-        <CtaAprWithMarker apr={apr} />
+        <CtaAprWithMarker apr={apr} isMobile={isMobile} />
       ) : (
         <CtaApr apr={apr} />
       )}
@@ -232,7 +255,7 @@ const TrendingMarketCta = ({
         variant="text4Highlighted"
         sx={{
           color: COLORS.white,
-          fontSize: { xs: "13px", md: "11px" },
+          fontSize: { xs: "12px", md: "11px" },
           lineHeight: { xs: "20px", md: "16px" },
           whiteSpace: "nowrap",
         }}
@@ -471,6 +494,7 @@ export const TrendingMarketCard = ({
           href={buildMarketHref(marketAddress, chainId)}
           showVerifiedMarker={showVerifiedMarker}
           verificationAction={verificationAction}
+          isMobile={isMobile}
         />
 
         {showComposableFooter && (

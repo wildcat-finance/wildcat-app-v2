@@ -84,6 +84,11 @@ export const VerificationPendingCtaStyle = {
   cursor: "default",
 }
 
+export const VerificationPendingMobileCtaStyle = {
+  padding: "4px 12px",
+  backgroundColor: COLORS.whiteSmoke,
+}
+
 export const CtaAprColumnStyle = {
   display: "flex",
   flexDirection: "column",

@@ -52,19 +52,30 @@ export const VerifiedOnlyChip = ({
   )
 }
 
-export const VerifiedOnlyMarker = ({ tone }: { tone: "light" | "muted" }) => {
+export const VerifiedOnlyMarker = ({
+  tone,
+  isMobile = false,
+}: {
+  tone: "light" | "muted"
+  isMobile?: boolean
+}) => {
   const { t } = useTranslation()
   const isLight = tone === "light"
+  const isCaption = isLight || isMobile
 
   return (
     <Box
       component="span"
       sx={{ display: "inline-flex", alignItems: "center", gap: "4px" }}
     >
-      <VerificationShieldIcon tone={isLight ? "light" : "muted"} />
+      {isLight ? (
+        <VerificationShieldIcon tone={isMobile ? "soft" : "light"} />
+      ) : (
+        <VerificationShieldIcon tone="muted" size={isMobile ? 8 : undefined} />
+      )}
       <Typography
         component="span"
-        variant={isLight ? "caption" : "text4"}
+        variant={isCaption ? "caption" : "text4"}
         color={isLight ? COLORS.white : COLORS.manate}
         sx={{ opacity: 0.8, whiteSpace: "nowrap" }}
       >
