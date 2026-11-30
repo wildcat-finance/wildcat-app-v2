@@ -76,9 +76,6 @@
     }
   },
   "telegramBanner": {
-    "title": "Subscribe to our Telegram\u00a0Bot",
-    "subtitle": "Receive notifications for market\u00a0events",
-    "button": "Subscribe",
     "compact": "Market’s Updates in Our Bot"
   },
   "lenderKyc": {
@@ -101,6 +98,9 @@
       "inProgress": "In progress",
       "filter": "Verified only",
       "noVerifiedMarkets": "No verified-only markets match these filters"
+    },
+    "menu": {
+      "description": "Some markets accept only verified lenders. Wildcat verification runs on <somaLink>SOMA.finance</somaLink>"
     },
     "marketPage": {
       "verificationRequired": "Verification required",

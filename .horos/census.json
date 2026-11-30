@@ -8,14 +8,14 @@
     },
     {
       "boundary_bytes": 3633780,
-      "bytes": 3925117,
+      "bytes": 3925125,
       "files": 18,
       "suffix": ".json"
     },
     {
       "boundary_bytes": 0,
-      "bytes": 2327864,
-      "files": 410,
+      "bytes": 2332753,
+      "files": 411,
       "suffix": ".tsx"
     },
     {
@@ -32,8 +32,8 @@
     },
     {
       "boundary_bytes": 0,
-      "bytes": 1651000,
-      "files": 699,
+      "bytes": 1654771,
+      "files": 700,
       "suffix": ".ts"
     },
     {
@@ -56,8 +56,8 @@
     },
     {
       "boundary_bytes": 1292,
-      "bytes": 225174,
-      "files": 108,
+      "bytes": 219916,
+      "files": 106,
       "suffix": ".svg"
     },
     {
@@ -147,6 +147,6 @@
   ],
   "schema": 1,
   "tool": "horos",
-  "total_bytes": 22055544,
+  "total_bytes": 22058954,
   "total_files": 1387
 }

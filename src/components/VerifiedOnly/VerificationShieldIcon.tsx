@@ -10,7 +10,7 @@ const TICK_PATH = "M4 5.5L5.33333 7L8 4"
 type ShieldStop = { color: string; opacity?: number }
 
 const SHIELD_TONES: Record<
-  "blue" | "light" | "muted",
+  "blue" | "light" | "muted" | "white",
   { size: number; tick: string; stops: [ShieldStop, ShieldStop] }
 > = {
   blue: {
@@ -31,17 +31,28 @@ const SHIELD_TONES: Record<
       { color: COLORS.manate, opacity: 0.2 },
     ],
   },
+  white: {
+    size: 16,
+    tick: COLORS.white,
+    stops: [
+      { color: COLORS.white, opacity: 0.8 },
+      { color: COLORS.white, opacity: 0.2 },
+    ],
+  },
 }
 
 export type VerificationShieldTone = keyof typeof SHIELD_TONES
 
 export const VerificationShieldIcon = ({
   tone,
+  size: sizeOverride,
 }: {
   tone: VerificationShieldTone
+  size?: number
 }) => {
   const gradientId = `verification-shield-${useId().replace(/:/g, "")}`
-  const { size, tick, stops } = SHIELD_TONES[tone]
+  const { size: toneSize, tick, stops } = SHIELD_TONES[tone]
+  const size = sizeOverride ?? toneSize
 
   return (
     <svg

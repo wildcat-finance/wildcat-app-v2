@@ -21,16 +21,15 @@ import { useTranslation } from "react-i18next"
 import { useAccount, useDisconnect } from "wagmi"
 
 import { useGetBorrowerProfile } from "@/app/[locale]/borrower/profile/hooks/useGetBorrowerProfile"
+import { LenderKycMobileCard } from "@/app/[locale]/lender/components/LenderKyc/LenderKycMobileCard"
+import { LenderKycVerifiedBadge } from "@/app/[locale]/lender/components/LenderKyc/LenderKycVerifiedBadge"
 import { useLenderKycVerificationState } from "@/app/[locale]/lender/hooks/useLenderKyc"
-import { useLenderKycStatusDot } from "@/app/[locale]/lender/hooks/useLenderKycStatusDot"
 import Avatar from "@/assets/icons/avatar_icon.svg"
 import BackArrow from "@/assets/icons/backArrow_icon.svg"
 import Menu from "@/assets/icons/burgerMenu_icon.svg"
 import Cross from "@/assets/icons/cross_icon.svg"
 import Arrow from "@/assets/icons/sharpArrow_icon.svg"
-import TelegramFlyIcon from "@/assets/icons/telegramFly_icon.svg"
 import UpArrow from "@/assets/icons/upArrow_icon.svg"
-import bannerBg from "@/assets/pictures/telegram_banner_bg.svg?url"
 import { HeaderNetworkButton } from "@/components/Header/HeaderNetworkButton"
 import {
   HelpMenuItemsList,
@@ -38,13 +37,10 @@ import {
 } from "@/components/HelpModal/HelpMenuItems"
 import { LinkGroup } from "@/components/LinkComponent"
 import { MobileConnectWallet } from "@/components/MobileConnectWallet"
-import { StatusDot } from "@/components/StatusDot"
-import { EXTERNAL_LINKS } from "@/constants/external-links"
+import { TelegramBanner } from "@/components/TelegramBanner"
 import { useBlockExplorer } from "@/hooks/useBlockExplorer"
-import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 import { useAppDispatch } from "@/store/hooks"
 import { setIsVisible } from "@/store/slices/cookieBannerSlice/cookieBannerSlice"
-import { setLenderKycDialogOpen } from "@/store/slices/lenderKycDialogSlice/lenderKycDialogSlice"
 import { setTouModalOpen } from "@/store/slices/touModalSlice/touModalSlice"
 import { COLORS } from "@/theme/colors"
 import { trimAddress } from "@/utils/formatters"
@@ -101,22 +97,8 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
     handleToggleModal()
   }
 
-  const { chainId } = useSelectedNetwork()
   const kycState = useLenderKycVerificationState(true)
-  const showKycEntry = !!kycState
-  const kycEntryLabel =
-    kycState === "verified"
-      ? t("lenderKyc.sidebar.verified")
-      : t("lenderKyc.sidebar.button")
-  const kycStatusDot = useLenderKycStatusDot(
-    showKycEntry && kycState !== "verified" ? address : undefined,
-    chainId,
-  )
-
-  const handleOpenKycDialog = () => {
-    dispatch(setLenderKycDialogOpen(true))
-    handleToggleModal()
-  }
+  const showKycModule = !!address && !isServiceAgreementPath(pathname)
 
   const commitSha = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA
 
@@ -266,7 +248,8 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
                 flexShrink: 0,
                 display: "flex",
                 flexDirection: "column",
-                overflow: "hidden",
+                overflowX: "hidden",
+                overflowY: "auto",
               }}
             >
               {/* Wallet row + close button */}
@@ -346,6 +329,15 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
                 </Box>
               ) : null}
 
+              {showKycModule && kycState === "verified" && (
+                <Box sx={{ marginTop: "6px" }}>
+                  <LenderKycVerifiedBadge
+                    size="large"
+                    onOpenDialog={handleToggleModal}
+                  />
+                </Box>
+              )}
+
               {/* Switch Account / Disconnect */}
               {isConnected ? (
                 <Box
@@ -404,84 +396,21 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
                 </Button>
               )}
 
-              <Divider sx={{ borderColor: COLORS.whiteLilac, mb: "12px" }} />
-
-              {/* Telegram Banner */}
-              <Box
-                component="aside"
-                aria-label={t("telegramBanner.title")}
-                sx={{
-                  width: "100%",
-                  borderRadius: "20px",
-                  overflow: "hidden",
-                  padding: "24px",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: "16px",
-                  marginBottom: "12px",
-                  backgroundImage: `url(${bannerBg.src})`,
-                  backgroundSize: "cover",
-                  backgroundPosition: "center",
-                }}
-              >
-                <SvgIcon
-                  aria-hidden="true"
-                  sx={{
-                    fontSize: "36px",
-                    "& path": { fill: COLORS.white },
-                  }}
-                >
-                  <TelegramFlyIcon />
-                </SvgIcon>
-                <Box
-                  sx={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: "4px",
-                  }}
-                >
-                  <Typography
-                    variant="text2"
-                    textAlign="center"
-                    color={COLORS.white}
-                  >
-                    {t("telegramBanner.title")}
-                  </Typography>
-                  <Typography
-                    variant="text4"
-                    textAlign="center"
-                    color={COLORS.white}
-                    sx={{ opacity: 0.8 }}
-                  >
-                    {t("telegramBanner.subtitle")}
-                  </Typography>
-                </Box>
-                <Button
-                  component={Link}
-                  href={EXTERNAL_LINKS.TELEGRAM_BOT}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  variant="contained"
-                  size="small"
-                  sx={{
-                    bgcolor: COLORS.white,
-                    color: COLORS.bunker,
-                    fontWeight: 600,
-                    fontSize: "12px",
-                    borderRadius: "20px",
-                    px: "16px",
-                    py: "6px",
-                    "&:hover": { bgcolor: COLORS.whiteLilac },
-                  }}
-                >
-                  {t("telegramBanner.button")}
-                </Button>
-              </Box>
+              {showKycModule &&
+                (kycState === "notStarted" || kycState === "pending") && (
+                  <LenderKycMobileCard
+                    state={kycState}
+                    placement="menu"
+                    onOpenDialog={handleToggleModal}
+                  />
+                )}
 
               {/* Bottom section: Help + legal + footer pushed down */}
-              <Box sx={{ marginTop: "auto" }}>
+              <Box sx={{ marginTop: "auto", paddingTop: "12px" }}>
+                <Box sx={{ marginBottom: "6px" }}>
+                  <TelegramBanner placement="menu" />
+                </Box>
+
                 {/* Help link */}
                 <Box
                   onClick={() => setPanel("help")}
@@ -619,41 +548,6 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
                       </SvgIcon>
                     </Box>
                     <Divider sx={{ borderColor: COLORS.whiteLilac }} />
-
-                    {showKycEntry && (
-                      <>
-                        <Box
-                          onClick={handleOpenKycDialog}
-                          sx={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            padding: "12px 6px",
-                            cursor: "pointer",
-                            borderRadius: "8px",
-                            "&:hover": { backgroundColor: COLORS.whiteSmoke },
-                          }}
-                        >
-                          <Box sx={{ display: "flex", alignItems: "center" }}>
-                            <Typography variant="text3">
-                              {kycEntryLabel}
-                            </Typography>
-                            {kycStatusDot && <StatusDot {...kycStatusDot} />}
-                          </Box>
-                          <SvgIcon
-                            aria-hidden="true"
-                            sx={{
-                              transform: "rotate(-180deg)",
-                              fontSize: "16px",
-                              "& path": { fill: COLORS.santasGrey },
-                            }}
-                          >
-                            <Arrow />
-                          </SvgIcon>
-                        </Box>
-                        <Divider sx={{ borderColor: COLORS.whiteLilac }} />
-                      </>
-                    )}
                   </>
                 )}
 

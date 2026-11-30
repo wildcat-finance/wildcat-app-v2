@@ -64,9 +64,9 @@ const CardBackground = ({ pending }: { pending: boolean }) => (
   />
 )
 
-export const KycPendingDescription = () => (
+export const KycSomaText = ({ i18nKey }: { i18nKey: string }) => (
   <Trans
-    i18nKey="lenderKyc.sidebar.pending.description"
+    i18nKey={i18nKey}
     components={{
       somaLink: (
         <MuiLink
@@ -79,6 +79,10 @@ export const KycPendingDescription = () => (
       ),
     }}
   />
+)
+
+export const KycPendingDescription = () => (
+  <KycSomaText i18nKey="lenderKyc.sidebar.pending.description" />
 )
 
 const NotStartedContent = () => {
