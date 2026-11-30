@@ -271,6 +271,21 @@ export const getMarketKycPolicyAddresses = (
   ].sort()
 }
 
+export function isVerifiedOnlyDepositMarket(
+  market: Pick<Market, "chainId" | "roleProviders"> &
+    Pick<MarketLike, "hooksConfig">,
+  verifiedPolicies: ReadonlySet<string>,
+) {
+  if (!verifiedPolicies.size || !acceptsKycForDeposit(market)) return false
+  return market.roleProviders!.every(
+    (provider) =>
+      (!isActivePullRoleProvider(provider) &&
+        !(provider.isApproved && provider.isPushProvider)) ||
+      (provider.kind === "kyc-policy" &&
+        verifiedPolicies.has(provider.providerAddress.toLowerCase())),
+  )
+}
+
 export const getEffectiveMarketAccess = (
   market: MarketAccessLike,
 ): EffectiveMarketAccess => {

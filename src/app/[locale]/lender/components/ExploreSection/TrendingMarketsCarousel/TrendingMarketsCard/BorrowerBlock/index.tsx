@@ -6,8 +6,8 @@ import { useTranslation } from "react-i18next"
 
 import { MarketStatusAndTermChip } from "@/components/@extended/MarketStatusAndTermChip"
 import { BorrowerProfileChip } from "@/components/BorrowerProfileChip"
-import { KycMarketName } from "@/components/KycMarketName"
 import { NetworkIcon } from "@/components/NetworkIcon"
+import { VerifiedOnlyMarker } from "@/components/VerifiedOnly"
 import { COLORS } from "@/theme/colors"
 import { buildBorrowerProfileHref } from "@/utils/formatters"
 import { getMarketStatusChip } from "@/utils/marketStatus"
@@ -16,7 +16,7 @@ import { SupplyProgressFillStyle, SupplyProgressTrackStyle } from "../style"
 
 export type TrendingMarketDetailsProps = {
   marketName: string
-  kycPolicyCount?: number
+  verifiedOnly?: boolean
   borrower: string
   borrowerAddress: string
   asset: string
@@ -70,7 +70,7 @@ const AssetChip = ({
 
 export const TrendingMarketDetails = ({
   marketName,
-  kycPolicyCount,
+  verifiedOnly,
   borrower,
   borrowerAddress,
   asset,
@@ -97,11 +97,24 @@ export const TrendingMarketDetails = ({
         borderTop: { xs: `1px solid ${COLORS.iron}`, md: "none" },
       }}
     >
-      <MarketStatusAndTermChip
-        status={status}
-        termLabel={termLabel}
-        size={isMobile ? "small" : "default"}
-      />
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "4px",
+        }}
+      >
+        {" "}
+        <MarketStatusAndTermChip
+          status={status}
+          termLabel={termLabel}
+          size={isMobile ? "small" : "default"}
+        />
+        {verifiedOnly && (
+          <VerifiedOnlyMarker tone="muted" isMobile={isMobile} />
+        )}
+      </Box>
 
       <Box
         sx={{
@@ -111,21 +124,20 @@ export const TrendingMarketDetails = ({
           marginTop: { xs: "5px", md: "3px" },
         }}
       >
-        <KycMarketName count={kycPolicyCount}>
-          <Typography
-            variant="mobText1"
-            sx={{
-              overflow: "hidden",
-              fontSize: { xs: "14px", md: "13px" },
-              fontWeight: 600,
-              lineHeight: { xs: "20px", md: "18px" },
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {marketName}
-          </Typography>
-        </KycMarketName>
+        <Typography
+          variant="mobText1"
+          sx={{
+            overflow: "hidden",
+            fontSize: { xs: "14px", md: "13px" },
+            fontWeight: 600,
+            lineHeight: { xs: "20px", md: "18px" },
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {marketName}
+        </Typography>
+
         <Box
           sx={{
             display: "flex",

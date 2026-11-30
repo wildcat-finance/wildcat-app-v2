@@ -146,6 +146,7 @@ describe.each([false, true])(
           [marketAddress]: MarketOnboardingMode.Self,
         },
         onboardingStatus: "ready",
+        isVerifiedOnlyMarket: () => false,
         policyMarkets: new Set(),
         isPolicyMarketsLoading: false,
         defaults: {
@@ -239,6 +240,28 @@ describe.each([false, true])(
 
       jest.mocked(useLenderMarketsContext).mockReturnValue(context)
       rerender(<ExploreMarketsTable />)
+      expect(screen.getByText("Available market")).toBeTruthy()
+    })
+
+    it("resets the verified-only filter when the last market no longer qualifies", () => {
+      const context = jest.mocked(useLenderMarketsContext)()
+      jest.mocked(useLenderMarketsContext).mockReturnValue({
+        ...context,
+        isVerifiedOnlyMarket: () => true,
+      })
+      const { rerender } = render(<ExploreMarketsTable />)
+      fireEvent.click(
+        screen.getByRole("checkbox", {
+          name: "marketDetails.lender.kyc.verifiedOnly",
+        }),
+      )
+      expect(screen.getByText("Available market")).toBeTruthy()
+      jest.mocked(useLenderMarketsContext).mockReturnValue(context)
+      rerender(<ExploreMarketsTable />)
+      expect(screen.queryByText("Available market")).toBeNull()
+      fireEvent.click(
+        screen.getByRole("button", { name: "common.buttons.resetFilters" }),
+      )
       expect(screen.getByText("Available market")).toBeTruthy()
     })
 

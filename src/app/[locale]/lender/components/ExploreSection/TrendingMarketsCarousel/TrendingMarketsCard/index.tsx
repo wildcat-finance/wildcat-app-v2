@@ -102,7 +102,7 @@ type TrendingMarketCardProps = {
   secondaryValue?: string
   context?: string
   marketName: string
-  kycPolicyCount?: number
+  verifiedOnly?: boolean
   marketAddress: string
   chainId?: number
   borrowerName: string
@@ -130,7 +130,7 @@ export const TrendingMarketCard = ({
   secondaryValue,
   context,
   marketName,
-  kycPolicyCount,
+  verifiedOnly,
   marketAddress,
   chainId,
   borrowerName,
@@ -337,7 +337,7 @@ export const TrendingMarketCard = ({
 
         <TrendingMarketDetails
           marketName={marketName}
-          kycPolicyCount={kycPolicyCount}
+          verifiedOnly={verifiedOnly}
           borrower={borrowerName}
           borrowerAddress={borrowerAddress}
           asset={asset}

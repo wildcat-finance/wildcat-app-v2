@@ -87,6 +87,16 @@ async function chooseAccessControl(name: string) {
   fireEvent.click(await screen.findByRole("option", { name }))
 }
 
+async function openPolicies() {
+  fireEvent.mouseDown(
+    await screen.findByRole("combobox", { name: /KYC policies/i }),
+  )
+  return screen.findByRole("option", { name: /Global Verified/ })
+}
+
+function closePolicies() {
+  fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" })
+}
 it("hides KYC when the borrower has no allowance, even if old slots are still in use", async () => {
   await renderPolicy(0, 2)
   openAccessControl()
@@ -96,9 +106,8 @@ it("hides KYC when the borrower has no allowance, even if old slots are still in
 it("lets a borrower with a full allowance view policies or continue with a different access control", async () => {
   await renderPolicy(2, 2)
   await chooseAccessControl("KYC policies")
-  expect(
-    await screen.findByRole("checkbox", { name: "Global Verified" }),
-  ).toBeDisabled()
+  expect(await openPolicies()).toHaveAttribute("aria-disabled", "true")
+  closePolicies()
   expect(screen.getByRole("status")).toHaveTextContent("2 in use, 2 allowed")
   expect(screen.getByRole("button", { name: "Next" })).toBeDisabled()
 
@@ -109,10 +118,8 @@ it("lets a borrower with a full allowance view policies or continue with a diffe
 it("preserves selected policies while the allowance is exhausted and enables them when a slot opens", async () => {
   const client = await renderPolicy(2, 1)
   await chooseAccessControl("KYC policies")
-  const policy = await screen.findByRole("checkbox", {
-    name: "Global Verified",
-  })
-  fireEvent.click(policy)
+  fireEvent.click(await openPolicies())
+  closePolicies()
   const next = screen.getByRole("button", { name: "Next" })
   expect(next).toBeEnabled()
 
@@ -121,8 +128,10 @@ it("preserves selected policies while the allowance is exhausted and enables the
     await client.refetchQueries({ type: "active" })
   })
   await waitFor(() => expect(next).toBeDisabled())
-  expect(policy).toBeChecked()
-  expect(policy).toBeDisabled()
+  let policy = await openPolicies()
+  expect(policy).toHaveAttribute("aria-selected", "true")
+  expect(policy).toHaveAttribute("aria-disabled", "true")
+  closePolicies()
   expect(screen.getByRole("status")).toHaveTextContent("2 in use, 1 allowed")
 
   mockMulticall.mockResolvedValue([3, 2, true])
@@ -130,16 +139,16 @@ it("preserves selected policies while the allowance is exhausted and enables the
     await client.refetchQueries({ type: "active" })
   })
   await waitFor(() => expect(next).toBeEnabled())
-  expect(policy).toBeEnabled()
-  expect(policy).toBeChecked()
+  policy = await openPolicies()
+  expect(policy).not.toHaveAttribute("aria-disabled", "true")
+  expect(policy).toHaveAttribute("aria-selected", "true")
 })
 
 it("explains an unapproved factory even when the borrower has an unused slot", async () => {
   await renderPolicy(2, 1, false)
   await chooseAccessControl("KYC policies")
-  expect(
-    await screen.findByRole("checkbox", { name: "Global Verified" }),
-  ).toBeDisabled()
+  expect(await openPolicies()).toHaveAttribute("aria-disabled", "true")
+  closePolicies()
   expect(screen.getByRole("status")).toHaveTextContent(
     "The selected market factory is not approved for KYC.",
   )

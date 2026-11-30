@@ -14,7 +14,7 @@ export type ActiveMarketsTableModel = {
   status: ReturnType<typeof getMarketStatusChip>
   term: ReturnType<typeof getMarketTypeChip>
   name: string
-  kycPolicyCount: number
+  verifiedOnly: boolean
   borrower: string | undefined
   borrowerAddress: string | undefined
   borrowerDefaultedCount: number
@@ -39,6 +39,7 @@ export type ActiveMarketsTableProps = {
   isLoading: boolean
   destinations: DestinationsState
   composableOnly: boolean
+  verifiedOnly: boolean
   filters: {
     nameFilter: string
     assetFilter: SmallFilterSelectItem[]

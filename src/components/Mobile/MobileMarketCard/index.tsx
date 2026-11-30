@@ -14,9 +14,9 @@ import { MarketStatusAndTermChip } from "@/components/@extended/MarketStatusAndT
 import { getAdsConfig } from "@/components/AdsBanners/adsConfig"
 import { getAdsTooltipComponent } from "@/components/AdsBanners/adsHelpers"
 import { BorrowerProfileChip } from "@/components/BorrowerProfileChip"
-import { KycMarketName } from "@/components/KycMarketName"
 import { NetworkIcon } from "@/components/NetworkIcon"
 import { Trans } from "@/components/Translation"
+import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
 import { useMarketHref } from "@/hooks/useMarketHref"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
@@ -40,7 +40,7 @@ export type MobileMarketItem = {
   status: ReturnType<typeof getMarketStatusChip>
   term: ReturnType<typeof getMarketTypeChip>
   name: string
-  kycPolicyCount?: number
+  verifiedOnly?: boolean
   borrower?: string
   borrowerAddress?: string
   asset: string
@@ -369,11 +369,19 @@ export const MobileMarketCard = ({
         textDecoration: "none",
       }}
     >
-      <Box sx={{ display: "flex", alignItems: "center", gap: "8px" }}>
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "8px",
+        }}
+      >
         <MarketStatusAndTermChip
           status={marketItem.status}
           termLabel={termLabel}
         />
+        {marketItem.verifiedOnly && <VerifiedOnlyChip size="mobile" />}
         <WithdrawalCycleText seconds={marketItem.withdrawalBatchDuration} />
       </Box>
 
@@ -385,22 +393,21 @@ export const MobileMarketCard = ({
           gap: "12px",
         }}
       >
-        <KycMarketName count={marketItem.kycPolicyCount}>
-          <Typography
-            variant="mobText1"
-            sx={{
-              minWidth: 0,
-              overflow: "hidden",
-              color: COLORS.blackRock,
-              fontSize: "16px",
-              lineHeight: "22px",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {displayName ?? marketItem.name}
-          </Typography>
-        </KycMarketName>
+        <Typography
+          variant="mobText1"
+          sx={{
+            minWidth: 0,
+            overflow: "hidden",
+            color: COLORS.blackRock,
+            fontSize: "16px",
+            lineHeight: "22px",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {displayName ?? marketItem.name}
+        </Typography>
+
         <Box sx={{ display: "flex", alignItems: "baseline", flexShrink: 0 }}>
           <Typography
             variant="mobH2SemiBold"

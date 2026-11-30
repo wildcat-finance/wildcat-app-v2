@@ -14,6 +14,7 @@ import {
   getFixedTermHooksConfig,
   getMarketPolicyAddress,
   getMarketKycPolicyAddresses,
+  isVerifiedOnlyDepositMarket,
   hasActiveLenderOnboardingRoleProvider,
   hasActivePullRoleProvider,
   hasBorrowerAccessPath,
@@ -60,6 +61,34 @@ describe("marketCapabilities", () => {
       first.providerAddress,
       second.providerAddress,
     ])
+    const verified = new Set([
+      first.providerAddress.toLowerCase(),
+      second.providerAddress.toLowerCase(),
+    ])
+    expect(isVerifiedOnlyDepositMarket(market, verified)).toBe(true)
+    expect(
+      isVerifiedOnlyDepositMarket(
+        market,
+        new Set([first.providerAddress.toLowerCase()]),
+      ),
+    ).toBe(false)
+    expect(
+      isVerifiedOnlyDepositMarket(
+        {
+          ...market,
+          roleProviders: [
+            first,
+            {
+              ...second,
+              kind: "access-list",
+              isPushProvider: true,
+              pullProviderIndex: -1,
+            },
+          ],
+        },
+        verified,
+      ),
+    ).toBe(false)
     expect(
       getMarketKycPolicyAddresses({
         ...market,
@@ -74,6 +103,7 @@ describe("marketCapabilities", () => {
       hooksConfig: { ...market.hooksConfig, depositRequiresAccess: false },
     }
     expect(getMarketKycPolicyAddresses(open)).toEqual([])
+    expect(isVerifiedOnlyDepositMarket(open, verified)).toBe(false)
     expect(
       getMarketKycPolicyAddresses({
         ...open,

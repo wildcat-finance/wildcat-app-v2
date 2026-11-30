@@ -1,12 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { fireEvent, render, screen } from "@testing-library/react"
-import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
+import { KycMasks, SupportedChainId } from "@wildcatfi/wildcat-sdk"
 import type { Address, PublicClient } from "viem"
 
 import { initTestEnglishTranslations } from "@/locales/testEnglishTranslations"
 
 import { LenderKycRequirements } from "./LenderKycRequirements"
+
+jest.mock("@/assets/icons/verificationShieldLarge_icon.svg", () => () => null)
 
 const offshore = "0x0000000000000000000000000000000000000001"
 const institutional = "0x0000000000000000000000000000000000000002"
@@ -20,11 +22,43 @@ function setup(account?: Address, authorized = true) {
   const matches = jest.fn().mockResolvedValue([false, true])
   const getBlockNumber = jest.fn().mockResolvedValue(91n)
   const readContract = jest.fn().mockResolvedValue(authorized)
-  const multicall = jest.fn((input) =>
-    input.contracts[0].functionName === "name"
-      ? Promise.resolve(["Non-US Verified", "Global Institutional"])
-      : matches(input),
-  )
+  const multicall = jest.fn((input) => {
+    switch (input.contracts[0].functionName) {
+      case "name":
+        return Promise.resolve(["Non-US Verified", "Global Institutional"])
+      case "policies":
+        return Promise.resolve([
+          [
+            {
+              bank: 0,
+              requiredMask: KycMasks.verified + KycMasks.countryNonUS,
+              forbiddenMask: KycMasks.countryUS,
+            },
+          ],
+          [
+            {
+              bank: 0,
+              requiredMask: KycMasks.verified + KycMasks.institutional,
+              forbiddenMask: 0n,
+            },
+          ],
+        ])
+      case "getFlags":
+        return Promise.resolve([
+          KycMasks.verified + KycMasks.countryUS + KycMasks.institutional,
+        ])
+      // A stored institutional flag may have expired at the comparison block.
+      case "meetsBank":
+        return Promise.resolve(
+          input.contracts.map(
+            ({ args }: { args: readonly unknown[] }) =>
+              args[2] === KycMasks.verified,
+          ),
+        )
+      default:
+        return matches(input)
+    }
+  })
   const client = {
     getBlockNumber,
     readContract,
@@ -49,6 +83,7 @@ function setup(account?: Address, authorized = true) {
   const result = render(view(account))
   return {
     matches,
+    multicall,
     readContract,
     connect: (address: Address) => result.rerender(view(address)),
   }
@@ -106,6 +141,37 @@ it("shows a policy match while market authorization is still pending", async () 
       "The borrower still needs to authorize KYC for this market.",
     ),
   ).toBeTruthy()
+})
+
+it("explains missing or excluded flags per alternative only when the lender opens requirements", async () => {
+  const { matches, multicall, connect } = setup()
+  matches.mockResolvedValue([false, false])
+  connect(wallet)
+  const show = await screen.findByRole("button", { name: "View requirements" })
+  expect(
+    multicall.mock.calls.some(
+      ([input]) => input.contracts[0].functionName === "getFlags",
+    ),
+  ).toBe(false)
+  fireEvent.click(show)
+  expect(await screen.findByText("Missing Non-US jurisdiction.")).toBeTruthy()
+  expect(screen.getByText("Missing Institutional investor.")).toBeTruthy()
+  expect(
+    screen.getByText("Your wallet has an excluded flag (US jurisdiction)."),
+  ).toBeTruthy()
+  expect(multicall).toHaveBeenCalledWith(
+    expect.objectContaining({
+      blockNumber: 91n,
+      contracts: [
+        expect.objectContaining({
+          functionName: "getFlags",
+          args: [wallet, 0],
+        }),
+      ],
+    }),
+  )
+  fireEvent.click(screen.getByRole("button", { name: "Hide requirements" }))
+  expect(screen.queryByText("Missing Institutional investor.")).toBeNull()
 })
 
 it("keeps the policy names visible after a failed wallet read and retries it", async () => {

@@ -470,6 +470,11 @@ export default function LenderMarketDetails({
         deposits={acceptsKycForDeposit(policyMarket)}
         withdrawals={acceptsKycForWithdrawal(policyMarket)}
         client={marketPublicClient}
+        onConnect={
+          showConnectWalletBanner
+            ? () => setIsConnectDialogOpen(true)
+            : undefined
+        }
         account={isWalletHydrated && isConnected ? connectedAddress : undefined}
       />
     ) : null
@@ -1065,7 +1070,7 @@ export default function LenderMarketDetails({
             />
           )}
 
-          {showConnectWalletBanner && (
+          {showConnectWalletBanner && !kycRequirements && (
             <MobileLenderBanner
               title={t("marketDetails.lender.connectWallet")}
               subtitle={t(
@@ -1177,7 +1182,7 @@ export default function LenderMarketDetails({
             {kycRequirements}
           </Box>
         )}
-        {showConnectWalletBanner && (
+        {showConnectWalletBanner && !kycRequirements && (
           <Box sx={LenderBannerWrapper}>
             <LeadBanner
               title={t("marketDetails.lender.connectWallet")}

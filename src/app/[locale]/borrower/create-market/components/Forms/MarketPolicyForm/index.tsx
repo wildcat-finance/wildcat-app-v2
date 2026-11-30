@@ -3,9 +3,7 @@ import { useEffect } from "react"
 import {
   Box,
   Button,
-  Checkbox,
   Divider,
-  FormControlLabel,
   Stack,
   SvgIcon,
   Switch,
@@ -42,10 +40,7 @@ import {
   readKycCapacity,
   sepoliaKycFactory,
 } from "@/lib/kyc/marketAuthorization"
-import {
-  describeKycAudience,
-  readAttachableKycPolicies,
-} from "@/lib/kyc/policyCatalog"
+import { readAttachableKycPolicies } from "@/lib/kyc/policyCatalog"
 import {
   mockedAccessControlOptions,
   mockedMarketTypesOptions,
@@ -68,6 +63,7 @@ import {
 import { marketImplementationOptions } from "@/utils/marketImplementation"
 
 import { MarketPolicyFormProps } from "./interface"
+import { KycPolicySelect } from "./KycPolicySelect"
 import { PeriodicTermsSection } from "./PeriodicTermsSection"
 
 const DateCalendarArrowLeft = () => (
@@ -372,9 +368,25 @@ export const MarketPolicyForm = ({
           spacing={1}
           sx={{ m: 0, mt: 2, p: 0, border: 0 }}
         >
-          {canSelectPolicies && (
-            <Typography component="legend" variant="text3">
-              {t("borrower.kyc.selectPolicies")}
+          {policies.length > 0 && (
+            <KycPolicySelect
+              policies={policies}
+              selected={selectedPolicies}
+              canSelect={canSelectPolicies}
+              onChange={(value) =>
+                setValue("kycPolicies", value, {
+                  shouldValidate: true,
+                  shouldDirty: true,
+                })
+              }
+            />
+          )}
+          {canSelectPolicies && capacity.data && (
+            <Typography variant="text3" color={COLORS.blackRock07}>
+              {t("borrower.kyc.slotUse", {
+                used: capacity.data.used,
+                allowance: capacity.data.allowance,
+              })}
             </Typography>
           )}
           {capacity.isSuccess && !capacity.data.factoryApproved && (
@@ -415,68 +427,6 @@ export const MarketPolicyForm = ({
               {t("borrower.kyc.noPolicies")}
             </Typography>
           )}
-          {policies.map(({ address: policy, name, banks }) => (
-            <FormControlLabel
-              key={policy}
-              disableTypography
-              label={
-                <Box
-                  component="span"
-                  sx={{
-                    display: "flex",
-                    alignItems: "baseline",
-                    flexWrap: "wrap",
-                    columnGap: 1.5,
-                    minWidth: 0,
-                    overflowWrap: "anywhere",
-                  }}
-                >
-                  <Typography component="span" variant="text3">
-                    {name || policy}
-                  </Typography>
-                  <Typography
-                    id={`kyc-audience-${policy}`}
-                    component="span"
-                    variant="text3"
-                    color={COLORS.blackRock07}
-                  >
-                    {describeKycAudience(banks, t)}
-                  </Typography>
-                </Box>
-              }
-              sx={{
-                m: 0,
-                gap: 1,
-                minHeight: 32,
-                "&.Mui-disabled .MuiTypography-root": {
-                  color: COLORS.blackRock07,
-                },
-              }}
-              control={
-                <Checkbox
-                  inputProps={{
-                    "aria-label": name || policy,
-                    "aria-describedby": `kyc-audience-${policy}`,
-                  }}
-                  disabled={!canSelectPolicies}
-                  checked={selectedPolicies.some(
-                    (item) => item.address === policy,
-                  )}
-                  onChange={(_, checked) =>
-                    setValue(
-                      "kycPolicies",
-                      checked
-                        ? [...selectedPolicies, { address: policy, name }]
-                        : selectedPolicies.filter(
-                            (item) => item.address !== policy,
-                          ),
-                      { shouldValidate: true, shouldDirty: true },
-                    )
-                  }
-                />
-              }
-            />
-          ))}
           {selectedPolicies
             .filter(
               (item) =>

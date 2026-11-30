@@ -22,7 +22,7 @@ export type OtherMarketsTableModel = {
   status: ReturnType<typeof getMarketStatusChip>
   term: ReturnType<typeof getMarketTypeChip>
   name: string
-  kycPolicyCount: number
+  verifiedOnly: boolean
   borrower: string | undefined
   borrowerAddress: string | undefined
   borrowerDefaultedCount: number
@@ -52,6 +52,7 @@ export type OtherMarketsTableProps = {
     statusFilter: MarketStatus[]
     withdrawalCycleFilter?: SmallFilterSelectItem[]
     composableOnly?: boolean
+    verifiedOnly?: boolean
   }
   destinations: DestinationsState
   mobileHeader?: ReactNode

@@ -30,11 +30,11 @@ import {
   ComposableExpansionProvider,
   ComposableRowPanel,
 } from "@/components/Destinations"
-import { KycMarketName } from "@/components/KycMarketName"
 import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
 import { MarketDirectoryList } from "@/components/Mobile/MobileMarketList/MarketDirectoryList"
 import { TablePagination } from "@/components/TablePagination"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
+import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
 import { useMarketHref } from "@/hooks/useMarketHref"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { ROUTES } from "@/routes"
@@ -56,7 +56,6 @@ import {
 import { getDisplayLenderAprBips } from "@/utils/marketApr"
 import {
   acceptsKycForDeposit,
-  getMarketKycPolicyAddresses,
   hasBorrowerAccessPath,
 } from "@/utils/marketCapabilities"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
@@ -119,6 +118,7 @@ export const OtherMarketsTable = ({
   const { t } = useTranslation()
   const isMobile = useMobileResolution()
   const {
+    isVerifiedOnlyMarket,
     defaults: {
       isDefaulted,
       defaultedMarketsOfBorrower,
@@ -162,7 +162,7 @@ export const OtherMarketsTable = ({
         status: marketStatus,
         term: marketType,
         name,
-        kycPolicyCount: getMarketKycPolicyAddresses(market).length,
+        verifiedOnly: isVerifiedOnlyMarket(market),
         borrower: borrowerName,
         borrowerAddress,
         borrowerDefaultedCount:
@@ -256,21 +256,19 @@ export const OtherMarketsTable = ({
             minWidth: 0,
           }}
         >
-          <KycMarketName count={params.row.kycPolicyCount}>
-            <Typography
-              variant="text3"
-              sx={{
-                display: "block",
-                width: "100%",
-                minWidth: 0,
-                overflow: "hidden",
-                whiteSpace: "nowrap",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {params.value}
-            </Typography>
-          </KycMarketName>
+          <Typography
+            variant="text3"
+            sx={{
+              display: "block",
+              width: "100%",
+              minWidth: 0,
+              overflow: "hidden",
+              whiteSpace: "nowrap",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {params.value}
+          </Typography>
 
           {params.row.borrowerAddress ? (
             <Link
@@ -332,8 +330,17 @@ export const OtherMarketsTable = ({
             justifyContent: "flex-start",
           }}
         >
-          <Box minWidth="170px">
+          <Box
+            minWidth="170px"
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "flex-start",
+              gap: "4px",
+            }}
+          >
             <MarketTypeChip type="table" {...params.value} />
+            {params.row.verifiedOnly && <VerifiedOnlyChip />}
           </Box>
         </Box>
       ),
@@ -558,6 +565,7 @@ export const OtherMarketsTable = ({
     nameFilter,
     withdrawalCycleFilter,
     composableOnly,
+    verifiedOnly,
   } = filters
 
   useEffect(() => {
@@ -569,13 +577,17 @@ export const OtherMarketsTable = ({
     nameFilter,
     withdrawalCycleFilter,
     composableOnly,
+    verifiedOnly,
   ])
 
   let noMarketsTitle = t("marketList.lender.explore.noMarkets.title")
   let noMarketsSubtitle: string | undefined = t(
     "marketList.lender.explore.noMarkets.subtitle",
   )
-  if (composableOnly) {
+  if (verifiedOnly) {
+    noMarketsTitle = t("marketDetails.lender.kyc.noVerifiedMarkets")
+    noMarketsSubtitle = undefined
+  } else if (composableOnly) {
     noMarketsTitle = t("marketDetails.destinations.noComposableMarkets")
     noMarketsSubtitle = undefined
   } else if (isDefaultedTab && isDefaultsError) {
@@ -609,9 +621,12 @@ export const OtherMarketsTable = ({
           statusFilter,
           withdrawalCycleFilter?.map((cycle) => cycle.id),
           composableOnly,
+          verifiedOnly,
         ])}
         emptyTitle={
-          composableOnly || showDefaultedEmpty ? noMarketsTitle : undefined
+          verifiedOnly || composableOnly || showDefaultedEmpty
+            ? noMarketsTitle
+            : undefined
         }
         emptySubtitle={showDefaultedEmpty ? noMarketsSubtitle : undefined}
       />

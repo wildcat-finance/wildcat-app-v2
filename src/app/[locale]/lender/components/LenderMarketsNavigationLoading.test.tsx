@@ -130,6 +130,7 @@ describe("lender market navigation loading", () => {
       onboardingStatus: "loading",
       liveDataStatus: "loading",
       borrowers: [],
+      isVerifiedOnlyMarket: () => false,
       policyMarkets: new Set(),
       isPolicyMarketsLoading: false,
       defaults: {
