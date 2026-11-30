@@ -1,10 +1,10 @@
 {
   "counts": {
-    "bytes_binary": 4572486,
+    "bytes_binary": 6055970,
     "bytes_generated": 9015991,
     "bytes_lockfile": 1800844,
     "files_skipped_unreadable": 0,
-    "files_walked": 1602
+    "files_walked": 1608
   },
   "entries": [
     {
@@ -90,6 +90,13 @@
       "evidence": "file signature png",
       "grade": "hard",
       "path": "src/assets/pictures/plasma-icon.png"
+    },
+    {
+      "bytes": 1483484,
+      "category": "binary",
+      "evidence": "file signature png",
+      "grade": "hard",
+      "path": "src/assets/pictures/verificationPendingCard_bg.png"
     },
     {
       "bytes": 1448802,
