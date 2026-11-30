@@ -39,6 +39,7 @@ jest.mock("@/hooks/useScreenedSafeAppsSDK", () => ({
 jest.mock("@/hooks/useEthersSigner", () => ({ useEthersProvider: jest.fn() }))
 jest.mock("@/hooks/useSelectedNetwork", () => ({
   useSelectedNetwork: () => mockSelected(),
+  useIsSelectedNetworkRehydrated: () => true,
 }))
 jest.mock("@/providers/SubgraphProvider", () => ({
   useSubgraphClient: () => ({}),
@@ -55,6 +56,8 @@ const mockWait = jest.fn()
 const mockEstimate = jest.fn()
 const mockMulticall = jest.fn()
 const mockRpc = jest.fn()
+const originalFetch = global.fetch
+const mockFetch = jest.fn()
 const connected = useEthersProvider as jest.MockedFunction<
   typeof useEthersProvider
 >
@@ -77,14 +80,23 @@ beforeAll(() => {
       return Uint8Array.from(encode.call(this, input))
     })
 })
-afterAll(() => jest.restoreAllMocks())
+afterAll(() => {
+  global.fetch = originalFetch
+  jest.restoreAllMocks()
+})
 
 beforeEach(() => {
   jest.clearAllMocks()
   mockSelected.mockReturnValue({ chainId })
   mockSafe.mockReturnValue({ connected: false, sdk: {} })
   mockWallet.mockReturnValue({ address: admin, chainId })
-  mockRead.mockReset().mockResolvedValue(admin)
+  mockRead
+    .mockReset()
+    .mockImplementation(async ({ functionName }) =>
+      functionName === "getRegisteredBorrowers" ? [] : admin,
+    )
+  global.fetch = mockFetch
+  mockFetch.mockReset().mockResolvedValue({ ok: true, json: async () => [] })
   mockBytecode.mockReset().mockResolvedValue("0x6000")
   mockSend.mockReset().mockResolvedValue("0xabc")
   mockReceipt.mockResolvedValue({ status: "success" })
@@ -330,7 +342,7 @@ it("sets an absolute allowance below usage and refreshes it after the receipt", 
     return { status: "success" }
   })
   mount(<BorrowerAllowancesSection />)
-  const address = screen.getByLabelText("admin.allowances.address")
+  const address = screen.getByLabelText("admin.allowances.search")
   fireEvent.change(address, { target: { value: zeroAddress } })
   expect(screen.getByText("common.kyc.invalidAddress")).toBeTruthy()
   expect(mockRpc).not.toHaveBeenCalled()
@@ -373,7 +385,7 @@ it("clears the previous borrower's draft and retries a failed lookup for the new
     return { allowance: borrower === hooks ? 7 : 4, usedSlots: 1 }
   })
   mount(<BorrowerAllowancesSection />)
-  const address = screen.getByLabelText("admin.allowances.address")
+  const address = screen.getByLabelText("admin.allowances.search")
   fireEvent.change(address, { target: { value: lender } })
   fireEvent.change(await screen.findByDisplayValue("4"), {
     target: { value: "50" },
@@ -400,13 +412,88 @@ it("allows lookup while reserving allowance changes for the factory administrato
   mockWallet.mockReturnValue({ address: lender, chainId })
   mockAllowanceReads(() => ({ allowance: 3, usedSlots: 1 }))
   mount(<BorrowerAllowancesSection />)
-  fireEvent.change(screen.getByLabelText("admin.allowances.address"), {
+  fireEvent.change(screen.getByLabelText("admin.allowances.search"), {
     target: { value: lender },
   })
   const field = (await screen.findByDisplayValue("3")) as HTMLInputElement
   expect(field.disabled).toBe(true)
   await screen.findByText("common.kyc.adminOnly")
   expect(mockSend).not.toHaveBeenCalled()
+})
+
+it("lists registered wallets and filters every page by name, alias, and partial address without more requests", async () => {
+  const firstPage = Array.from({ length: 10 }, (_, i) => ({
+    address: `0x${(i + 1).toString(16).padStart(40, "0")}`,
+    name: `Aster Desk ${i + 1}`,
+  }))
+  const unnamed = "0x4444444444444444444444444444444444444444"
+  const addresses = [
+    ...firstPage.map(({ address }) => address),
+    lender,
+    hooks,
+    unnamed,
+  ]
+  const profiles = [
+    ...firstPage,
+    { address: lender, alias: "Zenith", name: "North Harbor LLC" },
+    { address: hooks, alias: "Zenith", name: "South Harbor Ltd" },
+    { address: admin, name: "Former borrower" },
+  ]
+  mockRead.mockImplementation(async ({ functionName }) =>
+    functionName === "getRegisteredBorrowers" ? addresses : admin,
+  )
+  mockFetch.mockResolvedValue({ ok: true, json: async () => profiles })
+  mockAllowanceReads(() => ({ allowance: 4, usedSlots: 1 }))
+  mount(<BorrowerAllowancesSection />)
+  await screen.findByRole("button", { name: /Aster Desk 1 / })
+  expect(screen.queryByText("Zenith")).toBeNull()
+  const search = screen.getByLabelText("admin.allowances.search")
+  fireEvent.change(search, { target: { value: "Former borrower" } })
+  expect(screen.getByText("admin.allowances.noMatches")).toBeTruthy()
+  fireEvent.change(search, { target: { value: "44444444" } })
+  expect(screen.getByRole("button", { name: unnamed })).toBeTruthy()
+  fireEvent.change(search, { target: { value: "ZENITH" } })
+  expect(screen.getAllByRole("button", { name: /Zenith/ })).toHaveLength(2)
+  fireEvent.change(search, { target: { value: "  hArBoR north " } })
+  const row = screen.getByRole("button", { name: /Zenith North Harbor LLC/ })
+  expect(mockRpc).not.toHaveBeenCalled()
+  fireEvent.click(row)
+  await screen.findByDisplayValue("4")
+  expect(screen.getByText("North Harbor LLC")).toBeTruthy()
+  expect(screen.getByText(lender)).toBeTruthy()
+  fireEvent.change(screen.getByLabelText("admin.allowances.newTotal"), {
+    target: { value: "6" },
+  })
+  fireEvent.click(screen.getByRole("button", { name: "admin.allowances.back" }))
+  expect(
+    screen.getByRole("button", { name: /Zenith North Harbor LLC/ }),
+  ).toBeTruthy()
+  expect(screen.queryByDisplayValue("6")).toBeNull()
+  expect(mockFetch).toHaveBeenCalledTimes(1)
+  expect(mockFetch).toHaveBeenCalledWith(
+    `/api/borrower-names?chainId=${chainId}`,
+  )
+  expect(
+    mockRead.mock.calls.filter(
+      ([req]) => req.functionName === "getRegisteredBorrowers",
+    ),
+  ).toHaveLength(1)
+})
+
+it("keeps direct address lookup usable when the registered list is unavailable", async () => {
+  mockRead.mockImplementation(async ({ functionName }) => {
+    if (functionName === "getRegisteredBorrowers")
+      throw Error("Directory unavailable")
+    return admin
+  })
+  mockAllowanceReads(() => ({ allowance: 2, usedSlots: 0 }))
+  mount(<BorrowerAllowancesSection />)
+  await screen.findByText("admin.allowances.directoryError")
+  fireEvent.change(screen.getByLabelText("admin.allowances.search"), {
+    target: { value: lender },
+  })
+  await screen.findByDisplayValue("2")
+  expect(screen.getByText(lender)).toBeTruthy()
 })
 
 it("manages the market's shared policy and distinguishes a zero TTL from absence", async () => {

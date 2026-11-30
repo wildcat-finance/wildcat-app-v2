@@ -10,12 +10,14 @@ import {
   type SupportedChainId,
 } from "@wildcatfi/wildcat-sdk"
 import { useTranslation } from "react-i18next"
-import { type Address, getAddress, isAddress, zeroAddress } from "viem"
+import { type Address, getAddress } from "viem"
 
 import { InputLabel } from "@/components/InputLabel"
 import { AuthorityStatus } from "@/components/RoleProviders/AuthorityStatus"
 import { useRoleProviderAdmin } from "@/hooks/useRoleProviderAdmin"
 import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
+
+import { BorrowerAllowancePicker } from "./BorrowerAllowancePicker"
 
 function AllowanceForm({
   chainId,
@@ -25,12 +27,8 @@ function AllowanceForm({
   factory: Address
 }) {
   const { t } = useTranslation()
-  const [addressInput, setAddressInput] = useState("")
+  const [borrower, setBorrower] = useState<Address>()
   const [draft, setDraft] = useState<string>()
-  const borrower =
-    isAddress(addressInput) && addressInput !== zeroAddress
-      ? getAddress(addressInput)
-      : undefined
   const admin = useRoleProviderAdmin(chainId, factory, "kycFactory")
   const { provider, transaction } = admin
   const lookup = useQuery({
@@ -52,26 +50,18 @@ function AllowanceForm({
 
   return (
     <Stack spacing={2}>
-      <InputLabel htmlFor="kyc-borrower" label={t("admin.allowances.address")}>
-        <TextField
-          id="kyc-borrower"
-          placeholder={t("common.kyc.addressPlaceholder")}
-          autoComplete="off"
-          inputProps={{ spellCheck: false, autoCapitalize: "none" }}
-          value={addressInput}
-          disabled={transaction.isPending}
-          error={!!addressInput && !borrower}
-          helperText={
-            addressInput && !borrower && t("common.kyc.invalidAddress")
-          }
-          onChange={(event) => {
-            setAddressInput(event.target.value.trim())
-            setDraft(undefined)
-            transaction.reset()
-          }}
-          sx={{ height: "auto" }}
-        />
-      </InputLabel>
+      <BorrowerAllowancePicker
+        chainId={chainId}
+        publicClient={admin.publicClient}
+        selected={borrower}
+        disabled={transaction.isPending}
+        onSelect={(address) => {
+          if (address === borrower || transaction.isPending) return
+          setBorrower(address)
+          setDraft(undefined)
+          transaction.reset()
+        }}
+      />
       {borrower && lookup.isPending && (
         <Typography role="status" variant="text3">
           {t("common.kyc.checking")}
