@@ -199,7 +199,9 @@ export const MarketHeader = ({
           <Box
             sx={{
               display: "flex",
-              gap: "8px",
+              flexWrap: "wrap",
+              columnGap: "8px",
+              rowGap: "6px",
               alignItems: "center",
               marginTop: "2px",
             }}
@@ -267,7 +269,52 @@ export const MarketHeader = ({
               </Box>
             </Link>
 
-            {showVerifiedOnlyChip && <VerifiedOnlyChip size="medium" />}
+            <Box
+              sx={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                rowGap: "6px",
+                flexBasis: "100%",
+                paddingLeft: "4px",
+              }}
+            >
+              <Typography variant="mobText3">
+                {isOpenTerm
+                  ? t("marketHeader.openTerm")
+                  : t("marketHeader.fixedTerm")}
+              </Typography>
+              <Typography
+                variant="text3"
+                sx={{ fontSize: "13px", lineHeight: "20px" }}
+              >
+                ・
+              </Typography>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "2px",
+                  paddingRight: "6px",
+                }}
+              >
+                <Typography variant="mobText3">
+                  {t("marketHeader.baseApr")}
+                </Typography>
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    padding: "0 6px",
+                    borderRadius: "12px",
+                    bgcolor: COLORS.athensGrey,
+                  }}
+                >
+                  <Typography variant="mobText3">{baseApr}%</Typography>
+                </Box>
+              </Box>
+              {showVerifiedOnlyChip && <VerifiedOnlyChip size="mobile" />}
+            </Box>
           </Box>
         </Box>
 

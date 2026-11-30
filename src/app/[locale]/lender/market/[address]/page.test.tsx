@@ -63,10 +63,6 @@ jest.mock("wagmi", () => ({ useAccount: jest.fn() }))
 jest.mock("@/app/[locale]/lender/hooks/useLenderKyc", () => ({
   useLenderKycVerificationState: () => undefined,
 }))
-jest.mock(
-  "@/app/[locale]/lender/components/LenderKyc/LenderKycSidebarCard",
-  () => ({ LenderKycSidebarCard: () => null }),
-)
 jest.mock("viem", () => ({
   getAddress: (value: string) => value,
   isAddress: (value: string) => /^0x[a-fA-F0-9]{40}$/.test(value),

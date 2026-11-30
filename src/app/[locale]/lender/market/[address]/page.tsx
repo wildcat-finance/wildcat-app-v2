@@ -16,7 +16,6 @@ import { useSearchParams } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import { useAccount } from "wagmi"
 
-import { LenderKycSidebarCard } from "@/app/[locale]/lender/components/LenderKyc/LenderKycSidebarCard"
 import { useLenderKycVerificationState } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { BarCharts } from "@/app/[locale]/lender/market/[address]/components/BarCharts"
 import { BorrowerPenaltyWarning } from "@/app/[locale]/lender/market/[address]/components/BorrowerPenaltyWarning"
@@ -45,7 +44,6 @@ import { MarketStandaloneActions } from "@/components/MarketStandaloneActions"
 import { MobileConnectWallet } from "@/components/MobileConnectWallet"
 import { PaginatedMarketRecordsTable } from "@/components/PaginatedMarketRecordsTable"
 import { ProfileSection } from "@/components/Profile/ProfileSection"
-import { isVerificationAction } from "@/components/VerifiedOnly"
 import { useMarketDestinations } from "@/hooks/destinations/useDestinations"
 import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
 import { useGetMarket } from "@/hooks/useGetMarket"
@@ -78,10 +76,7 @@ import {
 } from "@/store/slices/wrapDebtTokenFlowSlice/wrapDebtTokenFlowSlice"
 import { COLORS } from "@/theme/colors"
 import { isVerifiedOnlyMarket } from "@/utils/marketCapabilities"
-import {
-  getVerifiedOnlyMarketAction,
-  LenderMarketAction,
-} from "@/utils/marketOnboarding"
+import { getVerifiedOnlyMarketAction } from "@/utils/marketOnboarding"
 
 import { CapacityBarChart } from "./components/BarCharts/CapacityBarChart"
 import { MarketActions } from "./components/MarketActions"
@@ -303,10 +298,6 @@ export default function LenderMarketDetails({
     bannerState === "request-access" &&
     isKnownNotDefaultedForDisplay &&
     !verifiedOnly
-  const mobileVerificationBannerState =
-    showLenderTransactions && isVerificationAction(verificationAction)
-      ? verificationAction
-      : undefined
   const showLenderActionsRow =
     showLenderTransactions && !!liveAccount && !!marketAccount
   const showStandaloneActions = !isTransactionsLoading && !showLenderActionsRow
@@ -786,16 +777,6 @@ export default function LenderMarketDetails({
           {renderDefaultNotice()}
 
           {showPenaltyOnlyWarning && <BorrowerPenaltyWarning />}
-
-          {mobileVerificationBannerState && (
-            <LenderKycSidebarCard
-              state={
-                mobileVerificationBannerState === LenderMarketAction.GetVerified
-                  ? "notStarted"
-                  : "pending"
-              }
-            />
-          )}
 
           <Box id="depositWithdraw">
             {!isBarChartsLoading && marketAccount ? (
