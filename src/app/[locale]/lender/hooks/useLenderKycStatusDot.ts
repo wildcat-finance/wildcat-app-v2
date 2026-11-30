@@ -2,7 +2,10 @@ import { useTranslation } from "react-i18next"
 
 import { COLORS } from "@/theme/colors"
 
-import { useLenderKycWalletStatus } from "./useLenderKyc"
+import {
+  isLenderKycTermsOutdated,
+  useLenderKycWalletStatus,
+} from "./useLenderKyc"
 
 /// The dot on the "Get Verified" sidebar entry: amber once the wallet has
 /// signed the current terms (verification continues on SOMA.finance), blue
@@ -14,7 +17,7 @@ export const useLenderKycStatusDot = (
   const { t } = useTranslation()
   const { data: status } = useLenderKycWalletStatus(address, chainId)
   if (!status?.acceptedTerms) return null
-  if (status.acceptedTerms.version !== status.currentTerms.version) {
+  if (isLenderKycTermsOutdated(status)) {
     return {
       color: COLORS.ultramarineBlue,
       title: t("lenderKyc.sidebar.termsUpdated"),

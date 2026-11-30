@@ -23,7 +23,10 @@ import { useAccount, useDisconnect } from "wagmi"
 import { useGetBorrowerProfile } from "@/app/[locale]/borrower/profile/hooks/useGetBorrowerProfile"
 import { LenderKycMobileCard } from "@/app/[locale]/lender/components/LenderKyc/LenderKycMobileCard"
 import { LenderKycVerifiedBadge } from "@/app/[locale]/lender/components/LenderKyc/LenderKycVerifiedBadge"
-import { useLenderKycVerificationState } from "@/app/[locale]/lender/hooks/useLenderKyc"
+import {
+  useLenderKycTermsOutdated,
+  useLenderKycVerificationState,
+} from "@/app/[locale]/lender/hooks/useLenderKyc"
 import Avatar from "@/assets/icons/avatar_icon.svg"
 import BackArrow from "@/assets/icons/backArrow_icon.svg"
 import Menu from "@/assets/icons/burgerMenu_icon.svg"
@@ -98,6 +101,7 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
   }
 
   const kycState = useLenderKycVerificationState(true)
+  const kycTermsOutdated = useLenderKycTermsOutdated(true)
   const showKycModule = !!address && !isServiceAgreementPath(pathname)
 
   const commitSha = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA
@@ -329,14 +333,17 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
                 </Box>
               ) : null}
 
-              {showKycModule && kycState === "verified" && (
-                <Box sx={{ marginTop: "6px" }}>
-                  <LenderKycVerifiedBadge
-                    size="large"
-                    onOpenDialog={handleToggleModal}
-                  />
-                </Box>
-              )}
+              {showKycModule &&
+                kycState === "verified" &&
+                kycTermsOutdated !== undefined && (
+                  <Box sx={{ marginTop: "6px" }}>
+                    <LenderKycVerifiedBadge
+                      size="large"
+                      resign={kycTermsOutdated}
+                      onOpenDialog={handleToggleModal}
+                    />
+                  </Box>
+                )}
 
               {/* Switch Account / Disconnect */}
               {isConnected ? (
@@ -404,6 +411,16 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
                     onOpenDialog={handleToggleModal}
                   />
                 )}
+
+              {showKycModule && kycState === "pending" && kycTermsOutdated && (
+                <Box sx={{ marginTop: "8px" }}>
+                  <LenderKycVerifiedBadge
+                    size="large"
+                    resign
+                    onOpenDialog={handleToggleModal}
+                  />
+                </Box>
+              )}
 
               {/* Bottom section: Help + legal + footer pushed down */}
               <Box sx={{ marginTop: "auto", paddingTop: "12px" }}>

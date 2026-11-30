@@ -90,7 +90,8 @@
         "description": "We add your wallet once <somaLink>SOMA.finance</somaLink> confirms."
       },
       "verified": "Verification completed",
-      "verifiedAction": "Verification completed. View or change your details"
+      "verifiedAction": "Verification completed. View or change your details",
+      "resign": "Resign Verification Terms"
     },
     "markets": {
       "verifiedOnly": "Verified only",

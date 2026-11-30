@@ -10,13 +10,18 @@ const TICK_PATH = "M4 5.5L5.33333 7L8 4"
 type ShieldStop = { color: string; opacity?: number }
 
 const SHIELD_TONES: Record<
-  "blue" | "light" | "soft" | "muted" | "white",
+  "blue" | "yellow" | "light" | "soft" | "muted" | "white",
   { size: number; tick: string; stops: [ShieldStop, ShieldStop] }
 > = {
   blue: {
     size: 12,
     tick: COLORS.white,
     stops: [{ color: COLORS.blueRibbon }, { color: "#8CA1EE" }],
+  },
+  yellow: {
+    size: 12,
+    tick: COLORS.white,
+    stops: [{ color: COLORS.galliano }, { color: "#E9CD74" }],
   },
   light: {
     size: 8,

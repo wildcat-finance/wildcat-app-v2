@@ -14,6 +14,7 @@ import {
 import { Trans, useTranslation } from "react-i18next"
 
 import {
+  isLenderKycTermsOutdated,
   useLenderKycCurrentTerms,
   useLenderKycListMembership,
   useLenderKycWalletStatus,
@@ -89,9 +90,7 @@ export const LenderKycDialog = ({
   // Signed before the current terms were published: the next signature
   // accepts the new version, so say so and offer the new text first.
   const hasUpdatedTerms =
-    !!walletStatus?.acceptedTerms &&
-    walletStatus.acceptedTerms.version !== walletStatus.currentTerms.version &&
-    !state.isVerified
+    isLenderKycTermsOutdated(walletStatus) && !state.isVerified
   const { data: isListed } = useLenderKycListMembership(address, chainId)
   const isVerifiedWallet = isListed === true
   const title = isVerifiedWallet

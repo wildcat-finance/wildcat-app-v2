@@ -6,7 +6,10 @@ import { usePathname } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import { useAccount } from "wagmi"
 
-import { useLenderKycVerificationState } from "@/app/[locale]/lender/hooks/useLenderKyc"
+import {
+  useLenderKycTermsOutdated,
+  useLenderKycVerificationState,
+} from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { useLenderKycStatusDot } from "@/app/[locale]/lender/hooks/useLenderKycStatusDot"
 import { StatusDot } from "@/components/StatusDot"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
@@ -102,11 +105,14 @@ export const Footer = ({
   // "Get Verified" opens the verification dialog; the dot is explained in
   // useLenderKycStatusDot.
   const kycState = useLenderKycVerificationState(isMobile)
+  const kycTermsOutdated = useLenderKycTermsOutdated(isMobile)
   const showKycEntry = !!kycState
-  const kycEntryLabel =
-    kycState === "verified"
-      ? t("lenderKyc.sidebar.verified")
-      : t("lenderKyc.sidebar.button")
+  let kycEntryLabel = t("lenderKyc.sidebar.button")
+  if (kycState === "verified") {
+    kycEntryLabel = kycTermsOutdated
+      ? t("lenderKyc.sidebar.resign")
+      : t("lenderKyc.sidebar.verified")
+  }
   const { chainId } = useSelectedNetwork()
   const kycStatusDot = useLenderKycStatusDot(
     showKycEntry && kycState !== "verified" ? address : undefined,

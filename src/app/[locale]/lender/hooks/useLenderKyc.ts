@@ -26,6 +26,7 @@ import {
   LenderKycSavedProfile,
   LenderKycTermsRef,
   LenderKycVerificationState,
+  LenderKycWalletStatus,
 } from "@/lib/lenderKyc/types"
 import {
   buildLenderKycMessage,
@@ -169,6 +170,12 @@ export const useLenderKycWalletStatus = (
     refetchOnWindowFocus: false,
   })
 
+export const isLenderKycTermsOutdated = (
+  status: LenderKycWalletStatus | undefined,
+) =>
+  !!status?.acceptedTerms &&
+  status.acceptedTerms.version !== status.currentTerms.version
+
 export const useLenderKycCurrentTerms = (enabled: boolean) =>
   useQuery({
     queryKey: QueryKeys.LenderKyc.GET_CURRENT_TERMS(),
@@ -232,6 +239,20 @@ export const useLenderKycVerificationState = (
   if (membership.isLoading) return undefined
   if (status.data) return status.data.hasSigned ? "pending" : "notStarted"
   return status.isError ? "notStarted" : undefined
+}
+
+export const useLenderKycTermsOutdated = (enabled: boolean) => {
+  const { address } = useAccount()
+  const { chainId } = useSelectedNetwork()
+  const isActive = useLenderKycEntryAvailable() && enabled
+  const status = useLenderKycWalletStatus(
+    isActive ? address : undefined,
+    chainId,
+  )
+
+  if (!isActive) return false
+  if (status.isLoading) return undefined
+  return isLenderKycTermsOutdated(status.data)
 }
 
 export const useSignLenderKyc = () => {
