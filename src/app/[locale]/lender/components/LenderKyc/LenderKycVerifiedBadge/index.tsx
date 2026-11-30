@@ -36,6 +36,7 @@ export const LenderKycVerifiedBadge = ({
         gap: "4px",
         width: "100%",
         boxSizing: "border-box",
+        fontFamily: "inherit",
         padding: size === "large" ? "5px 7px 5px 3px" : "1px 7px 1px 3px",
         border: `1px solid ${COLORS.hawkesBlue}`,
         borderRadius: "20px",
