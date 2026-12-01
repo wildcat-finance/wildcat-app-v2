@@ -199,7 +199,8 @@ export const MobileMarketActions = ({
     market.isClosed ||
     marketAccount.maximumDeposit.raw.isZero() ||
     (marketAccount.depositAvailability !== DepositStatus.Ready &&
-      verificationAction !== LenderMarketAction.Deposit)
+      verificationAction !== LenderMarketAction.Deposit &&
+      verificationAction !== LenderMarketAction.DepositUnavailable)
   const isVerificationRequired = isVerificationAction(verificationAction)
 
   const showFaucet =
@@ -219,6 +220,7 @@ export const MobileMarketActions = ({
     !isVerificationRequired &&
     !isMarketDefaulted &&
     !isDefaultStatusUnknown &&
+    verificationAction !== LenderMarketAction.DepositUnavailable &&
     agreementGate.state === "requires-mla-signature"
   const [depositOpenRequested, setDepositOpenRequested] = React.useState(false)
 
@@ -235,7 +237,8 @@ export const MobileMarketActions = ({
       !isLiveMarketReady ||
       isMarketDefaulted ||
       isDefaultStatusUnknown ||
-      isVerificationRequired
+      isVerificationRequired ||
+      verificationAction === LenderMarketAction.DepositUnavailable
     )
       return
 
@@ -301,7 +304,9 @@ export const MobileMarketActions = ({
   ])
 
   let depositTooltip = t("lenderMarketDetails.transactions.deposit.tooltip")
-  if (touGateState === "blocked") {
+  if (verificationAction === LenderMarketAction.DepositUnavailable) {
+    depositTooltip = t("lenderMarketDetails.transactions.deposit.tooltip")
+  } else if (touGateState === "blocked") {
     depositTooltip = "Accept the Terms of Use to deposit"
   } else if (touGateState === "unknown") {
     depositTooltip = isAgreementFetching
@@ -566,7 +571,9 @@ export const MobileMarketActions = ({
                             (touActionBlocked && !touRetryAvailable) ||
                             marketActionsManuallyDisabled ||
                             marketAccount.maximumDeposit.raw.isZero() ||
-                            isVerificationRequired
+                            isVerificationRequired ||
+                            verificationAction ===
+                              LenderMarketAction.DepositUnavailable
                           }
                           sx={{
                             padding: "10px 20px",

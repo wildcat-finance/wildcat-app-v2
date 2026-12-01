@@ -26,11 +26,11 @@ import { MobileMoreButton } from "@/components/Mobile/MobileMoreButton"
 import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
 import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
 import { lh, pxToRem } from "@/theme/units"
 import { trimAddress } from "@/utils/formatters"
-import { isVerifiedOnlyMarket } from "@/utils/marketCapabilities"
 import { getMarketStatusChip, MarketStatus } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
 
@@ -54,6 +54,12 @@ export const MarketHeader = ({
   const { t } = useTranslation()
   const theme = useTheme()
   const isMobile = useMobileResolution()
+
+  const verifiedMarkets = React.useMemo(
+    () => (variant === "borrower" ? [] : [market]),
+    [market, variant],
+  )
+  const isVerifiedOnly = useVerifiedOnlyMarkets(market.chainId, verifiedMarkets)
 
   const [remainingTime, setRemainingTime] = React.useState<string>("")
 
@@ -106,7 +112,7 @@ export const MarketHeader = ({
     !!marketStatus && Boolean(remainingTime) && !market.isClosed
 
   const isBorrowerView = variant === "borrower"
-  const showVerifiedOnlyChip = !isBorrowerView && isVerifiedOnlyMarket(market)
+  const showVerifiedOnlyChip = !isBorrowerView && isVerifiedOnly(market)
   const penaltyDays = Math.floor(marketStatus?.penaltyPeriod ?? 0)
   const isOpenTerm = getMarketTypeChip(market).kind !== HooksKind.FixedTerm
   const baseApr = (market.annualInterestBips / 100).toFixed(2)

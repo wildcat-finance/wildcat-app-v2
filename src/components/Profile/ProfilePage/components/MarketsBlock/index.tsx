@@ -2,6 +2,7 @@ import * as React from "react"
 
 import { Box, Typography } from "@mui/material"
 import { DataGrid, GridColDef, GridRowsProp } from "@mui/x-data-grid"
+import type { Market } from "@wildcatfi/wildcat-sdk"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTranslation } from "react-i18next"
@@ -13,6 +14,8 @@ import { MobileMarketList } from "@/components/Mobile/MobileMarketList"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
 import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { ROUTES } from "@/routes"
 import {
   statusComparator,
@@ -24,13 +27,14 @@ import {
   formatSecsToHours,
   formatTokenWithCommas,
 } from "@/utils/formatters"
-import { isVerifiedOnlyMarket } from "@/utils/marketCapabilities"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
 import { getMarketStatusChip } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
 
 import { MarketsBlockProps } from "./interface"
 import { LinkCell } from "./style"
+
+const EMPTY_MARKETS: Market[] = []
 
 export const MarketsBlock = ({
   markets,
@@ -39,6 +43,11 @@ export const MarketsBlock = ({
 }: MarketsBlockProps) => {
   const { t } = useTranslation()
   const isMobile = useMobileResolution()
+  const { chainId: selectedChainId } = useSelectedNetwork()
+  const isVerifiedOnly = useVerifiedOnlyMarkets(
+    selectedChainId,
+    markets ?? EMPTY_MARKETS,
+  )
 
   const pathname = usePathname()
   const marketLink = pathname.includes(ROUTES.borrower.profile)
@@ -76,7 +85,7 @@ export const MarketsBlock = ({
         capacity: maxTotalSupply,
         capacityLeft: maxTotalSupply.sub(totalSupply),
         withdrawalBatchDuration,
-        verifiedOnly: isVerifiedOnlyMarket(market),
+        verifiedOnly: isVerifiedOnly(market),
       }
     },
   )

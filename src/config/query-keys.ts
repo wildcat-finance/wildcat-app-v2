@@ -179,8 +179,15 @@ const LENDER_KYC_QUERY_KEYS = {
   GET_WALLET_STATUS: (chainId: number, address?: string) =>
     k(["lender-kyc", "GET_WALLET_STATUS", chainId, address?.toLowerCase()]),
   GET_CURRENT_TERMS: () => k(["lender-kyc", "GET_CURRENT_TERMS"]),
-  GET_LIST_MEMBERSHIP: (chainId: number, address?: string) =>
-    k(["lender-kyc", "GET_LIST_MEMBERSHIP", chainId, address?.toLowerCase()]),
+  GET_REGISTRY_STATUS: (chainId: number, address?: string) =>
+    k(["lender-kyc", "GET_REGISTRY_STATUS", chainId, address?.toLowerCase()]),
+  GET_VERIFIED_POLICIES: (chainId: number, providers: readonly string[]) =>
+    k([
+      "lender-kyc",
+      "GET_VERIFIED_POLICIES",
+      chainId,
+      providers.map((provider) => provider.toLowerCase()),
+    ]),
 } as const
 
 const OPS_QUERY_KEYS = {

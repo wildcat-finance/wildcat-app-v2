@@ -1,10 +1,9 @@
 import {
+  hasDeploymentAddress,
   type Market,
   MarketVersion,
   type RoleProvider,
 } from "@wildcatfi/wildcat-sdk"
-
-import { LENDER_KYC_ROLE_PROVIDERS } from "@/config/lender-kyc"
 
 // The hooks contract stores "this provider holds no slot in the pull list" as
 // the maximum uint24. The on-chain lens surfaces that raw value; the subgraph
@@ -73,23 +72,36 @@ type VerifiedOnlyMarketData = Pick<
   "chainId" | "version" | "hooksConfig" | "hooksInstance"
 >
 
-export const isVerifiedOnlyMarket = (market: VerifiedOnlyMarketData) => {
-  const kycProvider = LENDER_KYC_ROLE_PROVIDERS[market.chainId]?.toLowerCase()
-  if (!kycProvider || market.version !== MarketVersion.V2) return false
+export const getActivePullProviderAddresses = (
+  market: Pick<Market, "hooksInstance">,
+): string[] => [
+  ...new Set(
+    (market.hooksInstance?.roleProviders ?? [])
+      .filter((provider) => hasActivePullRoleProvider([provider]))
+      .map(({ providerAddress }) => providerAddress.toLowerCase()),
+  ),
+]
+
+export const isVerifiedOnlyMarket = (
+  market: VerifiedOnlyMarketData,
+  verifiedPolicies: ReadonlyMap<string, boolean | null>,
+) => {
+  if (
+    !hasDeploymentAddress(market.chainId, "KYCRoleProviderFactory") ||
+    market.version !== MarketVersion.V2
+  ) {
+    return false
+  }
 
   const { hooksConfig } = market
   if (!hooksConfig?.flags.useOnDeposit || !hooksConfig.depositRequiresAccess) {
     return false
   }
 
-  const activePullProviders = (
-    market.hooksInstance?.roleProviders ?? []
-  ).filter((provider) => hasActivePullRoleProvider([provider]))
+  const addresses = getActivePullProviderAddresses(market)
 
   return (
-    activePullProviders.length > 0 &&
-    activePullProviders.every(
-      ({ providerAddress }) => providerAddress.toLowerCase() === kycProvider,
-    )
+    addresses.length > 0 &&
+    addresses.every((address) => verifiedPolicies.get(address) === true)
   )
 }

@@ -16,7 +16,6 @@ import { Trans, useTranslation } from "react-i18next"
 import {
   isLenderKycTermsOutdated,
   useLenderKycCurrentTerms,
-  useLenderKycListMembership,
   useLenderKycWalletStatus,
 } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import Cross from "@/assets/icons/cross_icon.svg"
@@ -27,6 +26,7 @@ import { MiniLoader } from "@/components/Loader"
 import { LENDER_KYC_FIELD_MAX_LENGTH } from "@/config/lender-kyc"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useSafeMessageSigning } from "@/hooks/useSafeMessageSigning"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { COLORS } from "@/theme/colors"
 import { dayjs } from "@/utils/dayjs"
 import { formatUnixMsAsDate, trimAddress } from "@/utils/formatters"
@@ -91,8 +91,7 @@ export const LenderKycDialog = ({
   // accepts the new version, so say so and offer the new text first.
   const hasUpdatedTerms =
     isLenderKycTermsOutdated(walletStatus) && !state.isVerified
-  const { data: isListed } = useLenderKycListMembership(address, chainId)
-  const isVerifiedWallet = isListed === true
+  const isVerifiedWallet = useLenderVerificationStatus() === "verified"
   const title = isVerifiedWallet
     ? t("lenderKyc.modal.verifiedTitle")
     : t("lenderKyc.modal.title")

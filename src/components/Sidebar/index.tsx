@@ -5,10 +5,7 @@ import { usePathname } from "next/navigation"
 
 import { LenderKycSidebarCard } from "@/app/[locale]/lender/components/LenderKyc/LenderKycSidebarCard"
 import { LenderKycVerifiedBadge } from "@/app/[locale]/lender/components/LenderKyc/LenderKycVerifiedBadge"
-import {
-  useLenderKycTermsOutdated,
-  useLenderKycVerificationState,
-} from "@/app/[locale]/lender/hooks/useLenderKyc"
+import { useLenderKycTermsOutdated } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { Footer } from "@/components/Footer"
 import { BorrowerDashboardSidebar } from "@/components/Sidebar/BorrowerDashboardSidebar"
 import { BorrowerSidebar } from "@/components/Sidebar/BorrowerSidebar"
@@ -19,6 +16,7 @@ import { LenderNavSidebar } from "@/components/Sidebar/LenderNavSidebar"
 import { LenderListSidebar } from "@/components/Sidebar/LendersListSidebar"
 import { MarketSidebar } from "@/components/Sidebar/MarketSidebar"
 import { isLenderPath } from "@/hooks/useNetworkGate"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
 import { useAppSelector } from "@/store/hooks"
 import { COLORS } from "@/theme/colors"
@@ -31,9 +29,7 @@ export const Sidebar = () => {
   const pathname = usePathname()
   const theme = useTheme()
   const isAgreementPath = isServiceAgreementPath(pathname)
-  const verificationState = useLenderKycVerificationState(
-    isLenderPath(pathname),
-  )
+  const verificationState = useLenderVerificationStatus()
   const termsOutdated = useLenderKycTermsOutdated(isLenderPath(pathname))
   const isVerifiedOnlyMarket = useAppSelector(
     (state) => state.lenderMarketRouting.isVerifiedOnly,

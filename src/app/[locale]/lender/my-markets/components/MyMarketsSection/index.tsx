@@ -23,6 +23,7 @@ import { useDestinations } from "@/hooks/destinations/useDestinations"
 import { useAllTokensWithMarkets } from "@/hooks/useAllTokensWithMarkets"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { marketStatusesMock } from "@/mocks/mocks"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import {
@@ -35,7 +36,6 @@ import { setMarketFilters } from "@/store/slices/marketFiltersSlice/marketFilter
 import { COLORS } from "@/theme/colors"
 import { EXCLUDED_MARKETS } from "@/utils/constants"
 import { filterMarketAccounts } from "@/utils/filters"
-import { isVerifiedOnlyMarket } from "@/utils/marketCapabilities"
 import { MarketStatus } from "@/utils/marketStatus"
 
 import { ActiveMarketsTables } from "../MarketsTables/ActiveMarketsTables"
@@ -265,12 +265,20 @@ export const MyMarketsSection = () => {
     [filteredMarketAccounts, destinationsByMarket],
   )
 
+  const policyInputMarkets = useMemo(
+    () => marketAccounts.map((account) => account.market),
+    [marketAccounts],
+  )
+  const isVerifiedOnly = useVerifiedOnlyMarkets(
+    selectedChainId,
+    policyInputMarkets,
+  )
+
   const verifiedCount = useMemo(
     () =>
-      filteredMarketAccounts.filter((account) =>
-        isVerifiedOnlyMarket(account.market),
-      ).length,
-    [filteredMarketAccounts],
+      filteredMarketAccounts.filter((account) => isVerifiedOnly(account.market))
+        .length,
+    [filteredMarketAccounts, isVerifiedOnly],
   )
 
   const isDefaultedTab = myMarketsTab === LenderMyMarketsTab.DEFAULTED
@@ -293,13 +301,14 @@ export const MyMarketsSection = () => {
       ? composableMarketAccounts
       : filteredMarketAccounts
     return verifiedFilterActive
-      ? accounts.filter((account) => isVerifiedOnlyMarket(account.market))
+      ? accounts.filter((account) => isVerifiedOnly(account.market))
       : accounts
   }, [
     composableFilterActive,
     composableMarketAccounts,
     filteredMarketAccounts,
     verifiedFilterActive,
+    isVerifiedOnly,
   ])
 
   const {

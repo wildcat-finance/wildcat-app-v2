@@ -61,8 +61,11 @@ jest.mock("@/hooks/wrapper/useWrapperBalances", () => ({
   useWrapperBalances: jest.fn(),
 }))
 jest.mock("wagmi", () => ({ useAccount: jest.fn() }))
-jest.mock("@/app/[locale]/lender/hooks/useLenderKyc", () => ({
-  useLenderKycVerificationState: () => undefined,
+jest.mock("@/hooks/useVerifiedOnlyMarkets", () => ({
+  useVerifiedOnlyMarkets: () => () => false,
+}))
+jest.mock("@/providers/lenderVerificationContext", () => ({
+  useLenderVerificationStatus: () => undefined,
 }))
 jest.mock("viem", () => ({
   getAddress: (value: string) => value,

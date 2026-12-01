@@ -17,6 +17,9 @@ import {
   LenderMyMarketsTab,
 } from "@/store/slices/lenderDashboardSlice/lenderDashboardSlice"
 
+jest.mock("@/hooks/useVerifiedOnlyMarkets", () => ({
+  useVerifiedOnlyMarkets: () => () => false,
+}))
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
@@ -63,8 +66,8 @@ jest.mock("@/components/VerifiedOnly", () => ({
   isVerificationAction: () => false,
   useOpenVerificationDialog: () => jest.fn(),
 }))
-jest.mock("@/app/[locale]/lender/hooks/useLenderKyc", () => ({
-  useLenderKycVerificationState: jest.fn(() => undefined),
+jest.mock("@/providers/lenderVerificationContext", () => ({
+  useLenderVerificationStatus: jest.fn(() => undefined),
 }))
 jest.mock("@/hooks/destinations/useDestinations", () => ({
   useDestinations: jest.fn(),

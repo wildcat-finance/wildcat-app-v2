@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useMemo } from "react"
 import * as React from "react"
 
 import { Box, Button, Typography } from "@mui/material"
@@ -16,7 +16,6 @@ import { useTranslation } from "react-i18next"
 import { TypeSafeColDef } from "@/app/[locale]/borrower/components/MarketsSection/сomponents/MarketsTables/interface"
 import { LinkCell } from "@/app/[locale]/borrower/components/MarketsTables/style"
 import { useLenderMarketsContext } from "@/app/[locale]/lender/context"
-import { useLenderKycVerificationState } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { MarketStatusChip } from "@/components/@extended/MarketStatusChip"
 import { MarketTypeChip } from "@/components/@extended/MarketTypeChip"
 import {
@@ -40,7 +39,10 @@ import {
   VerificationActionButton,
   VerifiedOnlyChip,
 } from "@/components/VerifiedOnly"
+import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
 import { useAppSelector } from "@/store/hooks"
 import { LenderAllMarketsTab } from "@/store/slices/lenderDashboardSlice/lenderDashboardSlice"
@@ -57,7 +59,6 @@ import {
   formatTokenWithCommas,
   trimAddress,
 } from "@/utils/formatters"
-import { isVerifiedOnlyMarket } from "@/utils/marketCapabilities"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
 import {
   getLenderMarketAction,
@@ -114,6 +115,7 @@ export const OtherMarketsTable = ({
   const { t } = useTranslation()
   const isMobile = useMobileResolution()
   const {
+    marketAccounts: allMarketAccounts,
     defaults: {
       isDefaulted,
       defaultedMarketsOfBorrower,
@@ -125,7 +127,13 @@ export const OtherMarketsTable = ({
     (state) => state.lenderDashboard.allMarketsTab,
   )
   const isDefaultedTab = allMarketsTab === LenderAllMarketsTab.DEFAULTED
-  const verificationState = useLenderKycVerificationState(true)
+  const verificationState = useLenderVerificationStatus()
+  const { targetChainId } = useCurrentNetwork()
+  const marketList = useMemo(
+    () => allMarketAccounts.map((account) => account.market),
+    [allMarketAccounts],
+  )
+  const isVerifiedOnly = useVerifiedOnlyMarkets(targetChainId, marketList)
 
   const rows: GridRowsProp<OtherMarketsTableModel> = marketAccounts.map(
     (account) => {
@@ -179,7 +187,8 @@ export const OtherMarketsTable = ({
         destinationsCount:
           destinationsByMarket[address.toLowerCase()]?.length ?? 0,
         marketTokenSymbol: market.marketToken.symbol,
-        verifiedOnly: isVerifiedOnlyMarket(market),
+        verifiedOnly: isVerifiedOnly(market),
+        stateSource: account.stateSource,
       }
     },
   )
@@ -485,6 +494,7 @@ export const OtherMarketsTable = ({
           {
             verifiedOnly: params.row.verifiedOnly,
             state: verificationState,
+            stateSource: params.row.stateSource,
           },
         )
 

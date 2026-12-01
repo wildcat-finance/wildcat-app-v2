@@ -1,4 +1,9 @@
-import { DepositStatus, Market, MarketVersion } from "@wildcatfi/wildcat-sdk"
+import {
+  DepositStatus,
+  Market,
+  MarketVersion,
+  ReadStateSource,
+} from "@wildcatfi/wildcat-sdk"
 
 import { LenderKycVerificationState } from "@/lib/lenderKyc/types"
 
@@ -67,6 +72,7 @@ export const getKnownMarketOnboardingMode = (
 export const getVerifiedOnlyMarketAction = (
   depositStatus: DepositStatus,
   verificationState: LenderKycVerificationState | undefined,
+  stateSource: ReadStateSource,
 ): LenderMarketAction | undefined => {
   if (depositStatus === DepositStatus.Ready) return LenderMarketAction.Deposit
   if (depositStatus !== DepositStatus.RequiresAccess) return undefined
@@ -74,7 +80,11 @@ export const getVerifiedOnlyMarketAction = (
   if (verificationState === "pending") {
     return LenderMarketAction.VerificationInProgress
   }
-  if (verificationState === "verified") return LenderMarketAction.Deposit
+  if (verificationState === "verified") {
+    return stateSource === "live"
+      ? LenderMarketAction.DepositUnavailable
+      : LenderMarketAction.Deposit
+  }
   return undefined
 }
 
@@ -84,6 +94,7 @@ export const getLenderMarketAction = (
   verification?: {
     verifiedOnly: boolean
     state: LenderKycVerificationState | undefined
+    stateSource: ReadStateSource
   },
 ): LenderMarketAction => {
   if (depositStatus === DepositStatus.Ready) {
@@ -91,7 +102,11 @@ export const getLenderMarketAction = (
   }
 
   const verifiedOnlyAction = verification?.verifiedOnly
-    ? getVerifiedOnlyMarketAction(depositStatus, verification.state)
+    ? getVerifiedOnlyMarketAction(
+        depositStatus,
+        verification.state,
+        verification.stateSource,
+      )
     : undefined
   if (verifiedOnlyAction) return verifiedOnlyAction
 

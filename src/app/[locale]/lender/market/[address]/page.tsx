@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 
 import {
   Alert,
@@ -12,11 +12,11 @@ import {
   Typography,
   useTheme,
 } from "@mui/material"
+import type { SupportedChainId } from "@wildcatfi/wildcat-sdk"
 import { useSearchParams } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import { useAccount } from "wagmi"
 
-import { useLenderKycVerificationState } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { BarCharts } from "@/app/[locale]/lender/market/[address]/components/BarCharts"
 import { BorrowerPenaltyWarning } from "@/app/[locale]/lender/market/[address]/components/BorrowerPenaltyWarning"
 import { MobileLenderBanner } from "@/app/[locale]/lender/market/[address]/components/mobile/MobileLenderBanner"
@@ -62,10 +62,12 @@ import { useMarketMla } from "@/hooks/useMarketMla"
 import { useMarketSummary } from "@/hooks/useMarketSummary"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { useWagmiHydrated } from "@/hooks/useWagmiHydrated"
 import { useWrapperBalances } from "@/hooks/wrapper/useWrapperBalances"
 import { useWrapperForMarket } from "@/hooks/wrapper/useWrapperForMarket"
 import { useWrapperLimits } from "@/hooks/wrapper/useWrapperLimits"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { hideDescriptionSection } from "@/store/slices/hideMarketSectionsSlice/hideMarketSectionsSlice"
@@ -86,7 +88,6 @@ import {
   WrapDebtTokenTab,
 } from "@/store/slices/wrapDebtTokenFlowSlice/wrapDebtTokenFlowSlice"
 import { COLORS } from "@/theme/colors"
-import { isVerifiedOnlyMarket } from "@/utils/marketCapabilities"
 import { getVerifiedOnlyMarketAction } from "@/utils/marketOnboarding"
 
 import { CapacityBarChart } from "./components/BarCharts/CapacityBarChart"
@@ -225,14 +226,25 @@ export default function LenderMarketDetails({
     authoritativeStatus,
     role: liveAccount ? getEffectiveLenderRole(liveAccount) : undefined,
   })
-  const verifiedOnly = !!market && isVerifiedOnlyMarket(market)
-  const verificationState = useLenderKycVerificationState(verifiedOnly)
+  const classifiedMarket = liveAccount?.market ?? market
+  const verifiedMarkets = useMemo(
+    () => (classifiedMarket ? [classifiedMarket] : []),
+    [classifiedMarket],
+  )
+  const isVerifiedOnly = useVerifiedOnlyMarkets(
+    (classifiedMarket?.chainId ?? selectedChainId) as SupportedChainId,
+    verifiedMarkets,
+  )
+  const verifiedOnly = !!classifiedMarket && isVerifiedOnly(classifiedMarket)
+  const verificationStatus = useLenderVerificationStatus()
+  const verificationState = verifiedOnly ? verificationStatus : undefined
   const canPromptVerification = verifiedOnly && isKnownNotDefaultedForDisplay
   const verificationAction =
     canPromptVerification && liveAccount
       ? getVerifiedOnlyMarketAction(
           liveAccount.depositAvailability,
           verificationState,
+          liveAccount.stateSource,
         )
       : undefined
   const isVerificationStateLoading =

@@ -16,7 +16,6 @@ import { useTranslation } from "react-i18next"
 import { TypeSafeColDef } from "@/app/[locale]/borrower/components/MarketsSection/сomponents/MarketsTables/interface"
 import { LinkCell } from "@/app/[locale]/borrower/components/MarketsTables/style"
 import { useLenderMarketsContext } from "@/app/[locale]/lender/context"
-import { useLenderKycVerificationState } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { MarketStatusChip } from "@/components/@extended/MarketStatusChip"
 import { MarketTypeChip } from "@/components/@extended/MarketTypeChip"
 import {
@@ -42,7 +41,10 @@ import {
   VerifiedOnlyChip,
 } from "@/components/VerifiedOnly"
 import { EXTERNAL_LINKS } from "@/constants/external-links"
+import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
 import { LenderMyMarketsTab } from "@/store/slices/lenderDashboardSlice/lenderDashboardSlice"
 import {
@@ -58,9 +60,11 @@ import {
   formatTokenWithCommas,
   trimAddress,
 } from "@/utils/formatters"
-import { isVerifiedOnlyMarket } from "@/utils/marketCapabilities"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
-import { getVerifiedOnlyMarketAction } from "@/utils/marketOnboarding"
+import {
+  getVerifiedOnlyMarketAction,
+  LenderMarketAction,
+} from "@/utils/marketOnboarding"
 import { getMarketStatusChip } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
 
@@ -109,15 +113,22 @@ export const ActiveMarketsTables = ({
 }: ActiveMarketsTableProps) => {
   const isMobile = useMobileResolution()
   const { t } = useTranslation()
-  const verificationState = useLenderKycVerificationState(true)
+  const verificationState = useLenderVerificationStatus()
   const { markets: destinationsByMarket } = destinations
   const {
+    marketAccounts: allMarketAccounts,
     defaults: {
       isDefaulted,
       defaultedMarketsOfBorrower,
       isError: isDefaultsError,
     },
   } = useLenderMarketsContext()
+  const { targetChainId } = useCurrentNetwork()
+  const marketList = React.useMemo(
+    () => allMarketAccounts.map((account) => account.market),
+    [allMarketAccounts],
+  )
+  const isVerifiedOnly = useVerifiedOnlyMarkets(targetChainId, marketList)
   const isDefaultedTab = tab === LenderMyMarketsTab.DEFAULTED
 
   const [paginationModel, setPaginationModel] = React.useState({
@@ -186,7 +197,8 @@ export const ActiveMarketsTables = ({
           destinationsByMarket[address.toLowerCase()]?.length ?? 0,
         marketTokenSymbol: marketToken.symbol,
         depositStatus: depositAvailability,
-        verifiedOnly: isVerifiedOnlyMarket(market),
+        verifiedOnly: isVerifiedOnly(market),
+        stateSource: account.stateSource,
       }
     },
   )
@@ -460,6 +472,7 @@ export const ActiveMarketsTables = ({
             ? getVerifiedOnlyMarketAction(
                 params.row.depositStatus,
                 verificationState,
+                params.row.stateSource,
               )
             : undefined
 
@@ -494,6 +507,7 @@ export const ActiveMarketsTables = ({
                 size="small"
                 variant="contained"
                 color="secondary"
+                disabled={action === LenderMarketAction.DepositUnavailable}
                 onClick={(e: React.MouseEvent) => e.stopPropagation()}
               >
                 {t("dashboard.markets.tables.other.depositBTN")}

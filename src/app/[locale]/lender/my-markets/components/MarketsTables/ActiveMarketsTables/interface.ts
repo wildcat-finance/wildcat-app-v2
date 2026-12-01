@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import {
   DepositStatus,
   MarketAccount,
+  ReadStateSource,
   TokenAmount,
 } from "@wildcatfi/wildcat-sdk"
 
@@ -34,6 +35,7 @@ export type ActiveMarketsTableModel = {
   marketTokenSymbol: string
   depositStatus: DepositStatus
   verifiedOnly: boolean
+  stateSource: ReadStateSource
   button?: string
 }
 

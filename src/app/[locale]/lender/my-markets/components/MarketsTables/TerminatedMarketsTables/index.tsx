@@ -28,7 +28,9 @@ import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
 import { MobileMarketList } from "@/components/Mobile/MobileMarketList"
 import { TablePagination } from "@/components/TablePagination"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
+import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
 import { statusComparator, tokenAmountComparator } from "@/utils/comparators"
@@ -39,7 +41,6 @@ import {
   formatTokenWithCommas,
   trimAddress,
 } from "@/utils/formatters"
-import { isVerifiedOnlyMarket } from "@/utils/marketCapabilities"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
 import { getMarketStatusChip } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
@@ -91,8 +92,15 @@ export const TerminatedMarketsTables = ({
   const { t } = useTranslation()
   const { markets: destinationsByMarket } = destinations
   const {
+    marketAccounts: allMarketAccounts,
     defaults: { isDefaulted, defaultedMarketsOfBorrower },
   } = useLenderMarketsContext()
+  const { targetChainId } = useCurrentNetwork()
+  const marketList = React.useMemo(
+    () => allMarketAccounts.map((account) => account.market),
+    [allMarketAccounts],
+  )
+  const isVerifiedOnly = useVerifiedOnlyMarkets(targetChainId, marketList)
 
   const [paginationModel, setPaginationModel] = React.useState({
     pageSize: 50,
@@ -155,7 +163,7 @@ export const TerminatedMarketsTables = ({
         destinationsCount:
           destinationsByMarket[address.toLowerCase()]?.length ?? 0,
         marketTokenSymbol: marketToken.symbol,
-        verifiedOnly: isVerifiedOnlyMarket(market),
+        verifiedOnly: isVerifiedOnly(market),
       }
     },
   )

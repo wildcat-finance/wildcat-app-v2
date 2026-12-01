@@ -6,15 +6,13 @@ import { usePathname } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import { useAccount } from "wagmi"
 
-import {
-  useLenderKycTermsOutdated,
-  useLenderKycVerificationState,
-} from "@/app/[locale]/lender/hooks/useLenderKyc"
+import { useLenderKycTermsOutdated } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { useLenderKycStatusDot } from "@/app/[locale]/lender/hooks/useLenderKycStatusDot"
 import { StatusDot } from "@/components/StatusDot"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
 import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { useAppDispatch } from "@/store/hooks"
 import { setIsVisible } from "@/store/slices/cookieBannerSlice/cookieBannerSlice"
 import { setLenderKycDialogOpen } from "@/store/slices/lenderKycDialogSlice/lenderKycDialogSlice"
@@ -104,7 +102,8 @@ export const Footer = ({
 
   // "Get Verified" opens the verification dialog; the dot is explained in
   // useLenderKycStatusDot.
-  const kycState = useLenderKycVerificationState(isMobile)
+  const verificationStatus = useLenderVerificationStatus()
+  const kycState = isMobile ? verificationStatus : undefined
   const kycTermsOutdated = useLenderKycTermsOutdated(isMobile)
   const showKycEntry = !!kycState
   let kycEntryLabel = t("lenderKyc.sidebar.button")

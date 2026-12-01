@@ -23,10 +23,7 @@ import { useAccount, useDisconnect } from "wagmi"
 import { useGetBorrowerProfile } from "@/app/[locale]/borrower/profile/hooks/useGetBorrowerProfile"
 import { LenderKycMobileCard } from "@/app/[locale]/lender/components/LenderKyc/LenderKycMobileCard"
 import { LenderKycVerifiedBadge } from "@/app/[locale]/lender/components/LenderKyc/LenderKycVerifiedBadge"
-import {
-  useLenderKycTermsOutdated,
-  useLenderKycVerificationState,
-} from "@/app/[locale]/lender/hooks/useLenderKyc"
+import { useLenderKycTermsOutdated } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import Avatar from "@/assets/icons/avatar_icon.svg"
 import BackArrow from "@/assets/icons/backArrow_icon.svg"
 import Menu from "@/assets/icons/burgerMenu_icon.svg"
@@ -42,6 +39,7 @@ import { LinkGroup } from "@/components/LinkComponent"
 import { MobileConnectWallet } from "@/components/MobileConnectWallet"
 import { TelegramBanner } from "@/components/TelegramBanner"
 import { useBlockExplorer } from "@/hooks/useBlockExplorer"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { useAppDispatch } from "@/store/hooks"
 import { setIsVisible } from "@/store/slices/cookieBannerSlice/cookieBannerSlice"
 import { setTouModalOpen } from "@/store/slices/touModalSlice/touModalSlice"
@@ -100,7 +98,7 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
     handleToggleModal()
   }
 
-  const kycState = useLenderKycVerificationState(true)
+  const kycState = useLenderVerificationStatus()
   const kycTermsOutdated = useLenderKycTermsOutdated(true)
   const showKycModule = !!address && !isServiceAgreementPath(pathname)
 

@@ -9,7 +9,6 @@ import { useTranslation } from "react-i18next"
 import { formatUnits } from "viem"
 
 import { useLenderMarketsContext } from "@/app/[locale]/lender/context"
-import { useLenderKycVerificationState } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import {
   RecentDepositsData,
   useRecentDeposits,
@@ -21,11 +20,12 @@ import {
 import { useDestinations } from "@/hooks/destinations/useDestinations"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { isStale } from "@/lib/destinations/freshness"
 import { toHuman } from "@/lib/protocol-stats/format"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { COLORS } from "@/theme/colors"
 import { formatBps, formatCompactNumber, trimAddress } from "@/utils/formatters"
-import { isVerifiedOnlyMarket } from "@/utils/marketCapabilities"
 import { getVerifiedOnlyMarketAction } from "@/utils/marketOnboarding"
 import { compareByCurrentAprBestInMarket } from "@/utils/marketSort"
 import {
@@ -364,7 +364,12 @@ export const TrendingMarketsCarousel = () => {
   )
 
   const { chainId } = useSelectedNetwork()
-  const verificationState = useLenderKycVerificationState(true)
+  const verificationState = useLenderVerificationStatus()
+  const marketList = useMemo(
+    () => marketAccounts.map((account) => account.market),
+    [marketAccounts],
+  )
+  const isVerifiedOnly = useVerifiedOnlyMarkets(chainId, marketList)
   const destinationsState = useDestinations(chainId)
   const { markets: destinationsByMarket } = destinationsState
   const [expandedSlotKey, setExpandedSlotKey] = useState<string | null>(null)
@@ -665,11 +670,12 @@ export const TrendingMarketsCarousel = () => {
     const termLabel = isOpenTerm
       ? `Open Term • ${formatWithdrawalCycle(market.withdrawalBatchDuration)}`
       : `Fixed Term • ${formatMaturityDate(term.fixedPeriod ?? 0)}`
-    const verifiedOnly = isVerifiedOnlyMarket(market)
+    const verifiedOnly = isVerifiedOnly(market)
     const verificationAction = verifiedOnly
       ? getVerifiedOnlyMarketAction(
           slot.account.depositAvailability,
           verificationState,
+          slot.account.stateSource,
         )
       : undefined
 

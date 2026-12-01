@@ -19,7 +19,12 @@ import {
   GridRowsProp,
   GridSortModel,
 } from "@mui/x-data-grid"
-import { DepositStatus, HooksKind, TokenAmount } from "@wildcatfi/wildcat-sdk"
+import {
+  DepositStatus,
+  HooksKind,
+  ReadStateSource,
+  TokenAmount,
+} from "@wildcatfi/wildcat-sdk"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTranslation } from "react-i18next"
@@ -27,7 +32,6 @@ import { useTranslation } from "react-i18next"
 import { TypeSafeColDef } from "@/app/[locale]/borrower/components/MarketsSection/сomponents/MarketsTables/interface"
 import { LinkCell } from "@/app/[locale]/borrower/components/MarketsTables/style"
 import { useLenderMarketsContext } from "@/app/[locale]/lender/context"
-import { useLenderKycVerificationState } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import ExtendedCheckbox from "@/components/@extended/ExtendedСheckbox"
 import { MarketStatusChip } from "@/components/@extended/MarketStatusChip"
 import { MarketTypeChip } from "@/components/@extended/MarketTypeChip"
@@ -62,7 +66,9 @@ import {
 import { useDestinations } from "@/hooks/destinations/useDestinations"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { marketStatusesMock } from "@/mocks/mocks"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
 import { lh, pxToRem } from "@/theme/units"
@@ -79,7 +85,6 @@ import {
   formatTokenWithCommas,
   trimAddress,
 } from "@/utils/formatters"
-import { isVerifiedOnlyMarket } from "@/utils/marketCapabilities"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
 import {
   getLenderMarketAction,
@@ -239,6 +244,7 @@ export type LenderOtherMarketsTableModel = {
   destinationsCount: number
   marketTokenSymbol: string
   verifiedOnly: boolean
+  stateSource: ReadStateSource
 }
 
 // Native 11×9 box — sizing via fontSize puts the arrow in a square em-box,
@@ -311,7 +317,13 @@ export const ExploreMarketsTable = ({
   const [showOnboardByBorrower, setShowOnboardByBorrower] = useState(false)
   const [showComposableOnly, setShowComposableOnly] = useState(false)
   const [showVerifiedOnly, setShowVerifiedOnly] = useState(false)
-  const verificationState = useLenderKycVerificationState(true)
+  const verificationState = useLenderVerificationStatus()
+
+  const marketList = useMemo(
+    () => marketAccounts.map((account) => account.market),
+    [marketAccounts],
+  )
+  const isVerifiedOnly = useVerifiedOnlyMarkets(targetChainId, marketList)
 
   const destinations = useDestinations(targetChainId)
   const isLoading =
@@ -454,15 +466,13 @@ export const ExploreMarketsTable = ({
       composableMarkets.has(account.market.address.toLowerCase()),
     )
     const verifiedFiltered = onboardFiltered.filter((account) =>
-      isVerifiedOnlyMarket(account.market),
+      isVerifiedOnly(account.market),
     )
     const composableCandidates = showComposableOnly
       ? composableFiltered
       : onboardFiltered
     const candidates = showVerifiedOnly
-      ? composableCandidates.filter((account) =>
-          isVerifiedOnlyMarket(account.market),
-        )
+      ? composableCandidates.filter((account) => isVerifiedOnly(account.market))
       : composableCandidates
 
     const compareMarkets = (
@@ -550,7 +560,8 @@ export const ExploreMarketsTable = ({
           destinationsCount:
             destinationsByMarket[address.toLowerCase()]?.length ?? 0,
           marketTokenSymbol: market.marketToken.symbol,
-          verifiedOnly: isVerifiedOnlyMarket(market),
+          verifiedOnly: isVerifiedOnly(market),
+          stateSource: account.stateSource,
         }
       }),
     }
@@ -573,6 +584,7 @@ export const ExploreMarketsTable = ({
     showComposableOnly,
     showVerifiedOnly,
     defaults,
+    isVerifiedOnly,
   ])
 
   const gridPaginationModel = useMemo(
@@ -909,7 +921,11 @@ export const ExploreMarketsTable = ({
           const action = getLenderMarketAction(
             params.row.onboardingMode,
             params.row.depositStatus,
-            { verifiedOnly: params.row.verifiedOnly, state: verificationState },
+            {
+              verifiedOnly: params.row.verifiedOnly,
+              state: verificationState,
+              stateSource: params.row.stateSource,
+            },
           )
 
           return (

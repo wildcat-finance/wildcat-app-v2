@@ -23,6 +23,7 @@ import { useDestinations } from "@/hooks/destinations/useDestinations"
 import { useAllTokensWithMarkets } from "@/hooks/useAllTokensWithMarkets"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { marketStatusesMock } from "@/mocks/mocks"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { setLendersSectionAmount } from "@/store/slices/lenderDashboardAmountSlice/lenderDashboardAmountsSlice"
@@ -36,7 +37,6 @@ import { setMarketFilters } from "@/store/slices/marketFiltersSlice/marketFilter
 import { COLORS } from "@/theme/colors"
 import { EXCLUDED_MARKETS } from "@/utils/constants"
 import { filterMarketAccounts } from "@/utils/filters"
-import { isVerifiedOnlyMarket } from "@/utils/marketCapabilities"
 import { MarketStatus } from "@/utils/marketStatus"
 
 import { OtherMarketsTable } from "../MarketsTables/OtherMarketsTable"
@@ -223,6 +223,15 @@ export const AllMarketsSection = () => {
     [marketAccounts],
   )
 
+  const policyInputMarkets = useMemo(
+    () => marketAccounts.map((account) => account.market),
+    [marketAccounts],
+  )
+  const isVerifiedOnly = useVerifiedOnlyMarkets(
+    selectedChainId,
+    policyInputMarkets,
+  )
+
   const { filteredMarketAccounts, composableCount, verifiedCount } =
     useMemo(() => {
       const filtered = filterMarketAccounts(
@@ -236,7 +245,7 @@ export const AllMarketsSection = () => {
       const isComposable = (account: (typeof filtered)[number]) =>
         composableSet.has(account.market.address.toLowerCase())
       const isVerified = (account: (typeof filtered)[number]) =>
-        isVerifiedOnlyMarket(account.market)
+        isVerifiedOnly(account.market)
       return {
         filteredMarketAccounts: filtered.filter(
           (account) =>
@@ -256,6 +265,7 @@ export const AllMarketsSection = () => {
       composableSet,
       composableFilterActive,
       verifiedFilterActive,
+      isVerifiedOnly,
     ])
 
   const showComposableSwitch =

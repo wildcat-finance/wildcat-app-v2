@@ -143,7 +143,8 @@ export const MarketActions = ({
     market.isClosed ||
     marketAccount.maximumDeposit.raw.isZero() ||
     (marketAccount.depositAvailability !== DepositStatus.Ready &&
-      verificationAction !== LenderMarketAction.Deposit)
+      verificationAction !== LenderMarketAction.Deposit &&
+      verificationAction !== LenderMarketAction.DepositUnavailable)
 
   const showFaucet =
     hideDeposit &&
@@ -325,7 +326,10 @@ export const MarketActions = ({
             {(() => {
               if (!isLiveMarketReady) return <MarketUpdatingStatus />
 
-              if (isMarketDefaulted)
+              if (
+                isMarketDefaulted ||
+                verificationAction === LenderMarketAction.DepositUnavailable
+              )
                 return (
                   <Button
                     variant="contained"
