@@ -238,6 +238,7 @@ export default async (phase, context) => {
   // Turbopack does not consume the generated rule.
   config.experimental = {
     ...config.experimental,
+    webpackBuildWorker: true,
     serverComponentsExternalPackages: config.serverExternalPackages,
   }
   delete config.serverExternalPackages
