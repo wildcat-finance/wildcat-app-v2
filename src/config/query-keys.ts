@@ -339,9 +339,6 @@ const WRAPPER_QUERY_KEYS = {
 } as const
 
 const MARKET_QUERY_KEYS = {
-  // GET_ALL_TOKENS_WITH_MARKETS_KEY
-  GET_ALL_TOKENS_WITH_MARKETS: (chainId: number) =>
-    k(["markets", "GET_ALL_TOKENS_WITH_MARKETS", chainId]),
   // GET_DEFAULTED_MARKETS — every market on the chain whose history shows a default
   GET_DEFAULTED_MARKETS: (chainId: number) =>
     k(["markets", "GET_DEFAULTED_MARKETS", chainId]),

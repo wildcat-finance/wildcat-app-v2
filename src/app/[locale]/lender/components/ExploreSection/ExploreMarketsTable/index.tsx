@@ -72,6 +72,7 @@ import {
   formatTokenWithCommas,
   trimAddress,
 } from "@/utils/formatters"
+import { getMarketAssetOptions } from "@/utils/marketAssetOptions"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
 import {
   getLenderMarketAction,
@@ -367,25 +368,10 @@ export const ExploreMarketsTable = ({
     }
   }, [isMobile, isLoading])
 
-  const tokens = useMemo(() => {
-    // The token index also contains wrappers; only market assets belong here.
-    const underlyingTokens = Array.from(
-      new Map(
-        marketAccounts.map(({ market }) => [
-          market.underlyingToken.address.toLowerCase(),
-          market.underlyingToken,
-        ]),
-      ).values(),
-    )
-
-    if (isTestnet) {
-      return underlyingTokens.filter(
-        (token, index, self) =>
-          index === self.findIndex((x) => x.symbol === token.symbol),
-      )
-    }
-    return underlyingTokens
-  }, [marketAccounts, isTestnet])
+  const assetOptions = useMemo(
+    () => getMarketAssetOptions(marketAccounts),
+    [marketAccounts],
+  )
 
   const { rows, composableCount, isFilteredEmpty } = useMemo<{
     rows: GridRowsProp<LenderOtherMarketsTableModel>
@@ -1018,10 +1004,7 @@ export const ExploreMarketsTable = ({
                 right={
                   <>
                     <MobileFilterButton
-                      assetsOptions={tokens.map((token) => ({
-                        id: token.address,
-                        name: token.symbol,
-                      }))}
+                      assetsOptions={assetOptions}
                       statusesOptions={statusFilterOptions}
                       withdrawalCycleOptions={withdrawalCycleOptions}
                       marketAssets={assets}
@@ -1216,10 +1199,7 @@ export const ExploreMarketsTable = ({
           <Box sx={ExploreFilterSelectsSx}>
             <MarketsFilterSelect
               placeholder={t("dashboard.markets.filters.assets")}
-              options={tokens.map((token) => ({
-                id: token.address,
-                name: token.symbol,
-              }))}
+              options={assetOptions}
               selected={assets}
               setSelected={setAssets}
             />
