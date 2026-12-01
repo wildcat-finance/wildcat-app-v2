@@ -78,6 +78,17 @@ const deploymentIdentity = getCreateMarketDeploymentIdentity({
   },
 })
 
+it("restores the selected KYC policies from a serialized Safe draft", () => {
+  const original = {
+    ...formValues,
+    kycPolicies: [{ address: formValues.asset, name: "Verified" }],
+  }
+  const restored = JSON.parse(JSON.stringify(original))
+  expect(haveSameCreateMarketFormValues(original, restored)).toBe(true)
+  restored.kycPolicies[0].address = "0x000000000000000000000000000000000000000a"
+  expect(haveSameCreateMarketFormValues(original, restored)).toBe(false)
+})
+
 const draft: CreateMarketSigningDraft = {
   version: 2,
   walletKind: "Safe",

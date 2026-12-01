@@ -9,7 +9,7 @@ import {
   type RoleProvider,
   type SupportedChainId,
 } from "@wildcatfi/wildcat-sdk"
-import { zeroAddress } from "viem"
+import { getAddress, zeroAddress } from "viem"
 
 type MarketHooksConfigLike = {
   kind?: HooksKind
@@ -71,6 +71,7 @@ export const getProviderLabelKey = (
   address: string,
   kind?: RoleProvider["kind"],
 ) => {
+  if (kind === "kyc-policy") return "marketParameters.roleProviders.kycPolicy"
   if (
     kind === "kyc" ||
     (hasDeploymentAddress(chainId, "KYCRoleProvider") &&
@@ -103,6 +104,7 @@ export const hasActiveLenderOnboardingRoleProvider = (
       provider.isManaged !== true &&
       provider.kind !== "access-list" &&
       provider.kind !== "kyc" &&
+      provider.kind !== "kyc-policy" &&
       provider.kind !== "merkle",
   )
 
@@ -110,7 +112,9 @@ export const hasActiveKycProvider = (
   providers: readonly PullRoleProviderLike[] = [],
 ) =>
   providers.some(
-    (provider) => provider.kind === "kyc" && isActivePullRoleProvider(provider),
+    (provider) =>
+      (provider.kind === "kyc" || provider.kind === "kyc-policy") &&
+      isActivePullRoleProvider(provider),
   )
 
 // A live lens identifies attachments and their administrators, but only the index knows
@@ -140,6 +144,12 @@ export const getPolicyAccessControl = (
 ) => {
   if (hasActiveLenderOnboardingRoleProvider(providers))
     return "defaultPullProvider"
+  if (
+    providers.some(
+      (p) => p.kind === "kyc-policy" && isActivePullRoleProvider(p),
+    )
+  )
+    return "existingKycPolicies"
   return hasActiveKycProvider(providers) ? "sharedKyc" : "manualApproval"
 }
 
@@ -237,6 +247,42 @@ const hasActiveOpenAccessRoleProvider = (market: MarketAccessLike): boolean => {
       pullProviderIndex >= 0 &&
       pullProviderIndex !== NULL_PROVIDER_INDEX &&
       providerAddress.toLowerCase() === openAccessProvider,
+  )
+}
+
+export const getMarketKycPolicyAddresses = (
+  market: Pick<Market, "chainId" | "roleProviders"> &
+    Pick<MarketLike, "hooksConfig">,
+) => {
+  const providers = market.roleProviders?.filter(
+    (p) => p.kind === "kyc-policy" && isActivePullRoleProvider(p),
+  )
+  if (
+    !providers?.length ||
+    !hasDeploymentAddress(market.chainId, "KYCRoleProviderFactory") ||
+    (!acceptsKycForDeposit(market) && !acceptsKycForWithdrawal(market)) ||
+    hasActiveOpenAccessRoleProvider(market)
+  )
+    return []
+
+  // The index and the live lens can return the same attachments in different orders.
+  return [
+    ...new Set(providers.map((p) => getAddress(p.providerAddress))),
+  ].sort()
+}
+
+export function isVerifiedOnlyDepositMarket(
+  market: Pick<Market, "chainId" | "roleProviders"> &
+    Pick<MarketLike, "hooksConfig">,
+  verifiedPolicies: ReadonlySet<string>,
+) {
+  if (!verifiedPolicies.size || !acceptsKycForDeposit(market)) return false
+  return market.roleProviders!.every(
+    (provider) =>
+      (!isActivePullRoleProvider(provider) &&
+        !(provider.isApproved && provider.isPushProvider)) ||
+      (provider.kind === "kyc-policy" &&
+        verifiedPolicies.has(provider.providerAddress.toLowerCase())),
   )
 }
 

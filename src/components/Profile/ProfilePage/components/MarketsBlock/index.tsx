@@ -7,10 +7,12 @@ import { usePathname } from "next/navigation"
 import { useTranslation } from "react-i18next"
 
 import { DataGridSx } from "@/app/[locale]/borrower/components/MarketsSection/сomponents/MarketsTables/style"
+import { useLenderMarketsContext } from "@/app/[locale]/lender/context"
 import { MarketStatusChip } from "@/components/@extended/MarketStatusChip"
 import { MarketTypeChip } from "@/components/@extended/MarketTypeChip"
 import { MobileMarketList } from "@/components/Mobile/MobileMarketList"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
+import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { ROUTES } from "@/routes"
 import {
@@ -39,6 +41,7 @@ export const MarketsBlock = ({
   mobileSort,
   isDefaulted,
 }: MarketsBlockProps) => {
+  const { isVerifiedOnlyMarket } = useLenderMarketsContext()
   const { t } = useTranslation()
   const isMobile = useMobileResolution()
 
@@ -75,6 +78,8 @@ export const MarketsBlock = ({
         implementationType: getMarketImplementationType(market),
         chainId,
         name,
+        verifiedOnly:
+          marketLink === ROUTES.lender.market && isVerifiedOnlyMarket(market),
         status: marketStatus,
         asset: underlyingToken.symbol,
         apr: getDisplayLenderAprBips(market),
@@ -164,8 +169,17 @@ export const MarketsBlock = ({
             justifyContent: "flex-start",
           }}
         >
-          <Box minWidth="170px">
+          <Box
+            minWidth="170px"
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "flex-start",
+              gap: "4px",
+            }}
+          >
             <MarketTypeChip type="table" {...params.value} />
+            {params.row.verifiedOnly && <VerifiedOnlyChip />}
           </Box>
         </Link>
       ),

@@ -50,11 +50,13 @@ export default function AuthWrapper({
   title,
   children,
   requiresAdmin,
+  loginMessage,
 }: {
   buttonText?: string
   title?: string
   children: React.ReactNode | React.ReactNode[]
   requiresAdmin?: boolean
+  loginMessage?: string
 }) {
   const { t } = useTranslation()
 
@@ -83,7 +85,7 @@ export default function AuthWrapper({
       return (
         <PanelFallback
           title={title}
-          message={t("auth.adminLoginRequired")}
+          message={loginMessage ?? t("auth.adminLoginRequired")}
           action={
             <Button
               variant="contained"

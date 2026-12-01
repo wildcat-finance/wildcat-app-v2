@@ -38,7 +38,6 @@
   "plugins": ["react", "prettier", "@typescript-eslint", "import", "i18next"],
   "ignorePatterns": ["node_modules/", "src/app/.well-known/workflow/**", "scripts/"],
   "parserOptions": {
-    "project": "./tsconfig.json",
     "ecmaVersion": "latest",
     "sourceType": "module"
   },
@@ -130,6 +129,7 @@
     ]
   },
   "settings": {
+    "import/internal-regex": "^@prisma-ops/",
     "import/extensions": [".js", ".jsx", ".ts", ".tsx"],
     "import/parsers": {
       "@typescript-eslint/parser": [".ts", ".tsx"]

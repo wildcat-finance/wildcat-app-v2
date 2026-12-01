@@ -10,6 +10,7 @@ import AllMarketsIcon from "@/assets/icons/allMarkets_icon.svg"
 import ExploreIcon from "@/assets/icons/oneOfMany_icon.svg"
 import MyMarketsIcon from "@/assets/icons/stack_icon.svg"
 import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
+import { useWagmiHydrated } from "@/hooks/useWagmiHydrated"
 import { ROUTES } from "@/routes"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import {
@@ -28,6 +29,7 @@ export const LenderNavSidebar = () => {
   const { t } = useTranslation()
 
   const { isConnected } = useAccount()
+  const walletHydrated = useWagmiHydrated()
 
   const myMarketsTab = useAppSelector(
     (state) => state.lenderDashboard.myMarketsTab,
@@ -119,7 +121,7 @@ export const LenderNavSidebar = () => {
         </Box>
       </Box>
 
-      {isConnected && (
+      {walletHydrated && isConnected && (
         <Box sx={{ width: "100%", marginBottom: "8px" }}>
           <Box
             component={Link}

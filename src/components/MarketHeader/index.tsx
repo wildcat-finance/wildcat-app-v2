@@ -15,6 +15,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTranslation } from "react-i18next"
 
+import { useLenderMarketsContext } from "@/app/[locale]/lender/context"
 import { useGetBorrowerProfile } from "@/app/[locale]/lender/profile/hooks/useGetBorrowerProfile"
 import Avatar from "@/assets/icons/avatar_icon.svg"
 import { MarketStatusChip } from "@/components/@extended/MarketStatusChip"
@@ -24,6 +25,7 @@ import {
 } from "@/components/BorrowerProfileChip"
 import { MarketCycleChip } from "@/components/MarketCycleChip"
 import { MobileMoreButton } from "@/components/Mobile/MobileMoreButton"
+import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
 import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { ROUTES } from "@/routes"
@@ -111,6 +113,8 @@ export const MarketHeader = ({
     !!marketStatus && Boolean(remainingTime) && !market.isClosed
 
   const isBorrowerView = variant === "borrower"
+  const { isVerifiedOnlyMarket } = useLenderMarketsContext()
+  const showVerifiedOnlyChip = !isBorrowerView && isVerifiedOnlyMarket(market)
   const penaltyDays = Math.floor(marketStatus?.penaltyPeriod ?? 0)
   const termKind = getMarketTypeChip(market).kind
   const termLabelKey = {
@@ -166,7 +170,10 @@ export const MarketHeader = ({
           padding: "12px 16px",
         }}
       >
-        <Box sx={MarketHeaderStatusContainer(theme)}>{statusChips}</Box>
+        <Box sx={MarketHeaderStatusContainer(theme)}>
+          {statusChips}
+          {showVerifiedOnlyChip && <VerifiedOnlyChip size="mobile" />}
+        </Box>
 
         <Box
           sx={{
@@ -480,6 +487,7 @@ export const MarketHeader = ({
               <Typography variant="text2">{baseApr}%</Typography>
             </Box>
           </Box>
+          {showVerifiedOnlyChip && <VerifiedOnlyChip size="medium" />}
         </Box>
       </Box>
     </Box>

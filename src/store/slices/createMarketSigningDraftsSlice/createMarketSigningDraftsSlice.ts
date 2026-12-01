@@ -146,9 +146,21 @@ export const haveSameCreateMarketFormValues = (
     ...Object.keys(second),
   ] as (keyof MarketValidationSchemaType)[])
 
-  return Array.from(keys).every(
-    (key) => DISPLAY_ONLY_FORM_FIELDS.has(key) || first[key] === second[key],
-  )
+  return Array.from(keys).every((key) => {
+    if (key === "kycPolicies") {
+      const selected = first.kycPolicies ?? []
+      const restored = second.kycPolicies ?? []
+      return (
+        selected.length === restored.length &&
+        selected.every(
+          (item, i) =>
+            item.address === restored[i].address &&
+            item.name === restored[i].name,
+        )
+      )
+    }
+    return DISPLAY_ONLY_FORM_FIELDS.has(key) || first[key] === second[key]
+  })
 }
 
 export const haveSameCreateMarketAsset = (

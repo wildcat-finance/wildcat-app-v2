@@ -295,7 +295,7 @@ describe("createMarketDeploy", () => {
   })
 })
 
-it("attaches the deployed shared KYC provider only for a new policy on a supported chain", () => {
+it("rejects a fresh deployment from a retired shared KYC draft", () => {
   const input = {
     accessControl: "sharedKyc",
     chainId: SupportedChainId.Sepolia,
@@ -303,15 +303,38 @@ it("attaches the deployed shared KYC provider only for a new policy on a support
     salt: "",
     hasExistingHooks: false,
   }
+  expect(() => getCreateMarketRoleProviderInputs(input)).toThrow(
+    "Unsupported access-control selection",
+  )
+  expect(
+    getCreateMarketRoleProviderInputs({ ...input, hasExistingHooks: true }),
+  ).toEqual({})
+  expect(() =>
+    getCreateMarketRoleProviderInputs({
+      ...input,
+      chainId: SupportedChainId.Mainnet,
+    }),
+  ).toThrow("Unsupported access-control selection")
+})
+
+it("attaches each selected KYC policy with immediate credential refresh", () => {
+  const first = "0x000000000000000000000000000000000000000a"
+  const second = "0x000000000000000000000000000000000000000b"
+  const input = {
+    accessControl: "kycPolicies",
+    borrower: zeroAddress,
+    chainId: SupportedChainId.Sepolia,
+    hasExistingHooks: false,
+    salt: "",
+    kycPolicies: [
+      { address: first, name: "A" },
+      { address: second, name: "B" },
+    ],
+  }
   expect(getCreateMarketRoleProviderInputs(input)).toEqual({
     existingProviders: [
-      {
-        providerAddress: getDeploymentAddress(
-          SupportedChainId.Sepolia,
-          "KYCRoleProvider",
-        ),
-        timeToLive: 0,
-      },
+      { providerAddress: first, timeToLive: 0 },
+      { providerAddress: second, timeToLive: 0 },
     ],
     newProviderInputs: [],
     roleProviderFactory: zeroAddress,
@@ -324,5 +347,14 @@ it("attaches the deployed shared KYC provider only for a new policy on a support
       ...input,
       chainId: SupportedChainId.Mainnet,
     }),
-  ).toThrow("unavailable")
+  ).toThrow()
+  const invalidSelections = [[], [first, first], ["invalid"], [zeroAddress]]
+  invalidSelections.forEach((addresses) => {
+    expect(() =>
+      getCreateMarketRoleProviderInputs({
+        ...input,
+        kycPolicies: addresses.map((address) => ({ address, name: "" })),
+      }),
+    ).toThrow()
+  })
 })

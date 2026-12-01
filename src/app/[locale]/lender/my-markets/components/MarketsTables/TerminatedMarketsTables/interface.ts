@@ -14,6 +14,7 @@ export type TerminatedMarketsTableModel = {
   status: ReturnType<typeof getMarketStatusChip>
   term: ReturnType<typeof getMarketTypeChip>
   name: string
+  verifiedOnly: boolean
   borrower: string | undefined
   borrowerAddress: string | undefined
   borrowerDefaultedCount: number
@@ -36,6 +37,7 @@ export type TerminatedMarketsTableProps = {
   isLoading: boolean
   destinations: DestinationsState
   composableOnly: boolean
+  verifiedOnly: boolean
   filters: {
     nameFilter: string
     assetFilter: SmallFilterSelectItem[]

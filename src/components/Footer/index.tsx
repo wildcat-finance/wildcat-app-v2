@@ -6,9 +6,16 @@ import { usePathname } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import { useAccount } from "wagmi"
 
+import { useLenderKycTermsOutdated } from "@/app/[locale]/lender/hooks/useLenderKyc"
+import { useLenderKycStatusDot } from "@/app/[locale]/lender/hooks/useLenderKycStatusDot"
+import { StatusDot } from "@/components/StatusDot"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
+import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
+import { useWagmiHydrated } from "@/hooks/useWagmiHydrated"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { useAppDispatch } from "@/store/hooks"
+import { setLenderKycDialogOpen } from "@/store/slices/lenderKycDialogSlice/lenderKycDialogSlice"
 import { setTouModalOpen } from "@/store/slices/touModalSlice/touModalSlice"
 import { COLORS } from "@/theme/colors"
 import { isServiceAgreementPath } from "@/utils/serviceAgreementParty"
@@ -80,24 +87,33 @@ export const Footer = ({
   // "Terms of Use status" opens the ToU status/re-acceptance modal on
   // demand (bypasses the session dismissal). Hidden without a wallet.
   const { address } = useAccount()
+  const hasWallet = useWagmiHydrated() && !!address
   const { touState } = useNetworkGate()
+  const verification = useLenderVerificationStatus()
   const handleOpenTouModal = () => dispatch(setTouModalOpen(true))
   const touAttentionColor =
     touState === "staleWithinGrace"
       ? COLORS.galliano
       : (touState === "staleExpired" || touState === "declined") &&
         COLORS.dullRed
-  const touDot = touAttentionColor && (
-    <Box
-      sx={{
-        width: "6px",
-        height: "6px",
-        borderRadius: "50%",
-        marginLeft: "6px",
-        backgroundColor: touAttentionColor,
-      }}
-    />
+  const touDot = touAttentionColor && <StatusDot color={touAttentionColor} />
+
+  // "Get Verified" opens the verification dialog; the dot is explained in
+  // useLenderKycStatusDot.
+  const kycTermsOutdated = useLenderKycTermsOutdated(isMobile)
+  let kycEntryLabel = t("lender.kyc.sidebar.button")
+  if (verification === "verified") {
+    kycEntryLabel = kycTermsOutdated
+      ? t("lender.kyc.sidebar.resign")
+      : t("lender.kyc.sidebar.verified")
+  }
+  const { chainId } = useSelectedNetwork()
+  const kycStatusDot = useLenderKycStatusDot(
+    verification && verification !== "verified" ? address : undefined,
+    chainId,
   )
+  const handleOpenKycDialog = () => dispatch(setLenderKycDialogOpen(true))
+  const kycDot = kycStatusDot && <StatusDot {...kycStatusDot} />
 
   const COMMIT_INFO = getCommitInfo(isMobile)
 
@@ -117,7 +133,7 @@ export const Footer = ({
         >
           {/* Agreement pages have the ToU actions themselves and suppress the
               modal - match the desktop footer and hide the button there. */}
-          {address && showFooterOnPage && (
+          {hasWallet && showFooterOnPage && (
             <Button
               size="small"
               variant="contained"
@@ -132,6 +148,24 @@ export const Footer = ({
             >
               {t("common.buttons.termsUseStatus")}
               {touDot}
+            </Button>
+          )}
+
+          {verification && showFooterOnPage && (
+            <Button
+              size="small"
+              variant="contained"
+              color="secondary"
+              sx={{
+                borderRadius: "8px",
+                color: COLORS.white,
+                bgcolor: COLORS.white03,
+                "&:hover": { color: COLORS.white, bgcolor: COLORS.white03 },
+              }}
+              onClick={handleOpenKycDialog}
+            >
+              {kycEntryLabel}
+              {kycDot}
             </Button>
           )}
 
@@ -167,7 +201,7 @@ export const Footer = ({
       <Box sx={ContentContainer}>
         {showFooterOnPage && (
           <>
-            {address && (
+            {hasWallet && (
               <Button
                 size="small"
                 variant="contained"

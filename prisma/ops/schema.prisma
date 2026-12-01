@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../node_modules/@prisma-ops/client"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("OPS_DATABASE_URL")
+  directUrl = env("OPS_DIRECT_URL")
+}
+
+model OpsAdmin {
+  address   String   @id
+  createdAt DateTime @default(now())
+}
+
+enum LenderKycOutcome {
+  submitted
+  updated
+  unchanged
+  skipped
+}
+
+enum LenderKycMessageKind {
+  details
+  ownership
+}
+
+enum LenderKycSignatureKind {
+  ECDSA
+  GnosisSignature
+  EIP1271
+}
+
+/// One row per published version of the Wildcat Verification Terms. Rows are
+/// history: a new version is a new row, never an edit. The migration adds what
+/// schema.prisma cannot express: one current version, plaintextSha256 always
+/// matching plaintext, and a trigger that refuses edits to published text.
+model LenderKycTerms {
+  id              Int      @id @default(autoincrement())
+  version         String   @unique
+  label           String
+  plaintext       String
+  plaintextSha256 String   @unique
+  effectiveDate   DateTime
+  isCurrent       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  nonces     LenderKycNonce[]
+  signatures LenderKycSignature[]
+}
+
+model LenderKycNonce {
+  nonce      String    @id
+  chainId    Int
+  address    String
+  secretHash String
+  termsId    Int
+  issuedAt   DateTime  @default(now())
+  expiresAt  DateTime
+  usedAt     DateTime?
+
+  terms LenderKycTerms @relation(fields: [termsId], references: [id], onDelete: Restrict)
+
+  @@index([expiresAt])
+}
+
+model LenderKycSignature {
+  id            String                 @id
+  messageKind   LenderKycMessageKind
+  outcome       LenderKycOutcome
+  chainId       Int
+  address       String
+  signer        String
+  signatureKind LenderKycSignatureKind
+  blockNumber   Int?
+  nonce         String                 @unique
+  timeSigned    DateTime
+  signature     String
+  signedMessage String
+  termsId       Int
+  createdAt     DateTime               @default(now())
+
+  terms     LenderKycTerms             @relation(fields: [termsId], references: [id], onDelete: Restrict)
+  revisions LenderKycProfileRevision[]
+
+  @@index([chainId, address])
+  @@index([termsId])
+}
+
+model LenderKycProfileRevision {
+  id          String   @id
+  chainId     Int
+  address     String
+  signatureId String
+  fullName    String
+  email       String
+  companyName String
+  lenderTypes String[] @default([])
+  savedAt     DateTime @default(now())
+
+  signature LenderKycSignature @relation(fields: [signatureId], references: [id], onDelete: Restrict)
+
+  @@index([chainId, address, savedAt])
+  @@index([signatureId])
+}

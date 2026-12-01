@@ -1,4 +1,5 @@
 import Image from "@/assets/pictures/overviewBG.webp"
+import { BREAKPOINTS } from "@/theme/breakpoints"
 
 export const calcHeight = "calc(100vh - 43px - 52px - 52px - 110px - 36px)"
 
@@ -40,6 +41,13 @@ export const PageContainer = {
   "@media (max-width: 1000px)": {
     backgroundColor: "transparent",
     borderRadius: "0px",
+  },
+  [`@media (min-width: ${BREAKPOINTS.md}px)`]: {
+    "&:has([data-lender-market-page])": {
+      minHeight: "min-content",
+      backgroundColor: "white",
+      borderRadius: "12px 12px 0px 0px",
+    },
   },
 }
 

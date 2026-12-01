@@ -299,8 +299,13 @@ const TRENDING_PANEL_ID = "trending-composable-panel"
 
 export const TrendingMarketsCarousel = () => {
   const { t } = useTranslation()
-  const { marketAccounts, borrowers, isLoadingInitial, defaults } =
-    useLenderMarketsContext()
+  const {
+    marketAccounts,
+    borrowers,
+    isLoadingInitial,
+    defaults,
+    isVerifiedOnlyMarket,
+  } = useLenderMarketsContext()
   const {
     data: recentDeposits,
     isLoading: isRecentDepositsLoading,
@@ -672,6 +677,8 @@ export const TrendingMarketsCarousel = () => {
         secondaryValue={slot.secondaryValue}
         context={slot.context}
         marketName={market.name}
+        verifiedOnly={isVerifiedOnlyMarket(market)}
+        depositStatus={slot.account.depositAvailability}
         marketAddress={market.address}
         chainId={market.chainId}
         borrowerName={borrowerName}

@@ -3,6 +3,7 @@ import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   MarketParameters,
+  DepositAccess,
   deployToken,
   Token,
   getNextTokenAddress,
@@ -11,6 +12,7 @@ import {
   toSafeTransactionInput,
   getMockArchControllerOwnerContract,
   getHooksFactoryContractForMarketKind,
+  getHooksFactoryAddress,
   getRevolvingHooksFactoryContract,
   getStandardHooksFactoryContract,
   WrapperFactory,
@@ -26,15 +28,24 @@ import {
   PeriodicTermMarketDeploymentArgs,
 } from "@wildcatfi/wildcat-sdk"
 import { useTranslation } from "react-i18next"
-import { zeroAddress } from "viem"
+import { getAddress, isAddressEqual, zeroAddress } from "viem"
 
 import { toastError, toastRequest, toastSuccess } from "@/components/Toasts"
 import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersSigner } from "@/hooks/useEthersSigner"
+import { useRoleProviderTransaction } from "@/hooks/useRoleProviderAdmin"
 import { useScreenedSafeAppsSDK as useSafeAppsSDK } from "@/hooks/useScreenedSafeAppsSDK"
+import {
+  authorizeDeployedKycMarket,
+  checkNewKycMarket,
+  readKycMarketAuthorization,
+  sepoliaKycFactory,
+} from "@/lib/kyc/marketAuthorization"
+import type { SelectedKycPolicy } from "@/lib/kyc/policyCatalog"
 import { useAppDispatch, useAppStore } from "@/store/hooks"
 import {
+  type CreateMarketSigningDraft,
   clearCreateMarketSafeTransactionProposal,
   getCreateMarketSafeTransactionProposal,
   getCreateMarketSigningDraftScope,
@@ -93,6 +104,7 @@ export type DeployNewV2MarketParams = (
   deployWrapper?: boolean
   draftId?: string
   deployFingerprint: string
+  kycPolicies?: SelectedKycPolicy[]
 }
 
 export type CompleteDeployedV2MarketParams = {
@@ -108,6 +120,11 @@ export type CompleteDeployedV2MarketParams = {
   deployWrapper?: boolean
 }
 
+type DeployStep = "mockToken" | "market" | "kyc" | "wrapper"
+type MarketSetup = CompleteDeployedV2MarketParams & {
+  deploymentSteps: DeployStep[]
+}
+
 type DeployV2MarketOperation =
   | { kind: "deploy"; params: DeployNewV2MarketParams }
   | {
@@ -115,12 +132,15 @@ type DeployV2MarketOperation =
       params: CompleteDeployedV2MarketParams
     }
   | { kind: "complete"; params: CompleteDeployedV2MarketParams }
+  | { kind: "retryKyc"; params: MarketSetup }
 
 export const useDeployV2Market = () => {
   const { t } = useTranslation()
   const signer = useEthersSigner()
   const client = useQueryClient()
   const { isTestnet, targetChainId } = useCurrentNetwork()
+  const { publicClient, actor, submit } =
+    useRoleProviderTransaction(targetChainId)
   const { connected: isConnectedToSafe, sdk: gnosisSafeSDK } = useSafeAppsSDK()
 
   const waitForTransaction = async (txHash: string) => {
@@ -145,20 +165,23 @@ export const useDeployV2Market = () => {
   const dispatch = useAppDispatch()
   const store = useAppStore()
 
-  type DeployStep = "mockToken" | "market" | "wrapper"
+  const [pendingKyc, setPendingKyc] = useState<MarketSetup>()
 
   const getDeploySteps = ({
     includeMockToken,
     includeMarket = true,
+    includeKyc = false,
     includeWrapper,
   }: {
     includeMockToken: boolean
     includeMarket?: boolean
+    includeKyc?: boolean
     includeWrapper: boolean
   }) =>
     [
       ...(includeMockToken ? (["mockToken"] as DeployStep[]) : []),
       ...(includeMarket ? (["market"] as DeployStep[]) : []),
+      ...(includeKyc ? (["kyc"] as DeployStep[]) : []),
       ...(includeWrapper ? (["wrapper"] as DeployStep[]) : []),
     ] as DeployStep[]
 
@@ -179,6 +202,21 @@ export const useDeployV2Market = () => {
       success: `Step ${position}/${total}: ${messages.success}`,
       error: `Step ${position}/${total}: ${messages.error}`,
     }
+  }
+
+  const getSafeDeploySteps = (
+    draft: CreateMarketSigningDraft,
+    deployWrapper?: boolean,
+  ) => {
+    const includeKyc =
+      draft.formValues.policy === "createNewPolicy" &&
+      draft.formValues.accessControl === "kycPolicies"
+    return getDeploySteps({
+      includeMockToken: false,
+      includeMarket: includeKyc || !draft.deployedMarket,
+      includeKyc,
+      includeWrapper: !!deployWrapper,
+    })
   }
 
   const getDraft = (address: string) =>
@@ -325,22 +363,118 @@ export const useDeployV2Market = () => {
     return signer
   }
 
-  const completeMarketSetup = async ({
-    borrowerAddress,
-    draftId,
-    salt,
+  const uploadMarketAgreement = async ({
     marketAddress,
-    transferAccess,
     timeSigned,
     mlaTemplateId,
     mlaSignature,
-    deployWrapper,
-    deploymentSteps,
-  }: CompleteDeployedV2MarketParams & {
-    deploymentSteps: ReturnType<typeof getDeploySteps>
-  }) => {
+  }: CompleteDeployedV2MarketParams) => {
+    const doSubmit = async () => {
+      if (mlaTemplateId === undefined) {
+        console.log(`Declining MLA for market ${marketAddress.toLowerCase()}`)
+        const response = await fetch(
+          `/api/mla/${marketAddress.toLowerCase()}/decline`,
+          {
+            method: "POST",
+            body: JSON.stringify({
+              chainId: targetChainId,
+              signature: mlaSignature,
+              timeSigned,
+            }),
+          },
+        )
+        if (response.status !== 200) {
+          const error = await response
+            .json()
+            .catch(() => undefined as { error?: string } | undefined)
+          throw Error(
+            error?.error ?? `Failed to submit MLA decline (${response.status})`,
+          )
+        }
+        return true
+      }
+      console.log(`Submitting MLA for market ${marketAddress.toLowerCase()}`)
+      const response = await fetch(`/api/mla/${marketAddress.toLowerCase()}`, {
+        method: "POST",
+        body: JSON.stringify({
+          mlaTemplate: mlaTemplateId,
+          signature: mlaSignature,
+          timeSigned,
+          chainId: targetChainId,
+        }),
+      })
+      if (response.status !== 200) {
+        const error = await response
+          .json()
+          .catch(() => undefined as { error?: string } | undefined)
+        throw Error(
+          error?.error ??
+            `Failed to submit MLA submission (${response.status})`,
+        )
+      }
+      return true
+    }
+    await toastRequest(doSubmit(), {
+      success: "MLA selection uploaded successfully",
+      error: "Failed to upload MLA selection",
+      pending: "Uploading MLA selection...",
+    })
+  }
+
+  const completeMarketSetup = async (
+    setup: MarketSetup,
+    agreementUploaded = false,
+  ) => {
+    const {
+      borrowerAddress,
+      draftId,
+      salt,
+      marketAddress,
+      transferAccess,
+      deployWrapper,
+      deploymentSteps,
+    } = setup
     if (!signer) throw Error("No signer")
     assertWrapperDeploymentCompatible(deployWrapper, transferAccess)
+
+    const needsKyc = deploymentSteps.includes("kyc")
+    if (needsKyc) {
+      // Save the signed agreement before the wallet prompt so the borrower can finish from the market page.
+      if (!agreementUploaded) await uploadMarketAgreement(setup)
+      setPendingKyc(setup)
+      const authorize = async () => {
+        const borrower = getAddress(borrowerAddress)
+        if (
+          targetChainId !== SupportedChainId.Sepolia ||
+          !publicClient ||
+          !actor ||
+          !isAddressEqual(actor, borrower)
+        ) {
+          throw Error(
+            "Connect the deployment borrower on Sepolia to authorize KYC.",
+          )
+        }
+        await authorizeDeployedKycMarket(
+          publicClient,
+          getAddress(marketAddress),
+          borrower,
+          getAddress(getHooksFactoryAddress(targetChainId, setup.marketKind)),
+          (tx) => submit(tx, "kycAuthorization"),
+        )
+        await client.invalidateQueries({
+          queryKey: ["kycFactory", targetChainId, sepoliaKycFactory],
+        })
+      }
+      await toastRequest(
+        authorize(),
+        getStepToastConfig(deploymentSteps, "kyc", {
+          pending: t("borrower.kyc.deployPending"),
+          success: t("borrower.kyc.authorized"),
+          error: t("borrower.kyc.deployInterrupted"),
+        }),
+      )
+      setPendingKyc(undefined)
+    }
 
     if (deployWrapper) {
       const chainId = targetChainId as SupportedChainId
@@ -430,56 +564,8 @@ export const useDeployV2Market = () => {
       }
     }
 
-    const doSubmit = async () => {
-      if (mlaTemplateId === undefined) {
-        console.log(`Declining MLA for market ${marketAddress.toLowerCase()}`)
-        const response = await fetch(
-          `/api/mla/${marketAddress.toLowerCase()}/decline`,
-          {
-            method: "POST",
-            body: JSON.stringify({
-              chainId: targetChainId,
-              signature: mlaSignature,
-              timeSigned,
-            }),
-          },
-        )
-        if (response.status !== 200) {
-          const error = await response
-            .json()
-            .catch(() => undefined as { error?: string } | undefined)
-          throw Error(
-            error?.error ?? `Failed to submit MLA decline (${response.status})`,
-          )
-        }
-        return true
-      }
-      console.log(`Submitting MLA for market ${marketAddress.toLowerCase()}`)
-      const response = await fetch(`/api/mla/${marketAddress.toLowerCase()}`, {
-        method: "POST",
-        body: JSON.stringify({
-          mlaTemplate: mlaTemplateId,
-          signature: mlaSignature,
-          timeSigned,
-          chainId: targetChainId,
-        }),
-      })
-      if (response.status !== 200) {
-        const error = await response
-          .json()
-          .catch(() => undefined as { error?: string } | undefined)
-        throw Error(
-          error?.error ??
-            `Failed to submit MLA submission (${response.status})`,
-        )
-      }
-      return true
-    }
-    await toastRequest(doSubmit(), {
-      success: "MLA selection uploaded successfully",
-      error: "Failed to upload MLA selection",
-      pending: "Uploading MLA selection...",
-    })
+    if (!needsKyc) await uploadMarketAgreement(setup)
+    return { marketAddress, kycAuthorized: needsKyc }
   }
 
   const deployMarket = async (params: DeployNewV2MarketParams) => {
@@ -494,6 +580,7 @@ export const useDeployV2Market = () => {
       deployWrapper,
       draftId,
       deployFingerprint,
+      kycPolicies,
       ...marketParams
     } = params
     if (!hooksTemplate) throw Error("No hooks template")
@@ -509,6 +596,7 @@ export const useDeployV2Market = () => {
     const includeMockTokenStep = !!isTestnet && !isConnectedToSafe
     const deploymentSteps = getDeploySteps({
       includeMockToken: includeMockTokenStep,
+      includeKyc: !!kycPolicies?.length && !marketParams.hooksAddress,
       includeWrapper: !!deployWrapper,
     })
     const persistedDraft = isConnectedToSafe
@@ -590,6 +678,40 @@ export const useDeployV2Market = () => {
     }
 
     if (!marketAddress) {
+      const checkKycBeforeDeploy = async () => {
+        if (
+          !kycPolicies &&
+          !(
+            targetChainId === SupportedChainId.Sepolia &&
+            marketParams.hooksAddress
+          )
+        )
+          return
+        if (targetChainId !== SupportedChainId.Sepolia || !publicClient)
+          throw Error("Sepolia KYC is unavailable.")
+        const hooksFactory = getAddress(lookupFactory.address)
+        if (marketParams.hooksAddress) {
+          const existing = await readKycMarketAuthorization(
+            publicClient,
+            { hooksFactory, hooks: getAddress(marketParams.hooksAddress) },
+            true,
+          )
+          if (existing && !existing.covered)
+            throw Error(
+              "Reserve a KYC slot for this market in Market Policy, then retry deployment.",
+            )
+        } else if (kycPolicies) {
+          if (marketParams.depositAccess !== DepositAccess.RequiresCredential)
+            throw Error("KYC markets require credentials for deposits.")
+          await checkNewKycMarket(
+            publicClient,
+            getAddress(borrowerAddress),
+            hooksFactory,
+            kycPolicies,
+          )
+        }
+      }
+      await checkKycBeforeDeploy()
       const useGnosisMultiSend = isConnectedToSafe && isTestnet
       let asset: Token
       const gnosisTransactions: SafeTransactionInput[] = []
@@ -672,6 +794,8 @@ export const useDeployV2Market = () => {
       }
 
       const send = async () => {
+        // The EOA has signed a separate mock-token deployment since the first allowance check.
+        if (includeMockTokenStep) await checkKycBeforeDeploy()
         const x = marketParams as Parameters<
           typeof hooksTemplate.previewDeployMarket
         >[0]
@@ -790,7 +914,7 @@ export const useDeployV2Market = () => {
       }
     }
 
-    await completeMarketSetup({
+    return completeMarketSetup({
       borrowerAddress,
       draftId: draftId ?? "",
       salt: marketParams.salt,
@@ -824,13 +948,9 @@ export const useDeployV2Market = () => {
     if ((await activeSigner.provider.getCode(params.marketAddress)) === "0x") {
       throw Error("The persisted market deployment has no on-chain code")
     }
-    await completeMarketSetup({
+    return completeMarketSetup({
       ...params,
-      deploymentSteps: getDeploySteps({
-        includeMockToken: false,
-        includeMarket: false,
-        includeWrapper: !!params.deployWrapper,
-      }),
+      deploymentSteps: getSafeDeploySteps(draft, params.deployWrapper),
     })
   }
 
@@ -848,8 +968,7 @@ export const useDeployV2Market = () => {
       predictedMarket: params.marketAddress,
     })
     if (draft.deployedMarket) {
-      await completeDeployedMarket(params)
-      return
+      return completeDeployedMarket(params)
     }
     const proposal = getCreateMarketSafeTransactionProposal({
       draft,
@@ -861,10 +980,7 @@ export const useDeployV2Market = () => {
       throw Error("No pending Safe market deployment was found")
     }
 
-    const deploymentSteps = getDeploySteps({
-      includeMockToken: false,
-      includeWrapper: !!params.deployWrapper,
-    })
+    const deploymentSteps = getSafeDeploySteps(draft, params.deployWrapper)
     const factory = getHooksFactoryContractForMarketKind(
       targetChainId,
       params.marketKind,
@@ -900,24 +1016,33 @@ export const useDeployV2Market = () => {
         deployedMarket,
       }),
     )
-    await completeMarketSetup({ ...params, deploymentSteps })
+    return completeMarketSetup({ ...params, deploymentSteps })
   }
 
   const {
     mutate: runOperation,
+    data: result,
     isPending: isDeploying,
     isSuccess,
     isError,
     error: deployError,
-  } = useMutation<void, Error, DeployV2MarketOperation>({
+  } = useMutation<
+    Awaited<ReturnType<typeof completeMarketSetup>>,
+    Error,
+    DeployV2MarketOperation
+  >({
     mutationFn: async (operation) => {
-      if (operation.kind === "deploy") {
-        await deployMarket(operation.params)
-      } else if (operation.kind === "resumeSafeDeployment") {
-        await resumeSafeDeployment(operation.params)
-      } else {
-        await completeDeployedMarket(operation.params)
+      if (operation.kind === "retryKyc") {
+        return completeMarketSetup(operation.params, true)
       }
+      setPendingKyc(undefined)
+      if (operation.kind === "deploy") {
+        return deployMarket(operation.params)
+      }
+      if (operation.kind === "resumeSafeDeployment") {
+        return resumeSafeDeployment(operation.params)
+      }
+      return completeDeployedMarket(operation.params)
     },
     onSuccess: (_, variables) => {
       const borrowerAddress =
@@ -940,7 +1065,7 @@ export const useDeployV2Market = () => {
       })
     },
     onError(error) {
-      console.error("Market deployment failed", error)
+      console.error("Market setup failed", error)
     },
   })
 
@@ -949,6 +1074,16 @@ export const useDeployV2Market = () => {
   }
 
   return {
+    deployedMarketAddress: result?.marketAddress,
+    kycAuthorized: result?.kycAuthorized,
+    kycStep: pendingKyc && {
+      marketAddress: pendingKyc.marketAddress,
+      current: pendingKyc.deploymentSteps.indexOf("kyc") + 1,
+      total: pendingKyc.deploymentSteps.length,
+    },
+    retryKyc: () => {
+      if (pendingKyc) runOperation({ kind: "retryKyc", params: pendingKyc })
+    },
     deployNewMarket: (params: DeployNewV2MarketParams) =>
       runOperation({ kind: "deploy", params }),
     resumeSafeDeployment: (params: CompleteDeployedV2MarketParams) =>

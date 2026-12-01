@@ -130,6 +130,7 @@ const lenderContextDefaults = {
   onboardingByMarket: {},
   onboardingStatus: "ready" as const,
   liveDataStatus: "ready" as const,
+  isVerifiedOnlyMarket: () => false,
   policyMarkets: new Set<string>(),
 }
 

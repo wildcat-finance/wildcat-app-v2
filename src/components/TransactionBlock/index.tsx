@@ -1,4 +1,5 @@
 import * as React from "react"
+import { Fragment } from "react"
 
 import { Box, Divider, Typography } from "@mui/material"
 
@@ -105,31 +106,34 @@ export const TransactionBlock = ({
 
         <Box sx={RowsContainer}>
           {rows.map((row) => (
-            <Box key={row.label} sx={RowContainer}>
-              <Typography
-                variant="text4"
-                sx={{
-                  color: COLORS.manate,
-                  whiteSpace: "nowrap",
-                  flexShrink: 0,
-                }}
-              >
-                {row.label}
-              </Typography>
-              <Typography
-                variant="text4"
-                sx={{
-                  color: COLORS.blackRock,
-                  whiteSpace: "nowrap",
-                  minWidth: 0,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
-                title={row.value}
-              >
-                {row.value}
-              </Typography>
-            </Box>
+            <Fragment key={row.label}>
+              <Box sx={RowContainer}>
+                <Typography
+                  variant="text4"
+                  sx={{
+                    color: COLORS.manate,
+                    whiteSpace: "nowrap",
+                    flexShrink: 0,
+                  }}
+                >
+                  {row.label}
+                </Typography>
+                <Typography
+                  variant="text4"
+                  sx={{
+                    color: COLORS.blackRock,
+                    whiteSpace: "nowrap",
+                    minWidth: 0,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                  title={row.value}
+                >
+                  {row.value}
+                </Typography>
+              </Box>
+              {row.details}
+            </Fragment>
           ))}
         </Box>
       </>

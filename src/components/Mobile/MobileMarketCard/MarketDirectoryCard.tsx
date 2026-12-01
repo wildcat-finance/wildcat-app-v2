@@ -15,6 +15,7 @@ import { getAdsTooltipComponent } from "@/components/AdsBanners/adsHelpers"
 import { BorrowerProfileChip } from "@/components/BorrowerProfileChip"
 import { MobileComposableBlock } from "@/components/Destinations"
 import { NetworkIcon } from "@/components/NetworkIcon"
+import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
 import { useMarketHref } from "@/hooks/useMarketHref"
 import type { Destination } from "@/lib/destinations/types"
 import { ROUTES } from "@/routes"
@@ -35,6 +36,7 @@ export type LenderMobileMarketItem = {
   status: ReturnType<typeof getMarketStatusChip>
   term: ReturnType<typeof getMarketTypeChip>
   name: string
+  verifiedOnly?: boolean
   borrower?: string
   borrowerAddress?: string
   // Chain-wide defaulted markets of the borrower, for the chip's badge
@@ -355,6 +357,7 @@ export const MarketDirectoryCard = ({
             minHeight: "16px",
             display: "flex",
             alignItems: "center",
+            flexWrap: "wrap",
             gap: "4px",
           }}
         >
@@ -363,6 +366,7 @@ export const MarketDirectoryCard = ({
             termLabel={termLabel}
             size="small"
           />
+          {marketItem.verifiedOnly && <VerifiedOnlyChip size="mobile" />}
           <WithdrawalCycleText seconds={marketItem.withdrawalBatchDuration} />
         </Box>
 
@@ -394,6 +398,7 @@ export const MarketDirectoryCard = ({
             >
               {marketItem.name}
             </Typography>
+
             <Box
               sx={{ display: "flex", alignItems: "baseline", flexShrink: 0 }}
             >

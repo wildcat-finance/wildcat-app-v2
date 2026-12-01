@@ -9,6 +9,7 @@ export type MobileLenderBannerProps = {
   buttonText?: string
   href?: string
   onButtonClick?: () => void
+  sticky?: boolean
 }
 
 export const MobileLenderBanner = ({
@@ -17,15 +18,19 @@ export const MobileLenderBanner = ({
   buttonText,
   href,
   onButtonClick,
+  sticky = true,
 }: MobileLenderBannerProps) => (
   <Box
     sx={{
       display: "flex",
       flexDirection: "column",
       gap: "4px",
-      position: "sticky",
-      bottom: "4px",
-      width: "calc(100vw - 8px)",
+      width: "100%",
+      ...(sticky && {
+        position: "sticky",
+        bottom: "4px",
+        width: "calc(100vw - 8px)",
+      }),
     }}
   >
     <Box

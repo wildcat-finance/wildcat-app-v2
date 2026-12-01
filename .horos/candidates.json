@@ -1,9 +1,9 @@
 {
   "counts": {
-    "bytes_asset": 208544,
+    "bytes_asset": 218829,
     "bytes_binary": 102801,
     "bytes_blob": 183457,
-    "bytes_generated": 470131
+    "bytes_generated": 479755
   },
   "entries": [
     {
@@ -159,6 +159,34 @@
       "evidence": "sql file under a migrations directory segment",
       "grade": "candidate",
       "path": "prisma/migrations/20261022000000_terms_of_use_v3/migration.sql"
+    },
+    {
+      "bytes": 4359,
+      "category": "generated",
+      "evidence": "sql file under a migrations directory segment",
+      "grade": "candidate",
+      "path": "prisma/ops/migrations/20261120133000_init/migration.sql"
+    },
+    {
+      "bytes": 792,
+      "category": "generated",
+      "evidence": "sql file under a migrations directory segment",
+      "grade": "candidate",
+      "path": "prisma/ops/migrations/20261120160000_sign_only/migration.sql"
+    },
+    {
+      "bytes": 93,
+      "category": "generated",
+      "evidence": "sql file under a migrations directory segment",
+      "grade": "candidate",
+      "path": "prisma/ops/migrations/20261120190000_nonce_expires_at_index/migration.sql"
+    },
+    {
+      "bytes": 4380,
+      "category": "generated",
+      "evidence": "sql file under a migrations directory segment",
+      "grade": "candidate",
+      "path": "prisma/ops/migrations/20261130120000_verification_terms/migration.sql"
     },
     {
       "bytes": 1375,
@@ -791,13 +819,6 @@
       "path": "src/assets/icons/table_icon.svg"
     },
     {
-      "bytes": 3950,
-      "category": "asset",
-      "evidence": "svg root element in the first 4096 bytes",
-      "grade": "candidate",
-      "path": "src/assets/icons/telegramFly_icon.svg"
-    },
-    {
       "bytes": 640,
       "category": "asset",
       "evidence": "svg root element in the first 4096 bytes",
@@ -847,6 +868,34 @@
       "path": "src/assets/icons/upArrow_icon.svg"
     },
     {
+      "bytes": 6622,
+      "category": "asset",
+      "evidence": "svg root element in the first 4096 bytes",
+      "grade": "candidate",
+      "path": "src/assets/icons/verificationLoaderLarge_icon.svg"
+    },
+    {
+      "bytes": 6915,
+      "category": "asset",
+      "evidence": "svg root element in the first 4096 bytes",
+      "grade": "candidate",
+      "path": "src/assets/icons/verificationLoader_icon.svg"
+    },
+    {
+      "bytes": 1018,
+      "category": "asset",
+      "evidence": "svg root element in the first 4096 bytes",
+      "grade": "candidate",
+      "path": "src/assets/icons/verificationShieldLarge_icon.svg"
+    },
+    {
+      "bytes": 988,
+      "category": "asset",
+      "evidence": "svg root element in the first 4096 bytes",
+      "grade": "candidate",
+      "path": "src/assets/icons/verificationShield_icon.svg"
+    },
+    {
       "bytes": 1191,
       "category": "asset",
       "evidence": "svg root element in the first 4096 bytes",
@@ -894,13 +943,6 @@
       "evidence": "svg root element in the first 4096 bytes",
       "grade": "candidate",
       "path": "src/assets/pictures/telegramSmallBanner_bg.svg"
-    },
-    {
-      "bytes": 1308,
-      "category": "asset",
-      "evidence": "svg root element in the first 4096 bytes",
-      "grade": "candidate",
-      "path": "src/assets/pictures/telegram_banner_bg.svg"
     },
     {
       "bytes": 20102,

@@ -8,8 +8,11 @@ import { DepositStatus } from "@wildcatfi/wildcat-sdk"
 import dynamic from "next/dynamic"
 import { useSearchParams } from "next/navigation"
 import { useTranslation } from "react-i18next"
+import { getAddress } from "viem"
 import { useAccount } from "wagmi"
 
+import { LenderKycMarketBanner } from "@/app/[locale]/lender/components/LenderKyc/LenderKycMarketBanner"
+import { useLenderMarketsContext } from "@/app/[locale]/lender/context"
 import { BarCharts } from "@/app/[locale]/lender/market/[address]/components/BarCharts"
 import { BorrowerPenaltyWarning } from "@/app/[locale]/lender/market/[address]/components/BorrowerPenaltyWarning"
 import { MobileLenderBanner } from "@/app/[locale]/lender/market/[address]/components/mobile/MobileLenderBanner"
@@ -65,6 +68,7 @@ import { useNetworkGate } from "@/hooks/useNetworkGate"
 import { useWagmiHydrated } from "@/hooks/useWagmiHydrated"
 import { useWrapperAccountState } from "@/hooks/wrapper/useWrapperAccountState"
 import { useWrapperForMarket } from "@/hooks/wrapper/useWrapperForMarket"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { hideDescriptionSection } from "@/store/slices/hideMarketSectionsSlice/hideMarketSectionsSlice"
@@ -72,6 +76,7 @@ import {
   LenderMarketSections,
   setIsLender,
   setIsLoading,
+  setShowsVerificationPrompt,
   setDefaultSection,
   setSection,
   resetPageState,
@@ -91,6 +96,8 @@ import {
 import { getDisplayLenderAprBips } from "@/utils/marketApr"
 import {
   acceptsKycForDeposit,
+  acceptsKycForWithdrawal,
+  getMarketKycPolicyAddresses,
   hasBorrowerAccessPath,
   hasActiveKycProvider,
 } from "@/utils/marketCapabilities"
@@ -98,6 +105,7 @@ import { MARKET_ACCESS_SECTION } from "@/utils/marketOnboarding"
 
 import { CapacityBarChart } from "./components/BarCharts/CapacityBarChart"
 import { LenderAnalyticsSummary } from "./components/LenderAnalyticsSummary"
+import { LenderKycRequirements } from "./components/LenderKycRequirements"
 import { MarketActions } from "./components/MarketActions"
 import { MarketSummary } from "./components/MarketSummary"
 import { WrapDebtToken } from "./components/WrapDebtToken"
@@ -108,8 +116,10 @@ import { useLenderMarketAnalytics } from "./hooks/useLenderMarketAnalytics"
 import { useMarketDailyFlows } from "./hooks/useMarketDailyFlows"
 import { useMarketDelinquencyHistory } from "./hooks/useMarketDelinquencyHistory"
 import {
+  DefaultNoticeWrapper,
   LenderBannerWrapper,
   MarketContentColumn,
+  MarketPageContainer,
   SectionContainer,
 } from "./style"
 import {
@@ -444,8 +454,6 @@ export default function LenderMarketDetails({
   const showConnectWalletBanner = lenderBannerState === "connect"
   const showLenderAccessError = lenderBannerState === "authorization-error"
   const showLenderBlocked = lenderBannerState === "blocked"
-  const showLenderRequestBanner =
-    lenderBannerState === "request-access" && isKnownNotDefaultedForDisplay
   const kycAccessDenied =
     authoritativeAccount?.depositAvailability ===
       DepositStatus.RequiresAccess &&
@@ -453,6 +461,45 @@ export default function LenderMarketDetails({
   const canRequestKycAccess =
     kycAccessDenied &&
     hasBorrowerAccessPath(authoritativeAccount.market, market?.roleProviders)
+  const policyMarket = authoritativeAccount?.market ?? market
+  const policyAddresses = policyMarket
+    ? getMarketKycPolicyAddresses(policyMarket)
+    : []
+  const { isVerifiedOnlyMarket } = useLenderMarketsContext()
+  const verification = useLenderVerificationStatus()
+  const verifiedOnly = !!policyMarket && isVerifiedOnlyMarket(policyMarket)
+  const marketPrompt =
+    verifiedOnly &&
+    kycAccessDenied &&
+    authoritativeStatus === "resolved" &&
+    !isDifferentChain &&
+    isKnownNotDefaultedForDisplay &&
+    (verification === "notStarted" || verification === "pending")
+      ? verification
+      : undefined
+  const showsVerificationPrompt = !!marketPrompt
+  useEffect(() => {
+    dispatch(setShowsVerificationPrompt(showsVerificationPrompt))
+  }, [address, dispatch, showsVerificationPrompt])
+  const policyHooks = policyMarket?.hooksConfig?.hooksAddress
+  const kycRequirements =
+    policyMarket && policyHooks && policyAddresses.length > 0 ? (
+      <LenderKycRequirements
+        chainId={policyMarket.chainId}
+        hooks={getAddress(policyHooks)}
+        policies={policyAddresses}
+        deposits={acceptsKycForDeposit(policyMarket)}
+        withdrawals={acceptsKycForWithdrawal(policyMarket)}
+        client={marketPublicClient}
+        account={isWalletHydrated && isConnected ? connectedAddress : undefined}
+      />
+    ) : null
+  const showLenderRequestBanner =
+    lenderBannerState === "request-access" &&
+    isKnownNotDefaultedForDisplay &&
+    (!kycRequirements ||
+      canRequestKycAccess ||
+      !acceptsKycForDeposit(policyMarket))
   const requestBannerCopy = kycAccessDenied
     ? {
         title: t("marketDetails.lender.kyc.lenderTitle"),
@@ -739,10 +786,10 @@ export default function LenderMarketDetails({
 
   if (isLoading && !isMobile)
     return (
-      <Box>
+      <Box data-lender-market-page="">
         <MarketHeaderSkeleton />
 
-        <Box sx={MarketContentColumn(theme)}>
+        <Box sx={MarketContentColumn}>
           <Box sx={SectionContainer(theme)}>
             {renderSectionSkeleton(currentSection, authorizedInMarket)}
           </Box>
@@ -824,8 +871,9 @@ export default function LenderMarketDetails({
 
         {marketAccount &&
           isConnected &&
-          (showLenderTransactions || isDifferentChain) && (
+          (showLenderTransactions || isDifferentChain || marketPrompt) && (
             <MobileMarketActions
+              verificationPrompt={marketPrompt}
               isLiveMarketReady={
                 hasLiveMarket && authoritativeStatus === "resolved"
               }
@@ -859,8 +907,9 @@ export default function LenderMarketDetails({
 
         {marketAccount &&
           isConnected &&
-          (showLenderTransactions || isDifferentChain) && (
+          (showLenderTransactions || isDifferentChain || marketPrompt) && (
             <MobileMarketActions
+              verificationPrompt={marketPrompt}
               isLiveMarketReady={
                 hasLiveMarket && authoritativeStatus === "resolved"
               }
@@ -947,6 +996,14 @@ export default function LenderMarketDetails({
             sx={{ margin: "8px 0 4px" }}
           />
 
+          {showLenderRequestBanner && (
+            <MobileLenderBanner
+              {...requestBannerCopy}
+              href={buildBorrowerProfileHref(market.borrower, market.chainId)}
+              sticky={false}
+            />
+          )}
+
           {hasMarketIndicators(market) && (
             <Box
               sx={{
@@ -993,6 +1050,7 @@ export default function LenderMarketDetails({
             <MarketParameters
               market={market}
               viewerType="lender"
+              lenderKycRequirements={kycRequirements}
               wrapper={wrapper}
               hasWrapper={hasWrapper}
               additionalItems={additionalParameterItems}
@@ -1066,13 +1124,6 @@ export default function LenderMarketDetails({
             />
           )}
 
-          {showLenderRequestBanner && (
-            <MobileLenderBanner
-              {...requestBannerCopy}
-              href={buildBorrowerProfileHref(market.borrower, market.chainId)}
-            />
-          )}
-
           {!isConnected && (
             <MobileConnectWallet
               open={isConnectDialogOpen}
@@ -1082,8 +1133,9 @@ export default function LenderMarketDetails({
 
           {marketAccount &&
             isConnected &&
-            (showLenderTransactions || isDifferentChain) && (
+            (showLenderTransactions || isDifferentChain || marketPrompt) && (
               <MobileMarketActions
+                verificationPrompt={marketPrompt}
                 isLiveMarketReady={
                   hasLiveMarket && authoritativeStatus === "resolved"
                 }
@@ -1130,8 +1182,8 @@ export default function LenderMarketDetails({
     !isDesktopAccountLoading &&
     !isTransactionsLoading
 
-  return (
-    <Box sx={{ position: "relative", containerType: "inline-size" }}>
+  const desktopContent = (
+    <Box sx={{ gridArea: "1 / 1", minWidth: 0 }}>
       <MarketHeader
         market={market}
         mla={mla}
@@ -1139,28 +1191,16 @@ export default function LenderMarketDetails({
         isLiveMarketReady={hasLiveMarket}
       />
 
-      {hasMarketIndicators(market) && !showDesktopMarketActions && (
-        <Box
-          sx={{
-            position: "absolute",
-            top: "50%",
-            transform: "translateY(-50%)",
-            right: 0,
-            width: "32.3%",
-            padding: "0 24px",
-            display: "flex",
-            justifyContent: "center",
-          }}
-        >
-          <MarketIndicators market={market} />
-        </Box>
-      )}
-
       {isConnected && isDifferentChain && (
         <SwitchChainAlert desiredChainId={market?.chainId} />
       )}
 
-      <Box sx={MarketContentColumn(theme)}>
+      <Box sx={MarketContentColumn}>
+        {marketPrompt && (
+          <Box sx={{ ...LenderBannerWrapper, paddingBottom: "12px" }}>
+            <LenderKycMarketBanner state={marketPrompt} />
+          </Box>
+        )}
         {showConnectWalletBanner && (
           <Box sx={LenderBannerWrapper}>
             <LeadBanner
@@ -1201,6 +1241,7 @@ export default function LenderMarketDetails({
           <Box sx={LenderBannerWrapper}>
             <LeadBanner
               {...requestBannerCopy}
+              compact
               buttonLink={{
                 isExternal: false,
                 url: buildBorrowerProfileHref(market.borrower, market.chainId),
@@ -1216,9 +1257,14 @@ export default function LenderMarketDetails({
           />
         )}
 
-        {isMarketDefaulted && <LenderMarketDefaultNotice />}
-        {!isMarketDefaulted && otherBorrowerDefault && (
-          <BorrowerDefaultNotice />
+        {(isMarketDefaulted || otherBorrowerDefault) && (
+          <Box sx={DefaultNoticeWrapper(showDesktopMarketActions)}>
+            {isMarketDefaulted ? (
+              <LenderMarketDefaultNotice />
+            ) : (
+              <BorrowerDefaultNotice />
+            )}
+          </Box>
         )}
 
         {!isMarketDefaulted &&
@@ -1242,6 +1288,9 @@ export default function LenderMarketDetails({
                 <>
                   {showDesktopMarketActions && (
                     <MarketActions
+                      verifiedOnly={verifiedOnly}
+                      kycRequirements={kycRequirements}
+                      verificationPrompt={marketPrompt}
                       isLiveMarketReady={
                         hasLiveMarket && authoritativeStatus === "resolved"
                       }
@@ -1306,6 +1355,7 @@ export default function LenderMarketDetails({
               <MarketParameters
                 market={market}
                 viewerType="lender"
+                lenderKycRequirements={kycRequirements}
                 wrapper={wrapper}
                 hasWrapper={hasWrapper}
                 additionalItems={additionalParameterItems}
@@ -1368,6 +1418,27 @@ export default function LenderMarketDetails({
           )}
         </Box>
       </Box>
+    </Box>
+  )
+
+  return (
+    <Box data-lender-market-page="" sx={MarketPageContainer}>
+      {desktopContent}
+      {hasMarketIndicators(market) && !showDesktopMarketActions && (
+        <Box
+          sx={{
+            gridArea: "1 / 1",
+            justifySelf: "end",
+            alignSelf: "start",
+            width: "32.3%",
+            padding: "52px 24px 24px",
+            display: "flex",
+            justifyContent: "center",
+          }}
+        >
+          <MarketIndicators market={market} />
+        </Box>
+      )}
     </Box>
   )
 }
