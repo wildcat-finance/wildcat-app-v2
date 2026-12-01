@@ -2,7 +2,6 @@ import React, { useEffect, useMemo } from "react"
 
 import { Box, Divider, Typography, useTheme } from "@mui/material"
 import { MarketVersion, HooksKind } from "@wildcatfi/wildcat-sdk"
-import humanizeDuration from "humanize-duration"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
 import { useCopyToClipboard } from "react-use"
@@ -12,14 +11,19 @@ import { SeeMoreButton } from "@/components/Mobile/SeeMoreButton"
 import { EXTERNAL_LINKS } from "@/constants/external-links"
 import { useBlockExplorer } from "@/hooks/useBlockExplorer"
 import { useEthersProvider } from "@/hooks/useEthersSigner"
+import { useLiveNowSeconds } from "@/hooks/useLiveNowSeconds"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useAdoptionData } from "@/hooks/wrapper/useAdoptionData"
 import { formatDate } from "@/lib/mla"
 import { COLORS } from "@/theme/colors"
 import { dayjs } from "@/utils/dayjs"
 import {
+  getLiveGracePeriodState,
+  hasLiveDelinquencyClock,
+} from "@/utils/delinquencyClock"
+import {
   formatBps,
-  formatRayAsPercentage,
+  formatCompactDuration,
   formatSecsToHours,
   formatTokenWithCommas,
   formatUtcMaturity,
@@ -153,8 +157,6 @@ export const MarketParameters = ({
   const { getAddressUrl, getTokenUrl } = useBlockExplorer({
     chainId: market.chainId,
   })
-  const { timeDelinquent, delinquencyGracePeriod } = market
-
   const { address } = useEthersProvider({
     chainId: market?.chainId,
   })
@@ -188,18 +190,24 @@ export const MarketParameters = ({
       ? "Your Market (debt) tokens vs the amount of wrapped Market debt (tokens)"
       : "The total amount of Market (debt) tokens vs the total amount of wrapped Market (debt) tokens"
 
+  const nowSec = useLiveNowSeconds(hasLiveDelinquencyClock(market))
+  const liveGracePeriod = getLiveGracePeriodState(market, nowSec)
+  const effectiveLenderApr = formatBps(
+    liveGracePeriod.effectiveLenderAprBips,
+    MARKET_PARAMS_DECIMALS.annualInterestBips,
+  )
+
   const [gracePeriodLabel, gracePeriodTimer] =
-    timeDelinquent > delinquencyGracePeriod
+    liveGracePeriod.isIncurringPenalties
       ? [
-          t("borrowerMarketDetails.label.remainingTime"),
-          humanizeDuration((timeDelinquent - delinquencyGracePeriod) * 1000, {
-            round: true,
-            largest: 1,
-          }),
+          market.isDelinquent
+            ? t("borrowerMarketDetails.label.elapsedPenaltyTime")
+            : t("borrowerMarketDetails.label.remainingTime"),
+          formatCompactDuration(liveGracePeriod.timerSeconds),
         ]
       : [
           t("borrowerMarketDetails.label.availableGracePeriod"),
-          formatSecsToHours(delinquencyGracePeriod - timeDelinquent),
+          formatCompactDuration(liveGracePeriod.timerSeconds),
         ]
 
   const gracePeriodTooltip = useMemo(() => {
@@ -210,7 +218,7 @@ export const MarketParameters = ({
         // If the market is not currently delinquent but will be after the next update:
         return t("borrowerMarketDetails.tooltip.willBeDelinquent")
       }
-      if (timeDelinquent > delinquencyGracePeriod) {
+      if (liveGracePeriod.isIncurringPenalties) {
         // If the market is not currently delinquent (on-chain) but is incurring penalties:
         return t("borrowerMarketDetails.tooltip.delinquencyFeesApply")
       }
@@ -222,7 +230,7 @@ export const MarketParameters = ({
     }
     // If the market will continue to be delinquent after the next update:
     return t("borrowerMarketDetails.tooltip.delinquencyContinues")
-  }, [market])
+  }, [liveGracePeriod.isIncurringPenalties, market, t])
 
   const totalInterestAccrued = market
     ? (
@@ -235,7 +243,6 @@ export const MarketParameters = ({
     market.temporaryReserveRatio &&
     market.reserveRatioBips !== market.originalReserveRatioBips
 
-  const nowSec = Date.now() / 1000
   const tempRatioExpired =
     tempRatiosDiffer && market.temporaryReserveRatioExpiry < nowSec
 
@@ -393,59 +400,6 @@ export const MarketParameters = ({
             value={market.marketToken.symbol}
           />
           <Divider sx={{ margin: "12px 0 12px" }} />
-
-          <ParametersItem
-            title="Wrapper"
-            value=""
-            valueComponent={<WrapperChip hasWrapper={hasWrapper} />}
-          />
-          <Divider sx={{ margin: "12px 0 12px" }} />
-
-          {hasWrapper && wrapper && (
-            <>
-              <ParametersItem
-                title="Wrapper Address"
-                value={trimAddress(wrapper.address.toLowerCase())}
-                copy={wrapper.address}
-                link={getAddressUrl(wrapper.address.toLowerCase())}
-              />
-              <Divider sx={{ margin: "12px 0 12px" }} />
-            </>
-          )}
-
-          {hasWrapper && wrapper && (
-            <>
-              <Box
-                sx={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "4px",
-                  width: "100%",
-                }}
-              >
-                <Box sx={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                  <Typography variant="text3" sx={{ color: COLORS.santasGrey }}>
-                    Adoption Status
-                  </Typography>
-                  <TooltipButton value={adoptionStatsTooltip} />
-                </Box>
-                <AdoptionStats
-                  marketAmount={marketValue}
-                  marketAsset={wrapper.marketToken.symbol}
-                  sharesAmount={shareValue}
-                  sharesAsset={
-                    viewerType === "borrower"
-                      ? wrapper.marketToken.symbol
-                      : wrapper.shareToken.symbol
-                  }
-                  marketPct={marketPct}
-                  sharesPct={sharesPct}
-                />
-              </Box>
-              <Divider sx={{ margin: "12px 0 12px" }} />
-            </>
-          )}
-
           <ParametersItem
             title={t("borrowerMarketDetails.parameters.maxBorrowingCapacity")}
             value={`${formatTokenWithCommas(market.maxTotalSupply, {
@@ -659,10 +613,7 @@ export const MarketParameters = ({
             <Divider sx={{ margin: "12px 0 12px" }} />
             <ParametersItem
               title={t("borrowerMarketDetails.parameters.effectiveAPR")}
-              value={`${formatRayAsPercentage(
-                market.effectiveLenderAPR,
-                MARKET_PARAMS_DECIMALS.annualInterestBips,
-              )}%`}
+              value={`${effectiveLenderApr}%`}
               tooltipText="The current interest rate being paid to lenders: the base APR plus penalty APR if applicable."
             />
             <Divider sx={{ margin: "12px 0 12px" }} />
@@ -673,20 +624,17 @@ export const MarketParameters = ({
                 MARKET_PARAMS_DECIMALS.delinquencyFeeBips,
               )}%`}
               tooltipText="An additional interest rate charged if the market remains delinquent—failing to maintain required reserves—after the grace period has elapsed."
-              alarmState={market.isIncurringPenalties}
+              alarmState={liveGracePeriod.isIncurringPenalties}
               valueTooltipText={
-                market.isIncurringPenalties
-                  ? `This market is incurring delinquency fees, leading to a total APR of ${formatRayAsPercentage(
-                      market.effectiveLenderAPR,
-                      MARKET_PARAMS_DECIMALS.annualInterestBips,
-                    )}%. Penalties will continue to apply until the delinquency timer is below the grace period.`
+                liveGracePeriod.isIncurringPenalties
+                  ? `This market is incurring delinquency fees, leading to a total APR of ${effectiveLenderApr}%. Penalties will continue to apply until the delinquency timer is below the grace period.`
                   : undefined
               }
             />
             <Divider sx={{ margin: "12px 0 12px" }} />
             <ParametersItem
               title={t("borrowerMarketDetails.parameters.maximumGracePeriod")}
-              value={`${formatSecsToHours(market.delinquencyGracePeriod)}`}
+              value={formatCompactDuration(market.delinquencyGracePeriod, 4)}
               tooltipText="The duration borrowers have to resolve reserve deficiencies or correct delinquency in the market before penalties take effect."
             />
             <Divider sx={{ margin: "12px 0 12px" }} />
@@ -694,7 +642,7 @@ export const MarketParameters = ({
               title={gracePeriodLabel}
               value={gracePeriodTimer}
               tooltipText="The portion of the grace period left for borrowers to fix non-compliance issues, such as restoring reserves."
-              alarmState={timeDelinquent > delinquencyGracePeriod}
+              alarmState={liveGracePeriod.isIncurringPenalties}
               valueTooltipText={gracePeriodTooltip}
             />
             <Divider sx={{ margin: "12px 0 12px" }} />
@@ -746,6 +694,90 @@ export const MarketParameters = ({
           </Box>
         )}
       </Box>
+
+      {isMobileOpen && (
+        <>
+          <Divider />
+          <Box
+            sx={{
+              display: "flex",
+              flexDirection: isMobile ? "column" : "row",
+              gap: isMobile ? "0px" : "24px",
+              width: "100%",
+            }}
+          >
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                flex: 1,
+              }}
+            >
+              <ParametersItem
+                title="Wrapper"
+                value=""
+                valueComponent={<WrapperChip hasWrapper={hasWrapper} />}
+              />
+              {hasWrapper && wrapper && (
+                <>
+                  <Divider sx={{ margin: "12px 0" }} />
+                  <ParametersItem
+                    title="Wrapper Address"
+                    value={trimAddress(wrapper.address)}
+                    copy={wrapper.address}
+                    link={getAddressUrl(wrapper.address.toLowerCase())}
+                  />
+                </>
+              )}
+            </Box>
+            {hasWrapper && wrapper && (
+              <Box
+                sx={{
+                  flex: 1,
+                  borderLeft: isMobile
+                    ? "none"
+                    : `1px solid ${COLORS.athensGrey}`,
+                  paddingLeft: isMobile ? 0 : "24px",
+                  borderTop: isMobile
+                    ? `1px solid ${COLORS.athensGrey}`
+                    : "none",
+                  marginTop: isMobile ? "12px" : 0,
+                  paddingTop: isMobile ? "12px" : 0,
+                }}
+              >
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "4px",
+                    marginBottom: "4px",
+                  }}
+                >
+                  <Typography
+                    variant={isMobile ? "mobText3" : "text3"}
+                    sx={{ color: COLORS.santasGrey }}
+                  >
+                    Adoption Status
+                  </Typography>
+                  <TooltipButton value={adoptionStatsTooltip} />
+                </Box>
+                <AdoptionStats
+                  marketAmount={marketValue}
+                  marketAsset={wrapper.marketToken.symbol}
+                  sharesAmount={shareValue}
+                  sharesAsset={
+                    viewerType === "borrower"
+                      ? wrapper.marketToken.symbol
+                      : wrapper.shareToken.symbol
+                  }
+                  marketPct={marketPct}
+                  sharesPct={sharesPct}
+                />
+              </Box>
+            )}
+          </Box>
+        </>
+      )}
 
       {hooksConfig && isLocalHost && isMobileOpen && (
         <>
