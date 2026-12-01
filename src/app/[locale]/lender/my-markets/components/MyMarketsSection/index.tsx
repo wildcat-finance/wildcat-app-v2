@@ -73,6 +73,8 @@ export const MyMarketsSection = () => {
     policyMarkets,
     isPolicyMarketsLoading,
     defaults,
+    isWrappedPositionsLoading,
+    hasPosition,
   } = useLenderMarketsContext()
 
   const myMarketsTab = useAppSelector(
@@ -199,11 +201,11 @@ export const MyMarketsSection = () => {
     [marketSearch, marketAssets, marketStatuses, marketWithdrawalCycles],
   )
 
-  // Markets the lender has ever interacted with, or holds access to through a
-  // policy, excluding blacklisted addresses. A policy grant writes no
-  // LenderAccount row and no role for the market, so hasEverInteracted alone
-  // would drop it, and the Non-Deposited and Never Active sections below would
-  // have nothing to show.
+  // Markets the lender has a position in (directly or through wrapper shares),
+  // or holds access to through a policy, excluding blacklisted addresses. A
+  // policy grant writes no LenderAccount row and no role for the market, so a
+  // position check alone would drop it, and the Non-Deposited and Never Active
+  // sections below would have nothing to show.
   const myMarketAccounts = useMemo(
     () =>
       marketAccounts
@@ -215,10 +217,10 @@ export const MyMarketsSection = () => {
         )
         .filter(
           (account) =>
-            account.hasEverInteracted ||
+            hasPosition(account) ||
             policyMarkets.has(account.market.address.toLowerCase()),
         ),
-    [marketAccounts, policyMarkets],
+    [marketAccounts, policyMarkets, hasPosition],
   )
 
   const filteredMarketAccounts = useMemo(
@@ -258,6 +260,7 @@ export const MyMarketsSection = () => {
   const isLoading =
     isLoadingInitial ||
     defaults.isLoading ||
+    isWrappedPositionsLoading ||
     (isPolicyMarketsLoading && myMarketAccounts.length === 0) ||
     (composableFilterActive && destinations.isPending)
   const showComposableSwitch =

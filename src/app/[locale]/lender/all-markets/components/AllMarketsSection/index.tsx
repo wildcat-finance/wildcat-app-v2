@@ -70,6 +70,8 @@ export const AllMarketsSection = () => {
     onboardingByMarket,
     borrowers,
     defaults,
+    isWrappedPositionsLoading,
+    hasPosition,
   } = useLenderMarketsContext()
 
   const destinations = useDestinations(selectedChainId)
@@ -195,15 +197,15 @@ export const AllMarketsSection = () => {
     ],
   )
 
-  // Markets the lender has never interacted with, excluding blacklisted addresses
+  // Markets the lender has no position in, excluding blacklisted addresses
   const otherMarketAccounts = useMemo(
     () =>
       marketAccounts.filter(
         (account) =>
           !EXCLUDED_MARKETS.includes(account.market.address.toLowerCase()) &&
-          !account.hasEverInteracted,
+          !hasPosition(account),
       ),
-    [marketAccounts],
+    [marketAccounts, hasPosition],
   )
 
   const { filteredMarketAccounts, composableCount } = useMemo(() => {
@@ -238,6 +240,7 @@ export const AllMarketsSection = () => {
   const isLoading =
     isLoadingInitial ||
     defaults.isLoading ||
+    isWrappedPositionsLoading ||
     (composableFilterActive && destinations.isPending)
 
   const {

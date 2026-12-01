@@ -306,6 +306,9 @@ const WRAPPER_QUERY_KEYS = {
     k(["wrapper", "GET_ALLOWANCE", chainId, wrapperAddress, account]),
   GET_LIMITS: (chainId: number, wrapperAddress?: string, account?: string) =>
     k(["wrapper", "GET_LIMITS", chainId, wrapperAddress, account]),
+  // Market-token value of one account's shares in every wrapper on the chain
+  GET_LENDER_POSITIONS: (chainId: number, account?: string) =>
+    k(["wrapper", "GET_LENDER_POSITIONS", chainId, account]),
   GET_ADOPTION: (
     chainId: number,
     wrapperAddress?: string,

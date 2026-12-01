@@ -90,6 +90,8 @@ export const TerminatedMarketsTables = ({
   const { markets: destinationsByMarket } = destinations
   const {
     defaults: { isDefaulted, defaultedMarketsOfBorrower },
+    hasPosition,
+    getLoan,
   } = useLenderMarketsContext()
 
   const [paginationModel, setPaginationModel] = React.useState({
@@ -112,7 +114,7 @@ export const TerminatedMarketsTables = ({
 
   const rows: GridRowsProp<TerminatedMarketsTableModel> = marketAccounts.map(
     (account) => {
-      const { market, marketBalance } = account
+      const { market } = account
       const {
         address,
         borrower: borrowerAddress,
@@ -144,10 +146,10 @@ export const TerminatedMarketsTables = ({
         asset: underlyingToken.symbol,
         apr: annualInterestBips,
         withdrawalBatchDuration,
-        loan: marketBalance,
+        loan: getLoan(account),
         debt: getMarketTotalDebt(market),
         capacity: maxTotalSupply,
-        hasEverInteracted: account.hasEverInteracted,
+        hasPosition: hasPosition(account),
         chainId,
         destinationsCount:
           destinationsByMarket[address.toLowerCase()]?.length ?? 0,
@@ -156,8 +158,8 @@ export const TerminatedMarketsTables = ({
     },
   )
 
-  const prevActive = rows.filter((market) => market.hasEverInteracted)
-  const neverActive = rows.filter((market) => !market.hasEverInteracted)
+  const prevActive = rows.filter((market) => market.hasPosition)
+  const neverActive = rows.filter((market) => !market.hasPosition)
 
   const terminatedRows = [...prevActive, ...neverActive]
 
@@ -344,7 +346,7 @@ export const TerminatedMarketsTables = ({
             size="small"
             variant="contained"
             color="secondary"
-            disabled={!params.row.hasEverInteracted}
+            disabled={!params.row.hasPosition}
             onClick={(e: React.MouseEvent) => e.stopPropagation()}
           >
             Withdraw
