@@ -28,11 +28,12 @@ import { NETWORKS_BY_ID } from "@/config/network"
 import type { useRoleProviderAdmin } from "@/hooks/useRoleProviderAdmin"
 import {
   buildKycPolicy,
-  type FlagRule,
+  describeKycMask,
   type FlagRules,
-  policyFlags,
-  POLICY_FLAGS,
 } from "@/lib/kyc/policyCatalog"
+import { COLORS } from "@/theme/colors"
+
+import { KycPolicyRuleGrid } from "./KycPolicyRuleGrid"
 
 export function CreateKycPolicyDialog({
   admin,
@@ -52,7 +53,8 @@ export function CreateKycPolicyDialog({
   const [rules, setRules] = useState<FlagRules>({})
   const { canWrite, publicClient, transaction } = admin
   const banks = buildKycPolicy(rules)
-  const hasRequired = banks[0].requiredMask !== 0n
+  const { bank, requiredMask, forbiddenMask } = banks[0]
+  const hasRequired = requiredMask !== 0n
   const hash = getKycPolicyHash(banks)
   const match = useQuery({
     queryKey: ["kycFactory", chainId, factory, "policyHash", hash],
@@ -82,13 +84,24 @@ export function CreateKycPolicyDialog({
       fullWidth
       maxWidth="sm"
       aria-labelledby="kyc-create-title"
+      PaperProps={{
+        sx: {
+          m: { xs: 1, sm: 2 },
+          width: { xs: "calc(100% - 16px)", sm: "calc(100% - 32px)" },
+          maxHeight: { xs: "calc(100% - 16px)", sm: "calc(100% - 32px)" },
+          minWidth: "0 !important",
+        },
+      }}
     >
-      <DialogTitle id="kyc-create-title">{t("admin.kyc.create")}</DialogTitle>
-      <DialogContent dividers>
-        <Stack spacing={2}>
+      <DialogTitle id="kyc-create-title" sx={{ px: 1.5, py: 1 }}>
+        {t("admin.kyc.create")}
+      </DialogTitle>
+      <DialogContent dividers sx={{ px: 1.5, py: 1.25 }}>
+        <Stack spacing={1.25}>
           <InputLabel htmlFor="kyc-name" label={t("admin.kyc.name")}>
             <TextField
               id="kyc-name"
+              size="medium"
               autoFocus
               value={name}
               disabled={transaction.isPending}
@@ -96,73 +109,85 @@ export function CreateKycPolicyDialog({
             />
           </InputLabel>
           <Typography variant="text3">{t("admin.kyc.ruleHelp")}</Typography>
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-              gap: 2,
-            }}
-          >
-            {policyFlags.map((flag) => (
-              <InputLabel
-                key={flag}
-                htmlFor={`kyc-${flag}`}
-                label={t(POLICY_FLAGS[flag])}
-              >
-                <TextField
-                  id={`kyc-${flag}`}
-                  select
-                  SelectProps={{ native: true }}
-                  value={rules[flag] ?? "ignored"}
-                  disabled={transaction.isPending}
-                  onChange={(event) =>
-                    setRules({
-                      ...rules,
-                      [flag]: event.target.value as FlagRule,
-                    })
-                  }
-                >
-                  <option value="ignored">{t("admin.kyc.ignore")}</option>
-                  <option value="required">{t("admin.kyc.require")}</option>
-                  <option value="forbidden">{t("admin.kyc.forbid")}</option>
-                </TextField>
-              </InputLabel>
-            ))}
-          </Box>
-          <Typography variant="text3">
-            {t("admin.kyc.restrictionHelp")}
-          </Typography>
-          {existing && (
-            <Typography
-              variant="text3"
-              role="status"
-              sx={{ overflowWrap: "anywhere" }}
-            >
-              {t("admin.kyc.existing")}{" "}
-              <Link
-                href={`${NETWORKS_BY_ID[chainId].blockExplorerUrl}/address/${existing}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {existing}
-              </Link>
-            </Typography>
-          )}
-          {match.isError && (
-            <Typography variant="text3" role="alert">
-              {t("admin.kyc.lookupError")}{" "}
-              <Button
-                variant="text"
-                disabled={match.isFetching}
-                onClick={() => match.refetch()}
-              >
-                {t("common.buttons.retry")}
-              </Button>
-            </Typography>
-          )}
-          <AuthorityStatus admin={admin} />
+          <KycPolicyRuleGrid
+            rules={rules}
+            onChange={setRules}
+            disabled={transaction.isPending}
+          />
         </Stack>
       </DialogContent>
+      <Box
+        component="section"
+        aria-labelledby="kyc-preview"
+        sx={{
+          bgcolor: COLORS.whiteSmoke,
+          borderRadius: "8px",
+          px: 1.5,
+          py: 1,
+          mx: 1.5,
+          mt: 1,
+        }}
+      >
+        <Typography id="kyc-preview" component="h3" variant="text3Highlighted">
+          {t("admin.kyc.preview")}
+        </Typography>
+        <Box
+          component="dl"
+          aria-live="polite"
+          aria-atomic="true"
+          sx={{
+            display: "grid",
+            gridTemplateColumns: "max-content minmax(0, 1fr)",
+            columnGap: 1.5,
+            m: 0,
+            mt: 0.25,
+            typography: "text3",
+            "& dt": { color: COLORS.blackRock07 },
+            "& dd": { m: 0 },
+          }}
+        >
+          <dt>{t("admin.kyc.requireAll")}</dt>
+          <dd>
+            {hasRequired
+              ? describeKycMask(bank, requiredMask, t).join(", ")
+              : t("admin.kyc.chooseRequired")}
+          </dd>
+          <dt>{t("admin.kyc.excludeAny")}</dt>
+          <dd>{describeKycMask(bank, forbiddenMask, t).join(", ")}</dd>
+        </Box>
+        {existing && (
+          <Typography
+            component="p"
+            variant="text3"
+            role="status"
+            sx={{ mt: 0.75 }}
+          >
+            {t("admin.kyc.existing")}{" "}
+            <Link
+              href={`${NETWORKS_BY_ID[chainId].blockExplorerUrl}/address/${existing}`}
+              title={existing}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("admin.kyc.viewExisting")}
+            </Link>
+          </Typography>
+        )}
+        {match.isError && (
+          <Typography component="p" variant="text3" role="alert">
+            {t("admin.kyc.lookupError")}{" "}
+            <Button
+              variant="text"
+              size="small"
+              disabled={match.isFetching}
+              onClick={() => match.refetch()}
+            >
+              {t("common.buttons.retry")}
+            </Button>
+          </Typography>
+        )}
+        <AuthorityStatus admin={admin} />
+      </Box>
       <DialogActions>
         <Button variant="text" onClick={onClose}>
           {t("common.buttons.close")}

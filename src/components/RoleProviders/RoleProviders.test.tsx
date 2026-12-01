@@ -1,6 +1,12 @@
 /* eslint-disable import/no-extraneous-dependencies */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
 import {
   getDeploymentAddress,
   iOpenTermHooksAbi,
@@ -167,6 +173,11 @@ function mockCatalog(registered = false) {
   )
 }
 
+const policyCheckbox = (column: "require" | "exclude", flag: string) =>
+  screen.getByRole<HTMLInputElement>("checkbox", {
+    name: `admin.kyc.${column} admin.kyc.flags.${flag}`,
+  })
+
 async function fillPolicyForm() {
   fireEvent.click(
     await screen.findByRole("button", { name: "admin.kyc.create" }),
@@ -179,14 +190,46 @@ async function fillPolicyForm() {
     name: "admin.kyc.deploy",
   }) as HTMLButtonElement
   expect(deploy.disabled).toBe(true)
-  fireEvent.change(screen.getByLabelText("admin.kyc.flags.verified"), {
-    target: { value: "required" },
-  })
-  fireEvent.change(screen.getByLabelText("admin.kyc.flags.countryUS"), {
-    target: { value: "forbidden" },
-  })
+  fireEvent.click(policyCheckbox("exclude", "countryUS"))
+  expect(deploy.disabled).toBe(true)
+  fireEvent.click(policyCheckbox("require", "verified"))
   return deploy
 }
+
+it("shows the current draft and switches conflicting rules in one click", async () => {
+  mockCatalog()
+  mount(<KycAdminSection />)
+  await screen.findByText("admin.kyc.empty")
+  const deploy = await fillPolicyForm()
+  const preview = within(
+    screen.getByRole("region", { name: "admin.kyc.preview" }),
+  )
+  expect(
+    screen.queryByRole("checkbox", {
+      name: "admin.kyc.exclude admin.kyc.flags.verified",
+    }),
+  ).toBeNull()
+  fireEvent.click(policyCheckbox("require", "countryUS"))
+  expect(policyCheckbox("exclude", "countryUS").checked).toBe(false)
+  fireEvent.click(policyCheckbox("require", "countryNonUS"))
+  expect(policyCheckbox("require", "countryUS").checked).toBe(false)
+  fireEvent.click(policyCheckbox("exclude", "countryUS"))
+  expect(
+    preview.getByText("admin.kyc.flags.verified, admin.kyc.flags.countryNonUS"),
+  ).toBeTruthy()
+  expect(
+    preview.getByText(
+      "admin.kyc.flags.allRestrictions, admin.kyc.flags.countryUS",
+    ),
+  ).toBeTruthy()
+  fireEvent.click(policyCheckbox("exclude", "countryNonUS"))
+  expect(policyCheckbox("exclude", "countryUS").checked).toBe(false)
+  expect(policyCheckbox("require", "countryNonUS").checked).toBe(false)
+  fireEvent.click(policyCheckbox("require", "verified"))
+  expect(preview.getByText("admin.kyc.chooseRequired")).toBeTruthy()
+  expect(deploy.disabled).toBe(true)
+  expect(mockSend).not.toHaveBeenCalled()
+})
 
 it("deploys the chosen masks to the factory and refreshes the catalog after the receipt", async () => {
   mockCatalog()
@@ -194,6 +237,15 @@ it("deploys the chosen masks to the factory and refreshes the catalog after the 
   await screen.findByText("admin.kyc.empty")
   const deploy = await fillPolicyForm()
   await waitFor(() => expect(deploy.disabled).toBe(false))
+  const preview = within(
+    screen.getByRole("region", { name: "admin.kyc.preview" }),
+  )
+  expect(preview.getByText("admin.kyc.flags.verified")).toBeTruthy()
+  expect(
+    preview.getByText(
+      "admin.kyc.flags.allRestrictions, admin.kyc.flags.countryUS",
+    ),
+  ).toBeTruthy()
   fireEvent.click(deploy)
   await screen.findByRole("heading", { name: "Verified investors" })
   expect(screen.queryByRole("dialog")).toBeNull()
@@ -213,6 +265,11 @@ it("identifies an existing policy by its masks even under a different name", asy
     target: { value: "Another name" },
   })
   await screen.findByText("admin.kyc.existing")
+  expect(
+    screen
+      .getByRole("link", { name: "admin.kyc.viewExisting" })
+      .getAttribute("href"),
+  ).toContain(hooks)
   expect(deploy.disabled).toBe(true)
   expect(mockSend).not.toHaveBeenCalled()
 })
