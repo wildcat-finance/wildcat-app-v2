@@ -1,5 +1,5 @@
 // eslint-disable-next-line import/no-extraneous-dependencies
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { DepositStatus, SupportedChainId } from "@wildcatfi/wildcat-sdk"
 
 import { VerificationContext } from "@/providers/lenderVerificationContext"
@@ -25,6 +25,8 @@ jest.mock("@/components/NetworkIcon", () => ({ NetworkIcon: () => null }))
 jest.mock("@/hooks/useMobileResolution", () => ({
   useMobileResolution: () => false,
 }))
+const mockDispatch = jest.fn()
+jest.mock("@/store/hooks", () => ({ useAppDispatch: () => mockDispatch }))
 
 const market = {
   variant: "popular" as const,
@@ -44,9 +46,9 @@ const market = {
   isMobile: false,
 }
 
-it("keeps the market name navigable while showing a disabled verification action on trending cards", () => {
+it("keeps the market name navigable while trending cards prompt for verification", () => {
   const { rerender } = render(
-    <VerificationContext.Provider value="pending">
+    <VerificationContext.Provider value="notStarted">
       <TrendingMarketCard
         {...market}
         verifiedOnly
@@ -58,11 +60,22 @@ it("keeps the market name navigable while showing a disabled verification action
     .getByRole<HTMLAnchorElement>("link", { name: market.marketName })
     .getAttribute("href")
   expect(href).toContain(market.marketAddress)
-  expect(
-    screen.getByRole<HTMLButtonElement>("button", {
-      name: /common.kyc.shortPending/,
-    }).disabled,
-  ).toBe(true)
+  fireEvent.click(
+    screen.getByRole("button", { name: /lender.kyc.markets.getVerified/ }),
+  )
+  expect(mockDispatch).toHaveBeenCalledTimes(1)
+
+  rerender(
+    <VerificationContext.Provider value="pending">
+      <TrendingMarketCard
+        {...market}
+        verifiedOnly
+        depositStatus={DepositStatus.RequiresAccess}
+      />
+    </VerificationContext.Provider>,
+  )
+  expect(screen.getByText("lender.kyc.markets.inProgress")).toBeTruthy()
+  expect(screen.queryByRole("button")).toBeNull()
 
   rerender(
     <TrendingMarketCard
@@ -73,10 +86,10 @@ it("keeps the market name navigable while showing a disabled verification action
     />,
   )
   expect(
-    screen.getByRole<HTMLButtonElement>("button", {
-      name: /common.labels.deposit/,
-    }).disabled,
-  ).toBe(true)
+    screen
+      .getByRole<HTMLAnchorElement>("link", { name: /common.labels.deposit/ })
+      .getAttribute("href"),
+  ).toBe(href)
 
   rerender(
     <TrendingMarketCard {...market} depositStatus={DepositStatus.Ready} />,

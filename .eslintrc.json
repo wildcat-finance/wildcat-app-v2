@@ -129,6 +129,7 @@
     ]
   },
   "settings": {
+    "import/internal-regex": "^@prisma-ops/",
     "import/extensions": [".js", ".jsx", ".ts", ".tsx"],
     "import/parsers": {
       "@typescript-eslint/parser": [".ts", ".tsx"]

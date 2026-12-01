@@ -1,12 +1,19 @@
 "use client"
 
+import { MouseEvent } from "react"
+
 import { Box, Button, Typography } from "@mui/material"
 import { useTranslation } from "react-i18next"
 
-import { KycCardBackground } from "@/app/[locale]/lender/components/LenderKyc/LenderKycSidebarCard"
+import {
+  KycCardBackground,
+  KycPendingDescription,
+  KycSomaText,
+} from "@/app/[locale]/lender/components/LenderKyc/LenderKycSidebarCard"
 import LoaderIcon from "@/assets/icons/verificationLoaderLarge_icon.svg?url"
 import NotStartedBackground from "@/assets/pictures/verificationCard_bg.png"
 import PendingBackground from "@/assets/pictures/verificationPendingCard_bg.png"
+import { useOpenVerificationDialog } from "@/components/VerifiedOnly"
 import { VerificationShieldIcon } from "@/components/VerifiedOnly/VerificationShieldIcon"
 import type { LenderVerificationStatus } from "@/lib/kyc/lenderPolicyStatus"
 import { COLORS } from "@/theme/colors"
@@ -40,16 +47,26 @@ export type LenderKycMobileCardPlacement = "menu" | "sticky"
 
 type LenderKycMobileCardProps = {
   placement: LenderKycMobileCardPlacement
+  onOpenDialog?: () => void
 }
 
-const NotStartedCard = ({ placement }: LenderKycMobileCardProps) => {
+const NotStartedCard = ({
+  placement,
+  onOpenDialog,
+}: LenderKycMobileCardProps) => {
   const { t } = useTranslation()
+  const openVerificationDialog = useOpenVerificationDialog()
   const isMenu = placement === "menu"
+
+  const handleClick = (event: MouseEvent) => {
+    openVerificationDialog(event)
+    onOpenDialog?.()
+  }
 
   return (
     <Box
       component="aside"
-      aria-label={t("common.kyc.getVerified")}
+      aria-label={t("lender.kyc.sidebar.title")}
       sx={isMenu ? MenuNotStartedCardSx : StickyNotStartedCardSx}
     >
       <KycCardBackground
@@ -62,7 +79,7 @@ const NotStartedCard = ({ placement }: LenderKycMobileCardProps) => {
         <Box sx={isMenu ? MenuNotStartedTitleSx : StickyNotStartedTitleSx}>
           <VerificationShieldIcon tone="white" size={isMenu ? 24 : 16} />
           <Typography variant="mobText2SemiBold" color={COLORS.white}>
-            {t("common.kyc.getVerified")}
+            {t("lender.kyc.sidebar.title")}
           </Typography>
         </Box>
 
@@ -71,13 +88,24 @@ const NotStartedCard = ({ placement }: LenderKycMobileCardProps) => {
           color={COLORS.white}
           sx={{ opacity: 0.8 }}
         >
-          {t("common.kyc.description")}
+          {isMenu ? (
+            <KycSomaText i18nKey="lender.kyc.menu.description" />
+          ) : (
+            t("lender.kyc.sidebar.description")
+          )}
         </Typography>
       </Box>
 
-      <Button variant="contained" size="small" fullWidth disabled sx={ButtonSx}>
+      <Button
+        variant="contained"
+        size="small"
+        fullWidth
+        aria-haspopup="dialog"
+        onClick={handleClick}
+        sx={ButtonSx}
+      >
         <Typography variant="mobText3SemiBold" color={COLORS.bunker}>
-          {t("common.kyc.getVerified")}
+          {t("lender.kyc.sidebar.button")}
         </Typography>
       </Button>
     </Box>
@@ -95,7 +123,7 @@ const PendingCard = ({
   return (
     <Box
       component="aside"
-      aria-label={t("common.kyc.inProgress")}
+      aria-label={t("lender.kyc.sidebar.pending.title")}
       sx={isMenu ? MenuPendingCardSx : StickyPendingCardSx}
     >
       <KycCardBackground
@@ -117,14 +145,14 @@ const PendingCard = ({
 
         <Box sx={isMenu ? MenuPendingTextSx : StickyPendingTextSx}>
           <Typography variant="mobText2SemiBold" color={COLORS.white}>
-            {t("common.kyc.inProgress")}
+            {t("lender.kyc.sidebar.pending.title")}
           </Typography>
           <Typography
             variant="mobText3"
             color={COLORS.white}
             sx={{ opacity: 0.8 }}
           >
-            {t("common.kyc.pendingDescription")}
+            <KycPendingDescription />
           </Typography>
         </Box>
       </Box>
@@ -135,11 +163,12 @@ const PendingCard = ({
 export const LenderKycMobileCard = ({
   state,
   placement,
+  onOpenDialog,
 }: LenderKycMobileCardProps & {
   state: Exclude<LenderVerificationStatus, "verified">
 }) =>
   state === "pending" ? (
     <PendingCard placement={placement} />
   ) : (
-    <NotStartedCard placement={placement} />
+    <NotStartedCard placement={placement} onOpenDialog={onOpenDialog} />
   )

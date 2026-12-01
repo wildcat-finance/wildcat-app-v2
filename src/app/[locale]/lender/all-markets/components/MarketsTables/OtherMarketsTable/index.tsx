@@ -35,11 +35,13 @@ import { MarketDirectoryList } from "@/components/Mobile/MobileMarketList/Market
 import { TablePagination } from "@/components/TablePagination"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
 import {
-  VerifiedMarketAction,
+  isVerificationAction,
+  VerificationActionButton,
   VerifiedOnlyChip,
 } from "@/components/VerifiedOnly"
 import { useMarketHref } from "@/hooks/useMarketHref"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
 import { useAppSelector } from "@/store/hooks"
 import { LenderAllMarketsTab } from "@/store/slices/lenderDashboardSlice/lenderDashboardSlice"
@@ -119,6 +121,7 @@ export const OtherMarketsTable = ({
 }: OtherMarketsTableProps) => {
   const { markets: destinationsByMarket } = destinations
   const { t } = useTranslation()
+  const verification = useLenderVerificationStatus()
   const isMobile = useMobileResolution()
   const {
     isVerifiedOnlyMarket,
@@ -491,22 +494,19 @@ export const OtherMarketsTable = ({
       headerAlign: "right",
       align: "right",
       renderCell: (params) => {
-        if (params.row.verifiedOnly) {
-          return (
-            <Box sx={{ ...LinkCell, justifyContent: "flex-end" }}>
-              <VerifiedMarketAction depositStatus={params.row.depositStatus} />
-            </Box>
-          )
-        }
         const action = getLenderMarketAction(
           params.row.onboardingMode,
           params.row.depositStatus,
           params.row.acceptsKyc,
           params.row.canRequestFromBorrower,
+          { verifiedOnly: params.row.verifiedOnly, state: verification },
         )
 
         return (
           <Box sx={{ ...LinkCell, justifyContent: "flex-end" }}>
+            {isVerificationAction(action) && (
+              <VerificationActionButton action={action} />
+            )}
             {action === LenderMarketAction.Deposit && (
               <Button
                 size="small"

@@ -474,7 +474,7 @@ export default function LenderMarketDetails({
     authoritativeStatus === "resolved" &&
     !isDifferentChain &&
     isKnownNotDefaultedForDisplay &&
-    (verification === "unregistered" || verification === "pending")
+    (verification === "notStarted" || verification === "pending")
       ? verification
       : undefined
   const showsVerificationPrompt = !!marketPrompt

@@ -7,7 +7,6 @@ import {
 } from "@wildcatfi/wildcat-sdk"
 
 import {
-  getVerifiedMarketActionLabel,
   getLenderOnboardingType,
   getLenderMarketAction,
   getSubgraphMarketOnboardingMode,
@@ -17,30 +16,6 @@ import {
 } from "./marketOnboarding"
 
 describe("marketOnboarding", () => {
-  it("uses registry status for prompts and market eligibility for deposits", () => {
-    expect(
-      getVerifiedMarketActionLabel(
-        DepositStatus.RequiresAccess,
-        "unregistered",
-      ),
-    ).toBe("common.kyc.getVerified")
-    expect(
-      getVerifiedMarketActionLabel(DepositStatus.RequiresAccess, "pending"),
-    ).toBe("common.kyc.shortPending")
-    expect(
-      getVerifiedMarketActionLabel(DepositStatus.RequiresAccess, "verified"),
-    ).toBe("marketDetails.lender.kyc.showRequirements")
-    expect(
-      getVerifiedMarketActionLabel(DepositStatus.RequiresAccess, undefined),
-    ).toBe("marketDetails.lender.kyc.showRequirements")
-    expect(
-      getVerifiedMarketActionLabel(DepositStatus.MarketInRepayment, "pending"),
-    ).toBe("common.states.unavailable")
-    expect(getVerifiedMarketActionLabel(DepositStatus.Ready, "verified")).toBe(
-      "common.labels.deposit",
-    )
-  })
-
   it("uses provider indexes for indexed onboarding policy", () => {
     const market = {
       version: MarketVersion.V2,

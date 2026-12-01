@@ -3,10 +3,14 @@
 import { Box, Button, Typography } from "@mui/material"
 import { useTranslation } from "react-i18next"
 
-import { KycCardBackground } from "@/app/[locale]/lender/components/LenderKyc/LenderKycSidebarCard"
+import {
+  KycCardBackground,
+  KycPendingDescription,
+} from "@/app/[locale]/lender/components/LenderKyc/LenderKycSidebarCard"
 import LoaderIcon from "@/assets/icons/verificationLoaderLarge_icon.svg?url"
 import ShieldIcon from "@/assets/icons/verificationShieldLarge_icon.svg"
 import BannerBackground from "@/assets/pictures/verificationPendingCard_bg.png"
+import { useOpenVerificationDialog } from "@/components/VerifiedOnly"
 import type { LenderVerificationStatus } from "@/lib/kyc/lenderPolicyStatus"
 import { COLORS } from "@/theme/colors"
 
@@ -25,11 +29,12 @@ import {
 
 const NotStartedBanner = () => {
   const { t } = useTranslation()
+  const openVerificationDialog = useOpenVerificationDialog()
 
   return (
     <Box
       component="section"
-      aria-label={t("common.kyc.getVerified")}
+      aria-label={t("lender.kyc.sidebar.title")}
       sx={NotStartedBannerSx}
     >
       <KycCardBackground
@@ -44,16 +49,22 @@ const NotStartedBanner = () => {
 
       <Box sx={{ ...TextColumnSx, gap: "2px" }}>
         <Typography variant="text2" color={COLORS.white}>
-          {t("common.kyc.getVerified")}
+          {t("lender.kyc.sidebar.title")}
         </Typography>
         <Typography variant="text4" color={COLORS.white} sx={{ opacity: 0.8 }}>
-          {t("common.kyc.description")}
+          {t("lender.kyc.sidebar.description")}
         </Typography>
       </Box>
 
-      <Button variant="contained" size="small" disabled sx={ButtonSx}>
+      <Button
+        variant="contained"
+        size="small"
+        aria-haspopup="dialog"
+        onClick={openVerificationDialog}
+        sx={ButtonSx}
+      >
         <Typography variant="text4Highlighted" color={COLORS.blackRock}>
-          {t("common.kyc.getVerified")}
+          {t("lender.kyc.sidebar.button")}
         </Typography>
       </Button>
     </Box>
@@ -66,7 +77,7 @@ const PendingBanner = () => {
   return (
     <Box
       component="section"
-      aria-label={t("common.kyc.inProgress")}
+      aria-label={t("lender.kyc.sidebar.pending.title")}
       sx={PendingBannerSx}
     >
       <KycCardBackground
@@ -87,10 +98,10 @@ const PendingBanner = () => {
 
       <Box sx={TextColumnSx}>
         <Typography variant="text3Highlighted" color={COLORS.white}>
-          {t("common.kyc.inProgress")}
+          {t("lender.kyc.sidebar.pending.title")}
         </Typography>
         <Typography variant="text4" color={COLORS.white} sx={{ opacity: 0.8 }}>
-          {t("common.kyc.pendingDescription")}
+          <KycPendingDescription />
         </Typography>
       </Box>
     </Box>

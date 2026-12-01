@@ -19,6 +19,8 @@ export enum LenderMarketAction {
   RequestAccess = "request-access",
   DepositUnavailable = "deposit-unavailable",
   Unavailable = "unavailable",
+  GetVerified = "get-verified",
+  VerificationInProgress = "verification-in-progress",
 }
 
 // Catalogue rows are indexed data. Derive their stable onboarding policy from
@@ -91,27 +93,38 @@ export const getLenderOnboardingType = (
  */
 export const MARKET_ACCESS_SECTION = "access-requirements"
 
-export function getVerifiedMarketActionLabel(
+// A verified-only market prompts the lender to get verified. Once verified, the
+// policy's other flags decide, so the KYC access route applies.
+export const getVerifiedOnlyMarketAction = (
   depositStatus: DepositStatus,
   verification: LenderVerificationStatus | undefined,
-) {
-  if (depositStatus === DepositStatus.Ready) return "common.labels.deposit"
-  if (depositStatus !== DepositStatus.RequiresAccess)
-    return "common.states.unavailable"
-  if (verification === "unregistered") return "common.kyc.getVerified"
-  if (verification === "pending") return "common.kyc.shortPending"
-  return "marketDetails.lender.kyc.showRequirements"
+): LenderMarketAction | undefined => {
+  if (depositStatus !== DepositStatus.RequiresAccess) return undefined
+  if (verification === "notStarted") return LenderMarketAction.GetVerified
+  if (verification === "pending") {
+    return LenderMarketAction.VerificationInProgress
+  }
+  return undefined
 }
 
 export const getLenderMarketAction = (
   onboardingMode: MarketOnboardingMode | undefined,
   depositStatus: DepositStatus,
-  acceptsKyc = false,
-  canRequestFromBorrower = false,
+  acceptsKyc?: boolean,
+  canRequestFromBorrower?: boolean,
+  verification?: {
+    verifiedOnly: boolean
+    state: LenderVerificationStatus | undefined
+  },
 ): LenderMarketAction => {
   if (depositStatus === DepositStatus.Ready) {
     return LenderMarketAction.Deposit
   }
+
+  const verifiedOnlyAction = verification?.verifiedOnly
+    ? getVerifiedOnlyMarketAction(depositStatus, verification.state)
+    : undefined
+  if (verifiedOnlyAction) return verifiedOnlyAction
 
   if (acceptsKyc && depositStatus === DepositStatus.RequiresAccess)
     return canRequestFromBorrower

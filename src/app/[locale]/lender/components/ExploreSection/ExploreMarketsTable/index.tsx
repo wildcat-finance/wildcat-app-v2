@@ -54,7 +54,8 @@ import { MobileSearchButton } from "@/components/Mobile/MobileSearchButton"
 import { RepeatingSkeletons } from "@/components/RepeatingSkeletons"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
 import {
-  VerifiedMarketAction,
+  isVerificationAction,
+  VerificationActionButton,
   VerifiedOnlyChip,
   VerifiedOnlySwitch,
 } from "@/components/VerifiedOnly"
@@ -63,6 +64,7 @@ import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMarketHref } from "@/hooks/useMarketHref"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { marketStatusesMock } from "@/mocks/mocks"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
 import { lh, pxToRem } from "@/theme/units"
@@ -295,6 +297,7 @@ export const ExploreMarketsTable = ({
   const buildMarketHref = useMarketHref()
   const isMobile = useMobileResolution()
   const { t } = useTranslation()
+  const verification = useLenderVerificationStatus()
   const {
     isVerifiedOnlyMarket,
     marketAccounts,
@@ -923,24 +926,19 @@ export const ExploreMarketsTable = ({
         headerAlign: "right",
         align: "right",
         renderCell: (params) => {
-          if (params.row.verifiedOnly) {
-            return (
-              <Box sx={{ ...LinkCell, justifyContent: "flex-end" }}>
-                <VerifiedMarketAction
-                  depositStatus={params.row.depositStatus}
-                />
-              </Box>
-            )
-          }
           const action = getLenderMarketAction(
             params.row.onboardingMode,
             params.row.depositStatus,
             params.row.acceptsKyc,
             params.row.canRequestFromBorrower,
+            { verifiedOnly: params.row.verifiedOnly, state: verification },
           )
 
           return (
             <Box sx={{ ...LinkCell, justifyContent: "flex-end" }}>
+              {isVerificationAction(action) && (
+                <VerificationActionButton action={action} />
+              )}
               {action === LenderMarketAction.Deposit && (
                 <Button
                   size="small"
@@ -1005,7 +1003,7 @@ export const ExploreMarketsTable = ({
         },
       },
     ],
-    [t, hasAnyDestinations, buildMarketHref],
+    [t, hasAnyDestinations, buildMarketHref, verification],
   )
 
   if (isMobile)

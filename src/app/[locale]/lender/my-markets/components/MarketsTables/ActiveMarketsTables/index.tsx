@@ -36,12 +36,14 @@ import { MarketDirectoryList } from "@/components/Mobile/MobileMarketList/Market
 import { TablePagination } from "@/components/TablePagination"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
 import {
-  VerifiedMarketAction,
+  isVerificationAction,
+  VerificationActionButton,
   VerifiedOnlyChip,
 } from "@/components/VerifiedOnly"
 import { EXTERNAL_LINKS } from "@/constants/external-links"
 import { useMarketHref } from "@/hooks/useMarketHref"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
 import { LenderMyMarketsTab } from "@/store/slices/lenderDashboardSlice/lenderDashboardSlice"
 import {
@@ -58,6 +60,7 @@ import {
 } from "@/utils/formatters"
 import { getDisplayLenderAprBips } from "@/utils/marketApr"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
+import { getVerifiedOnlyMarketAction } from "@/utils/marketOnboarding"
 import { getMarketStatusChip } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
 
@@ -109,6 +112,7 @@ export const ActiveMarketsTables = ({
 }: ActiveMarketsTableProps) => {
   const isMobile = useMobileResolution()
   const { t } = useTranslation()
+  const verification = useLenderVerificationStatus()
   const { markets: destinationsByMarket } = destinations
   const {
     isVerifiedOnlyMarket,
@@ -454,6 +458,9 @@ export const ActiveMarketsTables = ({
       headerAlign: "right",
       align: "right",
       renderCell: (params) => {
+        const verificationAction = params.row.verifiedOnly
+          ? getVerifiedOnlyMarketAction(params.row.depositStatus, verification)
+          : undefined
         let action
         if (isDefaultedTab) {
           action = (
@@ -474,10 +481,8 @@ export const ActiveMarketsTables = ({
               {t("marketDetails.defaults.jurisButton")}
             </Button>
           )
-        } else if (params.row.verifiedOnly) {
-          action = (
-            <VerifiedMarketAction depositStatus={params.row.depositStatus} />
-          )
+        } else if (isVerificationAction(verificationAction)) {
+          action = <VerificationActionButton action={verificationAction} />
         } else {
           action = (
             <Button

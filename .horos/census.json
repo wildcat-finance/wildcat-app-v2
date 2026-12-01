@@ -8,20 +8,20 @@
     },
     {
       "boundary_bytes": 3255755,
-      "bytes": 3583955,
+      "bytes": 3591436,
       "files": 20,
       "suffix": ".json"
     },
     {
       "boundary_bytes": 0,
-      "bytes": 3269945,
-      "files": 540,
+      "bytes": 3322403,
+      "files": 550,
       "suffix": ".tsx"
     },
     {
       "boundary_bytes": 0,
-      "bytes": 2416146,
-      "files": 858,
+      "bytes": 2507941,
+      "files": 887,
       "suffix": ".ts"
     },
     {
@@ -50,14 +50,14 @@
     },
     {
       "boundary_bytes": 0,
-      "bytes": 470131,
-      "files": 22,
+      "bytes": 479755,
+      "files": 26,
       "suffix": ".sql"
     },
     {
       "boundary_bytes": 1292,
-      "bytes": 225379,
-      "files": 109,
+      "bytes": 220121,
+      "files": 107,
       "suffix": ".svg"
     },
     {
@@ -80,7 +80,7 @@
     },
     {
       "boundary_bytes": 0,
-      "bytes": 70315,
+      "bytes": 70337,
       "files": 5,
       "suffix": ".mjs"
     },
@@ -91,16 +91,16 @@
       "suffix": ".html"
     },
     {
+      "boundary_bytes": 0,
+      "bytes": 13185,
+      "files": 2,
+      "suffix": ".prisma"
+    },
+    {
       "boundary_bytes": 675,
       "bytes": 12879,
       "files": 13,
       "suffix": ".css"
-    },
-    {
-      "boundary_bytes": 0,
-      "bytes": 10576,
-      "files": 1,
-      "suffix": ".prisma"
     },
     {
       "boundary_bytes": 0,
@@ -140,19 +140,19 @@
     },
     {
       "boundary_bytes": 0,
-      "bytes": 1969,
+      "bytes": 2030,
       "files": 1,
       "suffix": ".example"
     },
     {
-      "boundary_bytes": 126,
-      "bytes": 126,
-      "files": 1,
+      "boundary_bytes": 252,
+      "bytes": 252,
+      "files": 2,
       "suffix": ".toml"
     }
   ],
   "schema": 1,
   "tool": "horos",
-  "total_bytes": 24163446,
-  "total_files": 1697
+  "total_bytes": 24322364,
+  "total_files": 1740
 }

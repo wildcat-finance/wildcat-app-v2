@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 
 import { LenderKycSidebarCard } from "@/app/[locale]/lender/components/LenderKyc/LenderKycSidebarCard"
 import { LenderKycVerifiedBadge } from "@/app/[locale]/lender/components/LenderKyc/LenderKycVerifiedBadge"
+import { useLenderKycTermsOutdated } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { Footer } from "@/components/Footer"
 import { BorrowerDashboardSidebar } from "@/components/Sidebar/BorrowerDashboardSidebar"
 import { BorrowerSidebar } from "@/components/Sidebar/BorrowerSidebar"
@@ -14,6 +15,7 @@ import { LenderMarketSidebar } from "@/components/Sidebar/LenderMarketSidebar"
 import { LenderNavSidebar } from "@/components/Sidebar/LenderNavSidebar"
 import { LenderListSidebar } from "@/components/Sidebar/LendersListSidebar"
 import { MarketSidebar } from "@/components/Sidebar/MarketSidebar"
+import { isLenderPath } from "@/hooks/useNetworkGate"
 import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
 import { useAppSelector } from "@/store/hooks"
@@ -27,8 +29,8 @@ export const Sidebar = () => {
   const pathname = usePathname()
   const theme = useTheme()
   const isAgreementPath = isServiceAgreementPath(pathname)
-
   const verification = useLenderVerificationStatus()
+  const termsOutdated = useLenderKycTermsOutdated(isLenderPath(pathname))
   const marketPrompt = useAppSelector(
     (state) => state.lenderMarketRouting.showsVerificationPrompt,
   )
@@ -74,15 +76,34 @@ export const Sidebar = () => {
       </Box>
 
       <Box sx={{ width: "100%", marginTop: "auto" }}>
-        <Box sx={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "4px",
+            "&:empty + hr": { display: "none" },
+          }}
+        >
           <TelegramBanner />
           {showCard && (
             <Box sx={{ width: "232px", mx: "auto" }}>
               <LenderKycSidebarCard state={verification} />
             </Box>
           )}
+          {verification === "pending" && termsOutdated && (
+            <Box
+              sx={{
+                width: "232px",
+                mx: "auto",
+                mt: showCard ? "4px" : 0,
+              }}
+            >
+              <LenderKycVerifiedBadge resign />
+            </Box>
+          )}
         </Box>
-        {(showCard || verification === "verified") && (
+
+        {verification && (
           <Divider
             sx={{
               width: "232px",
@@ -93,11 +114,13 @@ export const Sidebar = () => {
             }}
           />
         )}
-        {verification === "verified" && (
+
+        {verification === "verified" && termsOutdated !== undefined && (
           <Box sx={{ width: "232px", mx: "auto", mb: "2px" }}>
-            <LenderKycVerifiedBadge />
+            <LenderKycVerifiedBadge resign={termsOutdated} />
           </Box>
         )}
+
         <Footer />
       </Box>
     </Box>

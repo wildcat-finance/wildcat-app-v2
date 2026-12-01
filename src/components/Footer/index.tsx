@@ -6,11 +6,16 @@ import { usePathname } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import { useAccount } from "wagmi"
 
+import { useLenderKycTermsOutdated } from "@/app/[locale]/lender/hooks/useLenderKyc"
+import { useLenderKycStatusDot } from "@/app/[locale]/lender/hooks/useLenderKycStatusDot"
+import { StatusDot } from "@/components/StatusDot"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
+import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 import { useWagmiHydrated } from "@/hooks/useWagmiHydrated"
 import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { useAppDispatch } from "@/store/hooks"
+import { setLenderKycDialogOpen } from "@/store/slices/lenderKycDialogSlice/lenderKycDialogSlice"
 import { setTouModalOpen } from "@/store/slices/touModalSlice/touModalSlice"
 import { COLORS } from "@/theme/colors"
 import { isServiceAgreementPath } from "@/utils/serviceAgreementParty"
@@ -85,28 +90,30 @@ export const Footer = ({
   const hasWallet = useWagmiHydrated() && !!address
   const { touState } = useNetworkGate()
   const verification = useLenderVerificationStatus()
-  const verificationLabels = {
-    unregistered: "common.kyc.getVerified",
-    pending: "common.kyc.inProgress",
-    verified: "common.kyc.completed",
-  } as const
   const handleOpenTouModal = () => dispatch(setTouModalOpen(true))
   const touAttentionColor =
     touState === "staleWithinGrace"
       ? COLORS.galliano
       : (touState === "staleExpired" || touState === "declined") &&
         COLORS.dullRed
-  const touDot = touAttentionColor && (
-    <Box
-      sx={{
-        width: "6px",
-        height: "6px",
-        borderRadius: "50%",
-        marginLeft: "6px",
-        backgroundColor: touAttentionColor,
-      }}
-    />
+  const touDot = touAttentionColor && <StatusDot color={touAttentionColor} />
+
+  // "Get Verified" opens the verification dialog; the dot is explained in
+  // useLenderKycStatusDot.
+  const kycTermsOutdated = useLenderKycTermsOutdated(isMobile)
+  let kycEntryLabel = t("lender.kyc.sidebar.button")
+  if (verification === "verified") {
+    kycEntryLabel = kycTermsOutdated
+      ? t("lender.kyc.sidebar.resign")
+      : t("lender.kyc.sidebar.verified")
+  }
+  const { chainId } = useSelectedNetwork()
+  const kycStatusDot = useLenderKycStatusDot(
+    verification && verification !== "verified" ? address : undefined,
+    chainId,
   )
+  const handleOpenKycDialog = () => dispatch(setLenderKycDialogOpen(true))
+  const kycDot = kycStatusDot && <StatusDot {...kycStatusDot} />
 
   const COMMIT_INFO = getCommitInfo(isMobile)
 
@@ -149,31 +156,19 @@ export const Footer = ({
               size="small"
               variant="contained"
               color="secondary"
-              disabled
               sx={{
                 borderRadius: "8px",
-                "&.Mui-disabled": {
-                  color: COLORS.white06,
-                  bgcolor: COLORS.white03,
-                },
+                color: COLORS.white,
+                bgcolor: COLORS.white03,
+                "&:hover": { color: COLORS.white, bgcolor: COLORS.white03 },
               }}
+              onClick={handleOpenKycDialog}
             >
-              {t(verificationLabels[verification])}
-              {verification === "pending" && (
-                <Box
-                  component="span"
-                  aria-hidden
-                  sx={{
-                    ml: "6px",
-                    width: "6px",
-                    height: "6px",
-                    borderRadius: "50%",
-                    bgcolor: COLORS.galliano,
-                  }}
-                />
-              )}
+              {kycEntryLabel}
+              {kycDot}
             </Button>
           )}
+
           <Link
             href="https://docs.wildcat.finance/legal/protocol-ui-privacy-policy"
             target="_blank"

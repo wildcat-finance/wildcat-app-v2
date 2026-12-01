@@ -1,13 +1,15 @@
-import type { MouseEvent } from "react"
+"use client"
+
+import { MouseEvent } from "react"
 
 import { Box, Button, Typography } from "@mui/material"
-import type { DepositStatus } from "@wildcatfi/wildcat-sdk"
 import { useTranslation } from "react-i18next"
 
 import { FilterSwitch } from "@/components/FilterSwitch"
-import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
+import { useAppDispatch } from "@/store/hooks"
+import { setLenderKycDialogOpen } from "@/store/slices/lenderKycDialogSlice/lenderKycDialogSlice"
 import { COLORS } from "@/theme/colors"
-import { getVerifiedMarketActionLabel } from "@/utils/marketOnboarding"
+import { LenderMarketAction } from "@/utils/marketOnboarding"
 
 import { VerificationShieldIcon } from "./VerificationShieldIcon"
 
@@ -44,7 +46,7 @@ export const VerifiedOnlyChip = ({
         color={COLORS.ultramarineBlue}
         sx={{ whiteSpace: "nowrap" }}
       >
-        {t("marketDetails.lender.kyc.verifiedOnly")}
+        {t("lender.kyc.markets.verifiedOnly")}
       </Typography>
     </Box>
   )
@@ -77,38 +79,74 @@ export const VerifiedOnlyMarker = ({
         color={isLight ? COLORS.white : COLORS.manate}
         sx={{ opacity: 0.8, whiteSpace: "nowrap" }}
       >
-        {t("marketDetails.lender.kyc.verifiedOnly")}
+        {t("lender.kyc.markets.verifiedOnly")}
       </Typography>
     </Box>
   )
 }
 
-// Directory rows are links. A click on the disabled action must not follow the row.
 const stopRowNavigation = (event: MouseEvent) => {
   event.preventDefault()
   event.stopPropagation()
 }
 
-export function VerifiedMarketAction({
-  depositStatus,
+export const useOpenVerificationDialog = () => {
+  const dispatch = useAppDispatch()
+
+  return (event?: MouseEvent) => {
+    event?.preventDefault()
+    event?.stopPropagation()
+    dispatch(setLenderKycDialogOpen(true))
+  }
+}
+
+export const VerificationActionButton = ({
+  action,
 }: {
-  depositStatus: DepositStatus
-}) {
+  action:
+    | LenderMarketAction.GetVerified
+    | LenderMarketAction.VerificationInProgress
+}) => {
   const { t } = useTranslation()
-  const verification = useLenderVerificationStatus()
+  const openDialog = useOpenVerificationDialog()
+
+  if (action === LenderMarketAction.VerificationInProgress) {
+    // Directory rows are links, and a disabled button lets the click through.
+    return (
+      <Box
+        component="span"
+        sx={{ display: "inline-flex" }}
+        onClick={stopRowNavigation}
+        onAuxClick={stopRowNavigation}
+      >
+        <Button size="small" variant="contained" color="secondary" disabled>
+          {t("lender.kyc.markets.inProgress")}
+        </Button>
+      </Box>
+    )
+  }
+
   return (
-    <Box
-      component="span"
-      sx={{ display: "inline-flex" }}
-      onClick={stopRowNavigation}
-      onAuxClick={stopRowNavigation}
+    <Button
+      size="small"
+      variant="contained"
+      color="secondary"
+      aria-haspopup="dialog"
+      onClick={openDialog}
+      sx={{ color: COLORS.blackRock }}
     >
-      <Button size="small" variant="contained" color="secondary" disabled>
-        {t(getVerifiedMarketActionLabel(depositStatus, verification))}
-      </Button>
-    </Box>
+      {t("lender.kyc.markets.getVerified")}
+    </Button>
   )
 }
+
+export const isVerificationAction = (
+  action: LenderMarketAction | undefined,
+): action is
+  | LenderMarketAction.GetVerified
+  | LenderMarketAction.VerificationInProgress =>
+  action === LenderMarketAction.GetVerified ||
+  action === LenderMarketAction.VerificationInProgress
 
 export const VerifiedOnlySwitch = ({
   checked,
@@ -121,7 +159,7 @@ export const VerifiedOnlySwitch = ({
 
   return (
     <FilterSwitch
-      label={t("marketDetails.lender.kyc.verifiedOnly")}
+      label={t("lender.kyc.markets.filter")}
       checked={checked}
       onChange={onChange}
     />

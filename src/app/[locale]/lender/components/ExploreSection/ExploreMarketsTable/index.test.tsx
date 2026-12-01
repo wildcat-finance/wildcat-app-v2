@@ -252,7 +252,7 @@ describe.each([false, true])(
       const { rerender } = render(<ExploreMarketsTable />)
       fireEvent.click(
         screen.getByRole("checkbox", {
-          name: "marketDetails.lender.kyc.verifiedOnly",
+          name: "lender.kyc.markets.filter",
         }),
       )
       expect(screen.getByText("Available market")).toBeTruthy()

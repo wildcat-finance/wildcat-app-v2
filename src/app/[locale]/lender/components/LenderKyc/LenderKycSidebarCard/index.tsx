@@ -1,13 +1,24 @@
 "use client"
 
-import { Box, Button, SxProps, Theme, Typography } from "@mui/material"
+import {
+  Box,
+  Button,
+  Link as MuiLink,
+  SxProps,
+  Theme,
+  Typography,
+} from "@mui/material"
 import { useTranslation } from "react-i18next"
 
 import LoaderIcon from "@/assets/icons/verificationLoader_icon.svg?url"
 import ShieldIcon from "@/assets/icons/verificationShield_icon.svg"
 import NotStartedBackground from "@/assets/pictures/verificationCard_bg.png"
 import PendingBackground from "@/assets/pictures/verificationPendingCard_bg.png"
+import { Trans } from "@/components/Translation"
+import { EXTERNAL_LINKS } from "@/constants/external-links"
 import type { LenderVerificationStatus } from "@/lib/kyc/lenderPolicyStatus"
+import { useAppDispatch } from "@/store/hooks"
+import { setLenderKycDialogOpen } from "@/store/slices/lenderKycDialogSlice/lenderKycDialogSlice"
 import { COLORS } from "@/theme/colors"
 
 import {
@@ -24,6 +35,7 @@ import {
   PendingIconSx,
   PendingRowSx,
   PendingTextSx,
+  SomaLinkSx,
   TitleRowSx,
 } from "./style"
 
@@ -53,15 +65,37 @@ const CardBackground = ({ pending }: { pending: boolean }) => (
   />
 )
 
+export const KycSomaText = ({ i18nKey }: { i18nKey: string }) => (
+  <Trans
+    i18nKey={i18nKey}
+    components={{
+      somaLink: (
+        <MuiLink
+          href={EXTERNAL_LINKS.SOMA_FINANCE}
+          target="_blank"
+          rel="noopener noreferrer"
+          underline="always"
+          sx={SomaLinkSx}
+        />
+      ),
+    }}
+  />
+)
+
+export const KycPendingDescription = () => (
+  <KycSomaText i18nKey="lender.kyc.sidebar.pending.description" />
+)
+
 const NotStartedContent = () => {
   const { t } = useTranslation()
+  const dispatch = useAppDispatch()
 
   return (
     <>
       <Box sx={{ ...ContentSx, ...TitleRowSx }}>
         <ShieldIcon aria-hidden="true" />
         <Typography variant="text2" color={COLORS.white}>
-          {t("common.kyc.getVerified")}
+          {t("lender.kyc.sidebar.title")}
         </Typography>
       </Box>
 
@@ -70,18 +104,19 @@ const NotStartedContent = () => {
         color={COLORS.white}
         sx={{ ...ContentSx, opacity: 0.8 }}
       >
-        {t("common.kyc.description")}
+        {t("lender.kyc.sidebar.description")}
       </Typography>
 
       <Button
         variant="contained"
         size="small"
         fullWidth
-        disabled
+        aria-haspopup="dialog"
+        onClick={() => dispatch(setLenderKycDialogOpen(true))}
         sx={{ ...ContentSx, ...ButtonSx }}
       >
         <Typography variant="text4Highlighted" color={COLORS.bunker}>
-          {t("common.kyc.getVerified")}
+          {t("lender.kyc.sidebar.button")}
         </Typography>
       </Button>
     </>
@@ -105,10 +140,10 @@ const PendingContent = () => {
 
       <Box sx={PendingTextSx}>
         <Typography variant="text3Highlighted" color={COLORS.white}>
-          {t("common.kyc.inProgress")}
+          {t("lender.kyc.sidebar.pending.title")}
         </Typography>
         <Typography variant="text4" color={COLORS.white} sx={{ opacity: 0.8 }}>
-          {t("common.kyc.pendingDescription")}
+          <KycPendingDescription />
         </Typography>
       </Box>
     </Box>
@@ -127,7 +162,9 @@ export const LenderKycSidebarCard = ({
     <Box
       component="aside"
       aria-label={t(
-        pending ? "common.kyc.inProgress" : "common.kyc.getVerified",
+        pending
+          ? "lender.kyc.sidebar.pending.title"
+          : "lender.kyc.sidebar.title",
       )}
       sx={pending ? PendingCardSx : NotStartedCardSx}
     >

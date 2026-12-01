@@ -8,13 +8,15 @@ import {
 } from "@wildcatfi/wildcat-sdk"
 import type { Address, PublicClient } from "viem"
 
-export type LenderVerificationStatus = "unregistered" | "pending" | "verified"
+export type LenderVerificationStatus = "notStarted" | "pending" | "verified"
 
-export async function readLenderVerificationStatus(
+export type LenderRegistryStatus = { registered: boolean; verified: boolean }
+
+export async function readLenderRegistryStatus(
   client: PublicClient,
   registry: Address,
   account: Address,
-): Promise<LenderVerificationStatus> {
+): Promise<LenderRegistryStatus> {
   const contract = { address: registry, abi: kycRegistryAbi } as const
   const [registered, verified] = await client.multicall({
     allowFailure: false,
@@ -27,8 +29,20 @@ export async function readLenderVerificationStatus(
       },
     ],
   })
-  if (!registered) return "unregistered"
-  return verified ? "verified" : "pending"
+  return { registered, verified }
+}
+
+// The registry's Verified flag decides verification. A signed verification or a
+// registration without the flag waits for a keeper. `null` means the chain has
+// no registry, `undefined` that it has not been read.
+export function getLenderVerificationStatus(
+  registry: LenderRegistryStatus | null | undefined,
+  hasSigned: boolean | undefined,
+): LenderVerificationStatus | undefined {
+  if (registry === undefined) return undefined
+  if (registry?.verified) return "verified"
+  if (registry?.registered || hasSigned) return "pending"
+  return hasSigned === false ? "notStarted" : undefined
 }
 
 export async function readLenderKycStatus(

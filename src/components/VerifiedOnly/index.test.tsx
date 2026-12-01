@@ -1,28 +1,28 @@
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { createEvent, fireEvent, render, screen } from "@testing-library/react"
-import { DepositStatus } from "@wildcatfi/wildcat-sdk"
 
-import { VerificationContext } from "@/providers/lenderVerificationContext"
+import { LenderMarketAction } from "@/utils/marketOnboarding"
 
-import { VerifiedMarketAction } from "."
+import { VerificationActionButton } from "."
 
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
+jest.mock("@/store/hooks", () => ({ useAppDispatch: () => jest.fn() }))
 
 it("keeps the verification action inert inside a navigable market row", () => {
   const navigate = jest.fn()
   render(
-    <VerificationContext.Provider value="pending">
-      <a href="#market" onClick={navigate} onAuxClick={navigate}>
-        Market
-        <VerifiedMarketAction depositStatus={DepositStatus.RequiresAccess} />
-      </a>
-    </VerificationContext.Provider>,
+    <a href="#market" onClick={navigate} onAuxClick={navigate}>
+      Market
+      <VerificationActionButton
+        action={LenderMarketAction.VerificationInProgress}
+      />
+    </a>,
   )
 
   const button = screen.getByRole<HTMLButtonElement>("button", {
-    name: "common.kyc.shortPending",
+    name: "lender.kyc.markets.inProgress",
   })
   expect(button.disabled).toBe(true)
   const wrapper = button.parentElement!

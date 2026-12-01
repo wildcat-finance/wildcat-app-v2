@@ -95,10 +95,14 @@ export const ButtonSx = {
   borderRadius: "8px",
   boxShadow: "none",
   backgroundColor: COLORS.white,
-  "&.Mui-disabled": {
-    backgroundColor: COLORS.white,
-    color: COLORS.blackRock,
-    opacity: 0.72,
+  "&:hover": {
+    backgroundColor: COLORS.whiteLilac,
+    boxShadow: "none",
+  },
+  "&.Mui-focusVisible": {
+    backgroundColor: COLORS.whiteLilac,
+    outline: `2px solid ${COLORS.white}`,
+    outlineOffset: "2px",
   },
 }
 
@@ -121,4 +125,11 @@ export const PendingTextSx = {
   gap: "4px",
   flex: "1 0 0",
   minWidth: 0,
+}
+
+export const SomaLinkSx = {
+  color: "inherit",
+  textDecorationColor: "currentColor",
+  textUnderlinePosition: "from-font",
+  textDecorationThickness: "from-font",
 }
