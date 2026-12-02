@@ -9,8 +9,7 @@ import {
 import Image from "next/image"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
-import { useAccount, useDisconnect, useSwitchChain } from "wagmi"
-import { sepolia } from "wagmi/chains"
+import { useAccount, useDisconnect } from "wagmi"
 
 import Avatar from "@/assets/icons/avatar_icon.svg"
 import Cross from "@/assets/icons/cross_icon.svg"
@@ -25,9 +24,9 @@ import {
 } from "@/components/Header/HeaderButton/ProfileDialog/style"
 import { ProfileDialogProps } from "@/components/Header/HeaderButton/ProfileDialog/type"
 import { LinkGroup } from "@/components/LinkComponent"
+import { WrongNetworkSwitchButtons } from "@/components/WrongNetworkAlert"
 import { useBlockExplorer } from "@/hooks/useBlockExplorer"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
-import { useGetController } from "@/hooks/useGetController"
 import { useGetIsRegisteredBorrower } from "@/hooks/useIsRegisteredBorrower"
 import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 import { ROUTES } from "@/routes"
@@ -45,10 +44,10 @@ export const ProfileDialog = ({
 
   const { address, isConnected, connector } = useAccount()
   const { disconnect } = useDisconnect()
-  const { isWrongNetwork } = useCurrentNetwork()
+  const { isWrongNetwork, walletNetworkName, isSafeConnected } =
+    useCurrentNetwork()
   const selectedNetwork = useSelectedNetwork()
   const { getAddressUrl } = useBlockExplorer()
-  const { switchChain } = useSwitchChain()
 
   const handleClickDisconnect = () => {
     disconnect()
@@ -63,16 +62,39 @@ export const ProfileDialog = ({
         {isConnected && isWrongNetwork && (
           <Box sx={WrongNetworkContainer}>
             <Typography variant="text3" color={COLORS.dullRed}>
-              {t("header.button.wrongNetwork")}
+              {walletNetworkName
+                ? `Wallet on ${walletNetworkName}`
+                : t("header.button.wrongNetwork")}
             </Typography>
-            <Button
-              variant="outlined"
-              size="small"
-              sx={WrongNetworkButton}
-              onClick={() => switchChain({ chainId: selectedNetwork.chainId })}
-            >
-              {t("header.button.switchNetwork")} {selectedNetwork.name}
-            </Button>
+            {isSafeConnected ? (
+              <Typography
+                variant="text4"
+                color={COLORS.santasGrey}
+                textAlign="center"
+              >
+                Open Wildcat from a Safe on {selectedNetwork.name} to switch
+                networks.
+              </Typography>
+            ) : (
+              <WrongNetworkSwitchButtons
+                allowAppSwitch
+                onSwitched={handleClose}
+                direction="column"
+                fullWidth
+                gap="6px"
+                primaryVariant="outlined"
+                secondaryVariant="text"
+                primaryLabel={`${t("header.button.switchNetwork")} ${
+                  selectedNetwork.name
+                }`}
+                primarySx={WrongNetworkButton}
+                secondarySx={{
+                  color: COLORS.blackRock,
+                  fontSize: "12px",
+                  padding: "4px 8px",
+                }}
+              />
+            )}
           </Box>
         )}
 

@@ -329,9 +329,17 @@ export default function LenderMarketDetails({
     isTransactionsLoading || isWrapperPositionLoading
       ? undefined
       : landingSection
-  const desktopSection = hasSelectedSection
+  const rawDesktopSection = hasSelectedSection
     ? currentSection
     : defaultDesktopSection
+  const isLenderOnlySection =
+    rawDesktopSection === LenderMarketSections.TRANSACTIONS ||
+    rawDesktopSection === LenderMarketSections.REQUESTS ||
+    rawDesktopSection === LenderMarketSections.WRAP_DEBT_TOKEN
+  const desktopSection =
+    isDifferentChain && isLenderOnlySection
+      ? LenderMarketSections.STATUS
+      : rawDesktopSection
   const isStatusSection = desktopSection === LenderMarketSections.STATUS
 
   useEffect(() => {

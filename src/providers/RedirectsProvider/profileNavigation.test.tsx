@@ -20,6 +20,9 @@ jest.mock("wagmi", () => ({
   useAccount: () => ({ address: mockAddress }),
   useSwitchChain: () => ({}),
 }))
+jest.mock("@safe-global/safe-apps-react-sdk", () => ({
+  useSafeAppsSDK: () => ({ connected: false, safe: undefined }),
+}))
 jest.mock("@/store/hooks", () => ({ useAppDispatch: () => jest.fn() }))
 jest.mock("@/store/slices/selectedNetworkSlice/selectedNetworkSlice", () => ({
   setSelectedNetwork: jest.fn(),

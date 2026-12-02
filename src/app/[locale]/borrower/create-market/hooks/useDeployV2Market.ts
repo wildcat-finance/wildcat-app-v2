@@ -36,6 +36,7 @@ import {
   getCreateMarketSigningDraftScope,
   markCreateMarketDraftDeployed,
 } from "@/store/slices/createMarketSigningDraftsSlice/createMarketSigningDraftsSlice"
+import { assertSigningNetwork } from "@/utils/assertSigningNetwork"
 import { invalidateMarketListQueries } from "@/utils/marketListQueries"
 
 import { getCreateMarketFormFingerprint } from "../validation/deployFingerprint"
@@ -71,7 +72,11 @@ export const useDeployV2Market = () => {
   const signer = useEthersSigner()
   const client = useQueryClient()
   const { isTestnet, targetChainId } = useCurrentNetwork()
-  const { connected: isConnectedToSafe, sdk: gnosisSafeSDK } = useSafeAppsSDK()
+  const {
+    connected: isConnectedToSafe,
+    sdk: gnosisSafeSDK,
+    safe,
+  } = useSafeAppsSDK()
 
   const waitForTransaction = async (txHash: string) => {
     if (!gnosisSafeSDK) throw Error("No sdk found")
@@ -167,11 +172,14 @@ export const useDeployV2Market = () => {
       deployFingerprint,
       ...marketParams
     }: DeployNewV2MarketParams) => {
-      if (!signer) throw Error("No signer")
       if (!hooksTemplate) throw Error("No hooks template")
-      if (signer.chainId !== targetChainId) {
-        throw Error("Wallet network does not match selected network")
-      }
+      assertSigningNetwork({
+        targetChainId,
+        signer,
+        safeConnected: isConnectedToSafe,
+        safeChainId: safe?.chainId,
+      })
+      if (!signer) throw Error("No signer")
 
       const includeMockTokenStep = !!isTestnet && !isConnectedToSafe
       const deploymentSteps = getDeploySteps({

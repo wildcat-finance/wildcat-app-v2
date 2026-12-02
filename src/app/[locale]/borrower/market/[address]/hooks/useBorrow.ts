@@ -8,6 +8,7 @@ import { parseUnits } from "ethers/lib/utils"
 import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersSigner } from "@/hooks/useEthersSigner"
+import { assertSigningNetwork } from "@/utils/assertSigningNetwork"
 import { invalidateMarketListQueries } from "@/utils/marketListQueries"
 
 export const useBorrow = (
@@ -16,29 +17,21 @@ export const useBorrow = (
 ) => {
   const signer = useEthersSigner()
   const client = useQueryClient()
-  const { connected: safeConnected, sdk } = useSafeAppsSDK()
+  const { connected: safeConnected, sdk, safe } = useSafeAppsSDK()
   const { targetChainId } = useCurrentNetwork()
 
   return useMutation({
     mutationFn: async (amount: string) => {
-      if (
-        !marketAccount ||
-        !signer ||
-        !Signer.isSigner(marketAccount.market.provider)
-      ) {
-        return
+      if (!marketAccount || !Signer.isSigner(marketAccount.market.provider)) {
+        throw new Error("Market signer is unavailable on the selected network")
       }
-      if (
-        signer.chainId !== marketAccount.market.chainId ||
-        signer.chainId !== targetChainId
-      ) {
-        throw Error(
-          `Signer chainId does not match market or target chainId:` +
-            ` Market ${marketAccount.market.chainId},` +
-            ` Target ${targetChainId},` +
-            ` Signer ${signer.chainId}`,
-        )
-      }
+      assertSigningNetwork({
+        targetChainId,
+        expectedChainId: marketAccount.market.chainId,
+        signer,
+        safeConnected,
+        safeChainId: safe?.chainId,
+      })
 
       const tokenAmount = new TokenAmount(
         parseUnits(amount, marketAccount.market.underlyingToken.decimals),

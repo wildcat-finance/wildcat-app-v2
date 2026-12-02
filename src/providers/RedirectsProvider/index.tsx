@@ -51,15 +51,14 @@ export const RedirectsProvider = ({ children }: GenericProviderProps) => {
   useEffect(() => {
     const prev = previousNetworkRef.current
 
-    // detect whether the target and connected networks
-    // actually changed eg (not initial render or disconnect)
-    const networkChanged =
-      (prev.selectedChainId &&
-        selectedChainId &&
-        prev.selectedChainId !== selectedChainId) ||
-      (prev.walletChainId &&
-        walletChainId &&
-        prev.walletChainId !== walletChainId)
+    // Only redirect off borrower policy routes when the app's selected network
+    // changes (a policy on chain A does not exist on chain B). External wallet
+    // chain changes are handled in-place by the mismatch gate without losing
+    // route state.
+    const selectedNetworkChanged =
+      prev.selectedChainId &&
+      selectedChainId &&
+      prev.selectedChainId !== selectedChainId
 
     const isBorrowerPolicyRoute =
       role === "borrower" &&
@@ -67,7 +66,7 @@ export const RedirectsProvider = ({ children }: GenericProviderProps) => {
         secondSegment === "edit-policy" ||
         secondSegment === "create-policy")
 
-    if (networkChanged && isBorrowerPolicyRoute) {
+    if (selectedNetworkChanged && isBorrowerPolicyRoute) {
       router.replace(ROUTES.borrower.root)
     }
 

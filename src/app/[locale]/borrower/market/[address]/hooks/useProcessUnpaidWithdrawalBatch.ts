@@ -6,6 +6,8 @@ import { MarketAccount, Signer, TokenAmount } from "@wildcatfi/wildcat-sdk"
 
 import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
+import { useEthersSigner } from "@/hooks/useEthersSigner"
+import { assertSigningNetwork } from "@/utils/assertSigningNetwork"
 import { invalidateMarketListQueries } from "@/utils/marketListQueries"
 
 export const useProcessUnpaidWithdrawalBatch = (
@@ -13,7 +15,8 @@ export const useProcessUnpaidWithdrawalBatch = (
   setTxHash: Dispatch<React.SetStateAction<string | undefined>>,
 ) => {
   const client = useQueryClient()
-  const { connected: safeConnected, sdk } = useSafeAppsSDK()
+  const signer = useEthersSigner()
+  const { connected: safeConnected, sdk, safe } = useSafeAppsSDK()
   const { targetChainId } = useCurrentNetwork()
 
   return useMutation({
@@ -25,15 +28,15 @@ export const useProcessUnpaidWithdrawalBatch = (
       maxBatches: number
     }) => {
       if (!marketAccount || !Signer.isSigner(marketAccount.market.provider)) {
-        return
+        throw new Error("Market signer is unavailable on the selected network")
       }
-      if (targetChainId !== marketAccount.market.chainId) {
-        throw Error(
-          `Target chainId does not match market chainId:` +
-            ` Market ${marketAccount.market.chainId},` +
-            ` Target ${targetChainId}`,
-        )
-      }
+      assertSigningNetwork({
+        targetChainId,
+        expectedChainId: marketAccount.market.chainId,
+        signer,
+        safeConnected,
+        safeChainId: safe?.chainId,
+      })
 
       const processWithdrawalBatch = async () => {
         const tx =
