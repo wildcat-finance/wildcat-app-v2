@@ -22,6 +22,8 @@ import {
   InputLabelSubtitle,
   InputLabelTypo,
 } from "@/components/InputLabel/style"
+import { useKycClosedPolicies } from "@/hooks/useKycClosedPolicies"
+import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import {
   resetEditPolicyState,
@@ -31,7 +33,10 @@ import {
   setPolicyLenderFilter,
   setPolicyLendersTableData,
 } from "@/store/slices/editPolicySlice/editPolicySlice"
-import { hasActivePullRoleProvider } from "@/utils/marketCapabilities"
+import {
+  hasActivePullRoleProvider,
+  isCheckedOnUseCredential,
+} from "@/utils/marketCapabilities"
 
 import { ConfirmLendersForm } from "./components/ConfirmLendersForm"
 import { EditLendersForm } from "./components/EditLendersForm"
@@ -72,6 +77,12 @@ export default function EditPolicyPage() {
     data?.hooksInstance?.roleProviders ?? [],
   )
 
+  const { chainId } = useSelectedNetwork()
+  const isKycClosedPolicy = useKycClosedPolicies(
+    chainId,
+    data?.hooksInstance ? [data.hooksInstance] : [],
+  )
+
   useEffect(() => {
     if (data) {
       // eslint-disable-next-line @typescript-eslint/no-shadow
@@ -87,7 +98,11 @@ export default function EditPolicyPage() {
         )
         setAccessControl(
           hasPullProvider
-            ? t("roleProviders.defaultPullProvider")
+            ? t(
+                isKycClosedPolicy(hooksInstance.roleProviders)
+                  ? "borrower.kyc.policies"
+                  : "roleProviders.defaultPullProvider",
+              )
             : t("roleProviders.manualApproval"),
         )
         // @todo update when we have provider names
@@ -106,11 +121,17 @@ export default function EditPolicyPage() {
             if (lastProvider) {
               credentialSource = lastProvider.isPushProvider
                 ? t("editPolicy.roleProviders.manualApproval")
-                : t("editPolicy.roleProviders.defaulPullProvider")
-              credentialExpiry =
-                lastProvider.timeToLive === maxTimeToLive
-                  ? maxTimeToLive
-                  : credential.lastApprovalTimestamp + lastProvider.timeToLive
+                : t(
+                    isKycClosedPolicy([lastProvider])
+                      ? "marketParameters.roleProviders.kycPolicy"
+                      : "editPolicy.roleProviders.defaulPullProvider",
+                  )
+              if (!isCheckedOnUseCredential(credential)) {
+                credentialExpiry =
+                  lastProvider.timeToLive === maxTimeToLive
+                    ? maxTimeToLive
+                    : credential.lastApprovalTimestamp + lastProvider.timeToLive
+              }
             } else {
               credentialSource = t("editPolicy.deauthorized")
             }
@@ -148,12 +169,18 @@ export default function EditPolicyPage() {
         }),
       )
 
+      const hasKycPolicySource = !!data.lenders?.some(
+        ({ credential }) =>
+          !!credential?.lastProvider &&
+          isKycClosedPolicy([credential.lastProvider]),
+      )
+
       dispatch(setInitialPolicyLendersTableData(formattedLendersData))
-      if (lendersTableData.length === 0) {
+      if (lendersTableData.length === 0 || hasKycPolicySource) {
         dispatch(setPolicyLendersTableData(formattedLendersData))
       }
     }
-  }, [isPolicyLoading, data])
+  }, [isPolicyLoading, data, isKycClosedPolicy])
 
   useEffect(() => {
     if (originalPolicyName && pendingPolicyName === "") {

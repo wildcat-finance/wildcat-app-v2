@@ -5,8 +5,18 @@ import {
   HooksInstance,
   HooksTemplate,
 } from "@wildcatfi/wildcat-sdk/dist/access"
+import { getAddress } from "viem"
 
-import { hasActivePullRoleProvider } from "@/utils/marketCapabilities"
+import { useKycMarketAuthorization } from "@/hooks/useKycMarketAuthorization"
+import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
+import {
+  getKycFactoryAddress,
+  getV2HooksFactoryAddress,
+} from "@/lib/kyc/deployments"
+import {
+  hasActivePullRoleProvider,
+  hasKycCandidatePullProvider,
+} from "@/utils/marketCapabilities"
 
 import { NewMarketFormType } from "./useNewMarketForm"
 import { useGetBorrowerHooksData } from "../../hooks/useGetBorrowerHooksData"
@@ -22,6 +32,25 @@ export function useNewMarketHooksData(form: NewMarketFormType) {
 
   const policyValue = form.watch("policy")
   const marketType = form.watch("marketType")
+  const { chainId } = useSelectedNetwork()
+  const hooksFactory = getKycFactoryAddress(chainId)
+    ? getV2HooksFactoryAddress(chainId)
+    : undefined
+  const reusedInstance = hooksData?.hooksInstances.find(
+    (instance) => instance.address.toLowerCase() === policyValue.toLowerCase(),
+  )
+  const existingKycTarget =
+    hooksFactory &&
+    reusedInstance &&
+    hasKycCandidatePullProvider(chainId, { hooksInstance: reusedInstance })
+      ? { hooksFactory, hooks: getAddress(reusedInstance.address) }
+      : undefined
+  const existingKyc = useKycMarketAuthorization(
+    chainId,
+    existingKycTarget,
+    true,
+  )
+  const onlyKyc = existingKyc.data?.onlyKycPullProviders
 
   useEffect(() => {
     const selectedHooksKind =
@@ -29,6 +58,9 @@ export function useNewMarketHooksData(form: NewMarketFormType) {
     if (hooksData && policyValue) {
       const { hooksInstances, hooksTemplates } = hooksData
       if (policyValue === "createNewPolicy") {
+        if (form.getValues("accessControl") === "existingKycPolicies") {
+          form.setValue("accessControl", "")
+        }
         const hooksTemplate = hooksTemplates.find(
           (template) =>
             template.kind === selectedHooksKind &&
@@ -55,11 +87,14 @@ export function useNewMarketHooksData(form: NewMarketFormType) {
               shouldValidate: true,
             },
           )
+          const accessControl = hasActivePullRoleProvider(
+            hooksInstance.roleProviders,
+          )
+            ? "defaultPullProvider"
+            : "manualApproval"
           form.setValue(
             "accessControl",
-            hasActivePullRoleProvider(hooksInstance.roleProviders)
-              ? "defaultPullProvider"
-              : "manualApproval",
+            onlyKyc ? "existingKycPolicies" : accessControl,
           )
           form.setValue("policyName", hooksInstance.name)
         } else {
@@ -67,7 +102,7 @@ export function useNewMarketHooksData(form: NewMarketFormType) {
         }
       }
     }
-  }, [hooksData, policyValue])
+  }, [hooksData, policyValue, onlyKyc])
 
   useEffect(() => {
     if (marketType === "standard") {
@@ -79,6 +114,7 @@ export function useNewMarketHooksData(form: NewMarketFormType) {
   return {
     selectedHooksInstance,
     selectedHooksTemplate,
+    existingKycTarget,
     hooksKind:
       marketType === "standard" ? HooksKind.OpenTerm : HooksKind.FixedTerm,
     hooksInstances: hooksData?.hooksInstances ?? [],

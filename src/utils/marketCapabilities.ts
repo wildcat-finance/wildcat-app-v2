@@ -1,9 +1,12 @@
 import {
+  getDeploymentAddress,
   hasDeploymentAddress,
+  isSupportedChainId,
   type Market,
   MarketVersion,
   type RoleProvider,
 } from "@wildcatfi/wildcat-sdk"
+import { constants } from "ethers"
 
 // The hooks contract stores "this provider holds no slot in the pull list" as
 // the maximum uint24. The on-chain lens surfaces that raw value; the subgraph
@@ -38,6 +41,21 @@ export const hasActivePullRoleProvider = (
       pullProviderIndex >= 0 &&
       pullProviderIndex !== NULL_PROVIDER_INDEX,
   )
+
+export const isCheckedOnUseCredential = (credential?: {
+  lastProvider?: Pick<
+    RoleProvider,
+    "timeToLive" | "providerAddress" | "isApproved" | "pullProviderIndex"
+  >
+}): boolean => {
+  const provider = credential?.lastProvider
+  return (
+    !!provider &&
+    provider.timeToLive === 0 &&
+    provider.providerAddress !== constants.AddressZero &&
+    hasActivePullRoleProvider([provider])
+  )
+}
 
 /** The hooks data the market lens returns alongside every market. */
 export type LensHooksInstanceData = {
@@ -81,6 +99,27 @@ export const getActivePullProviderAddresses = (
       .map(({ providerAddress }) => providerAddress.toLowerCase()),
   ),
 ]
+
+export const getOpenAccessProviderAddress = (chainId: number) =>
+  isSupportedChainId(chainId) &&
+  hasDeploymentAddress(chainId, "OpenAccessRoleProvider")
+    ? getDeploymentAddress(chainId, "OpenAccessRoleProvider").toLowerCase()
+    : undefined
+
+export const hasKycCandidatePullProvider = (
+  chainId: number,
+  market: Pick<Market, "hooksInstance">,
+): boolean => {
+  if (
+    !isSupportedChainId(chainId) ||
+    !hasDeploymentAddress(chainId, "KYCRoleProviderFactory")
+  )
+    return false
+  const openAccess = getOpenAccessProviderAddress(chainId)
+  return getActivePullProviderAddresses(market).some(
+    (provider) => provider !== openAccess,
+  )
+}
 
 export const isVerifiedOnlyMarket = (
   market: VerifiedOnlyMarketData,

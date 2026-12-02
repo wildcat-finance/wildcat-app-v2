@@ -126,9 +126,17 @@ export const ConfirmationForm = ({
     (el) => el.value === getValues("marketType"),
   )?.label
 
-  const accessControlValue = mockedAccessControlOptions.find(
-    (el) => el.value === getValues("accessControl"),
-  )?.label
+  const accessControl = getValues("accessControl")
+  const selectedKyc =
+    accessControl === "kycPolicies" && getValues("policy") === "createNewPolicy"
+  const accessControlValue =
+    accessControl === "kycPolicies" || accessControl === "existingKycPolicies"
+      ? t("borrower.kyc.policies")
+      : mockedAccessControlOptions.find((el) => el.value === accessControl)
+          ?.label
+  const kycPolicyNames = selectedKyc
+    ? (getValues("kycPolicies") ?? []).map((p) => p.name || p.address)
+    : []
 
   const isFixedTerm = getValues("marketType") === "fixedTerm"
   const isNewPolicy = getValues("policy") === "createNewPolicy"
@@ -213,6 +221,12 @@ export const ConfirmationForm = ({
           label={t("createNewMarket.policy.access.label")}
           value={accessControlValue ?? "-"}
         />
+        {kycPolicyNames.length > 0 && (
+          <ConfirmationFormItem
+            label={t("borrower.kyc.qualifyAny")}
+            value={kycPolicyNames.join(" · ")}
+          />
+        )}
       </Box>
 
       <Divider sx={DividerStyle} />

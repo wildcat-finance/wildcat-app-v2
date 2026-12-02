@@ -222,6 +222,24 @@
       "title": "Edit Borrower Profile",
       "description": "Edit borrower's profile details.",
       "submit": "Save Changes"
+    },
+    "kyc": {
+      "flags": {
+        "verified": "Verified",
+        "retail": "Retail investor",
+        "accredited": "Accredited investor",
+        "institutional": "Institutional investor",
+        "countryUS": "US jurisdiction",
+        "countryNonUS": "Non-US jurisdiction",
+        "sourceSoma": "Data from Soma",
+        "sourceWildcat": "Data from Wildcat",
+        "allRestrictions": "All restriction flags",
+        "blacklisted": "Blacklisted",
+        "locked": "Locked",
+        "paused": "Paused",
+        "unknownRestriction": "Unknown restriction"
+      },
+      "bankMask": "Bank {{bank}} mask {{mask}}"
     }
   },
   "ops": {
@@ -2025,5 +2043,99 @@
     "openTerm": "Open term",
     "fixedTerm": "Fixed term",
     "baseApr": "Base apr"
+  },
+  "borrower": {
+    "kyc": {
+      "usLenders": "US lenders",
+      "nonUsLenders": "Non-US lenders",
+      "accreditationRequired": "Accreditation required",
+      "institutionsOnly": "Institutions only",
+      "retailOnly": "Retail investors only",
+      "anyCountry": "Any country",
+      "anyAudience": "Any country · Any investor type",
+      "bothCountryFlags": "Both US and non-US flags required",
+      "only": "{{group}} only",
+      "excluded": "{{group}} excluded",
+      "additionalRules": "Additional eligibility rules",
+      "deployPending": "Confirm this transaction in your wallet to authorize one KYC slot for the market.",
+      "deployInterrupted": "Market created. KYC authorization pending.",
+      "retryAuthorization": "Retry KYC authorization",
+      "noSlot": "No KYC market slots available ({{used}} in use, {{allowance}} allowed). Ask the administrator to increase your allowance.",
+      "factoryUnavailable": "The selected market factory is not approved for KYC.",
+      "connectBorrower": "Connect the hooks administrator {{address}}.",
+      "policyUnavailable": "A selected policy is no longer available for new markets.",
+      "txFailed": "The transaction failed. Try again.",
+      "policies": "KYC policies",
+      "choosePolicies": "Choose policies",
+      "slotUse": "{{used}} of {{allowance}} slots in use. This market uses one slot. Lenders can qualify through any selected policy.",
+      "qualifyAny": "Lender must meet any one of",
+      "noPolicies": "No policies are available for new attachments.",
+      "removeUnavailable": "Remove unavailable policy {{name}}",
+      "authorize": "Authorize KYC",
+      "reserve": "Reserve KYC slot",
+      "authorizeHelp_one": "Authorize this market’s hooks to issue KYC credentials. This uses one slot.",
+      "authorizeHelp_other": "Cover the markets on these hooks with {{count}} additional KYC slots.",
+      "reserveHelp_one": "Reserve one more KYC slot on these hooks before deploying the next market.",
+      "reserveHelp_other": "Reserve {{count}} more KYC slots to cover the markets on these hooks and the next deployment.",
+      "insufficientSlots_one": "Only one KYC slot is available. Ask the administrator to increase your allowance.",
+      "insufficientSlots_other": "{{count}} KYC slots are available. Ask the administrator to increase your allowance.",
+      "unavailableAuthorization": "The current hooks administrator or factory registration needs review before additional slots can be authorized.",
+      "authorizationChanged": "The KYC slot or administrator changed. Review the current authorization before signing.",
+      "authorized": "KYC is authorized for this market.",
+      "reserved": "A KYC slot is reserved for the next market on these hooks.",
+      "readError": "Could not read the KYC settings.",
+      "selectionRequired": "Choose at least one KYC policy and require credentials for deposits.",
+      "viewMarket": "View market",
+      "policyAddress": "Policy {{address}}",
+      "providers": "Role providers",
+      "policyScope": "Changes apply to every market using this policy. Each attached provider offers a separate way to qualify. Markets created with open deposits do not check credentials.",
+      "provider": "Role provider address",
+      "current": "Attached providers",
+      "attachmentError": "Could not verify the attachment or read isPullProvider() from this contract. Check the address and try again.",
+      "attached": "Attached. Credential lifetime: {{lifetime}}.",
+      "detached": "This provider is not attached.",
+      "ttl": "Credential lifetime (seconds)",
+      "ttlHelp": "Zero makes a pull provider check eligibility on each use. A longer lifetime can keep an approval valid after a wallet leaves the list.",
+      "invalidTtl": "Enter a whole number from 0 to 4,294,967,295.",
+      "updateTtl": "Update lifetime",
+      "attach": "Attach provider",
+      "detach": "Remove provider",
+      "selectProvider": "Choose a provider",
+      "custom": "Custom contract address",
+      "customHelp": "An attached contract can grant lender access across this policy. Only attach a contract you trust.",
+      "noneIndexed": "No attached providers indexed yet.",
+      "noCode": "No contract is deployed at this address on the selected network.",
+      "ttlPlaceholder": "Enter seconds",
+      "pushNotice": "This push provider can grant lender credentials across the policy. With a lifetime of zero, a grant is valid only at its grant timestamp.",
+      "confirmRemove": "Remove {{provider}} from policy {{policy}}? Every market using this policy will stop accepting credentials from this provider on the next access check. Other attached providers can still grant access.",
+      "pullNotice": "This is a pull provider. The policy can ask it for a wallet’s credential when access is checked."
+    }
+  },
+  "common": {
+    "kyc": {
+      "connect": "Connect the administrator wallet to make changes.",
+      "network": "Switch your wallet to the selected network to make changes.",
+      "authorityError": "Could not read the administrator from the contract.",
+      "checkingAuthority": "Checking the administrator…",
+      "adminOnly": "Only {{address}} can make changes here.",
+      "pending": "Waiting for the transaction to execute…",
+      "confirmed": "Transaction confirmed.",
+      "invalidAddress": "Enter a valid, nonzero wallet or contract address.",
+      "checking": "Reading from the contract…",
+      "checkedOnUse": "Checked on use",
+      "openAccess": "Open access",
+      "allowlist": "Access list",
+      "addressPlaceholder": "0x…"
+    },
+    "buttons": {
+      "retry": "Retry",
+      "cancel": "Cancel",
+      "confirm": "Confirm"
+    }
+  },
+  "marketParameters": {
+    "roleProviders": {
+      "kycPolicy": "KYC policy"
+    }
   }
 }

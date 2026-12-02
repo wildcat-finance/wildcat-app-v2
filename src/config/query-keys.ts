@@ -190,6 +190,46 @@ const LENDER_KYC_QUERY_KEYS = {
     ]),
 } as const
 
+const KYC_QUERY_KEYS = {
+  GET_KYC_HOOKS_AUTHORITY: (chainId: number, hooks?: string) =>
+    k(["kyc", "GET_KYC_HOOKS_AUTHORITY", chainId, hooks?.toLowerCase()]),
+  GET_KYC_CAPACITY: (chainId: number, borrower?: string) =>
+    k(["kyc", "GET_KYC_CAPACITY", chainId, borrower?.toLowerCase()]),
+  GET_ATTACHABLE_KYC_POLICIES: (chainId: number) =>
+    k(["kyc", "GET_ATTACHABLE_KYC_POLICIES", chainId]),
+  GET_KYC_HOOKS_AUTHORIZATION: (
+    chainId: number,
+    hooks?: string,
+    reserveNext?: boolean,
+  ) =>
+    k([
+      "kyc",
+      "GET_KYC_HOOKS_AUTHORIZATION",
+      chainId,
+      hooks?.toLowerCase(),
+      reserveNext,
+    ]),
+  GET_KYC_ROLE_PROVIDERS: (chainId: number, providers: readonly string[]) =>
+    k([
+      "kyc",
+      "GET_KYC_ROLE_PROVIDERS",
+      chainId,
+      providers.map((provider) => provider.toLowerCase()).sort(),
+    ]),
+  GET_ROLE_PROVIDER_ATTACHMENT: (
+    chainId: number,
+    hooks?: string,
+    provider?: string,
+  ) =>
+    k([
+      "kyc",
+      "GET_ROLE_PROVIDER_ATTACHMENT",
+      chainId,
+      hooks?.toLowerCase(),
+      provider?.toLowerCase(),
+    ]),
+} as const
+
 const OPS_QUERY_KEYS = {
   GET_LENDER_KYC_ROWS: (chainId: number, address?: string) =>
     k(["ops", "GET_LENDER_KYC_ROWS", chainId, address]),
@@ -457,6 +497,7 @@ export const QueryKeys = {
   Admin: ADMIN_QUERY_KEYS,
   Ops: OPS_QUERY_KEYS,
   LenderKyc: LENDER_KYC_QUERY_KEYS,
+  Kyc: KYC_QUERY_KEYS,
   User: USER_QUERY_KEYS,
   Token: TOKEN_QUERY_KEYS,
   Lender: LENDER_QUERY_KEYS,

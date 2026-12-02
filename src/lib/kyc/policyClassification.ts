@@ -47,3 +47,28 @@ export async function readVerifiedKycPolicies(
     }),
   )
 }
+
+export async function readKycRoleProviders(
+  client: PublicClient,
+  factory: Address,
+  providers: readonly Address[],
+): Promise<ReadonlyMap<string, boolean | null>> {
+  const results = await client.multicall({
+    allowFailure: true,
+    contracts: providers.map((provider) => ({
+      address: factory,
+      abi: kycRoleProviderFactoryAbi,
+      functionName: "isRoleProvider" as const,
+      args: [provider] as const,
+    })),
+  })
+  return new Map(
+    providers.map((provider, i) => {
+      const result = results[i]
+      return [
+        provider.toLowerCase(),
+        result.status === "failure" ? null : result.result,
+      ]
+    }),
+  )
+}
