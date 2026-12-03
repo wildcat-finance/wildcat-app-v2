@@ -228,6 +228,44 @@ const KYC_QUERY_KEYS = {
       hooks?.toLowerCase(),
       provider?.toLowerCase(),
     ]),
+  GET_KYC_ADMIN_AUTHORITY: (
+    chainId: number,
+    kind?: string,
+    contract?: string,
+    account?: string,
+  ) =>
+    k([
+      "kyc",
+      "GET_KYC_ADMIN_AUTHORITY",
+      chainId,
+      kind,
+      contract?.toLowerCase(),
+      account?.toLowerCase(),
+    ]),
+  GET_KYC_POLICY_PAGE: (chainId: number, factory?: string, page?: number) =>
+    k(["kyc", "GET_KYC_POLICY_PAGE", chainId, factory?.toLowerCase(), page]),
+  GET_KYC_POLICY_PROVIDER: (
+    chainId: number,
+    factory?: string,
+    policyHash?: string,
+  ) =>
+    k([
+      "kyc",
+      "GET_KYC_POLICY_PROVIDER",
+      chainId,
+      factory?.toLowerCase(),
+      policyHash,
+    ]),
+  GET_KYC_REGISTERED_LENDERS: (chainId: number, registry?: string) =>
+    k(["kyc", "GET_KYC_REGISTERED_LENDERS", chainId, registry?.toLowerCase()]),
+  GET_KYC_LENDER_BANK: (chainId: number, registry?: string, account?: string) =>
+    k([
+      "kyc",
+      "GET_KYC_LENDER_BANK",
+      chainId,
+      registry?.toLowerCase(),
+      account?.toLowerCase(),
+    ]),
 } as const
 
 const OPS_QUERY_KEYS = {

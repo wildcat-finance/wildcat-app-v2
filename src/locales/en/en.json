@@ -224,6 +224,32 @@
       "submit": "Save Changes"
     },
     "kyc": {
+      "adminTitle": "KYC policies",
+      "create": "Create policy",
+      "name": "Policy name",
+      "deploy": "Deploy policy",
+      "ruleHelp": "Unchecked flags are ignored. Restrictions always block access. Rules are permanent.",
+      "lenderFlags": "Lender flags",
+      "require": "Require",
+      "exclude": "Exclude",
+      "onePerColumn": "Up to one per column",
+      "attestationSource": "Who attested the wallet",
+      "preview": "Policy preview",
+      "requireAll": "Require all",
+      "excludeAny": "Exclude any",
+      "chooseRequired": "Choose at least one required flag.",
+      "existing": "A policy with these rules already exists.",
+      "viewExisting": "View policy",
+      "checkingRules": "Checking rules…",
+      "lookupError": "Could not check whether these rules already have a provider.",
+      "listError": "Could not load the policy catalog.",
+      "loading": "Loading policies…",
+      "empty": "This factory has no policies yet.",
+      "unnamed": "Unnamed policy",
+      "requiredFlags": "Required · {{flags}}",
+      "forbiddenFlags": "Forbidden · {{flags}}",
+      "none": "None",
+      "retired": "Closed to new factory attachments",
       "flags": {
         "verified": "Verified",
         "retail": "Retail investor",
@@ -240,6 +266,36 @@
         "unknownRestriction": "Unknown restriction"
       },
       "bankMask": "Bank {{bank}} mask {{mask}}"
+    },
+    "registry": {
+      "title": "Lender registry",
+      "description": "Manage lender KYC flags on Sepolia.",
+      "search": "Find or add a lender",
+      "placeholder": "Search by wallet address",
+      "open": "Open wallet",
+      "registered": "Registered lenders",
+      "flags": "View flags",
+      "edit": "Lender flags",
+      "save": "Save flags",
+      "loading": "Loading registered lenders…",
+      "empty": "No lenders are registered yet. Enter a wallet address to set its first flag.",
+      "noMatches": "No registered lenders match this address.",
+      "listError": "Could not load registered lenders. You can still open a wallet by its full address.",
+      "readError": "Could not read this wallet’s flags.",
+      "firstFlag": "Saving the first flag registers this wallet.",
+      "verification": "Verification and investor type",
+      "jurisdiction": "Jurisdiction",
+      "restrictions": "Restrictions",
+      "provenance": "Data sources",
+      "sourceHelp": "Data sources identify who attested the lender. The registry logs manual edits as Wildcat.",
+      "countryConflict": "Both country flags are set. Clear one before saving.",
+      "otherFlags": "Other core flags · {{mask}}",
+      "expiry": "Expiry · {{date}}",
+      "expiryHelp": "Required flags expire at the time shown. A forbidden flag blocks access until it is cleared.",
+      "connectKeeper": "Connect a registry keeper wallet to edit flags.",
+      "checkingKeeper": "Checking keeper access…",
+      "keeperError": "Could not check keeper access.",
+      "keeperOnly": "This wallet needs keeper access to edit lender flags."
     }
   },
   "ops": {
@@ -2130,7 +2186,8 @@
     "buttons": {
       "retry": "Retry",
       "cancel": "Cancel",
-      "confirm": "Confirm"
+      "confirm": "Confirm",
+      "close": "Close"
     }
   },
   "marketParameters": {

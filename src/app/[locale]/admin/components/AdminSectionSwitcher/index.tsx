@@ -1,6 +1,7 @@
 import React from "react"
 
 import { Box, Button, Typography } from "@mui/material"
+import { useTranslation } from "react-i18next"
 
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { setMarketSection } from "@/store/slices/borrowerDashboardSlice/borrowerDashboardSlice"
@@ -35,23 +36,56 @@ const SwitcherButton = ({
 export const AdminSectionSwitcher = ({
   activeSection,
   setActiveSection,
+  showKyc,
+  showRegistry,
 }: {
   activeSection: string
   setActiveSection: (section: string) => void
-}) => (
-  <Box sx={{ width: "fit-content", display: "flex", gap: "12px" }}>
-    <SwitcherButton
-      label="Pending Invitations"
-      section="invitations"
-      activeSection={activeSection}
-      onSetSection={setActiveSection}
-    />
+  showKyc: boolean
+  showRegistry: boolean
+}) => {
+  const { t } = useTranslation()
 
-    <SwitcherButton
-      label="Registered Borrowers"
-      section="borrowers"
-      activeSection={activeSection}
-      onSetSection={setActiveSection}
-    />
-  </Box>
-)
+  return (
+    <Box
+      sx={{
+        width: "fit-content",
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "12px",
+      }}
+    >
+      <SwitcherButton
+        label="Pending Invitations"
+        section="invitations"
+        activeSection={activeSection}
+        onSetSection={setActiveSection}
+      />
+
+      <SwitcherButton
+        label="Registered Borrowers"
+        section="borrowers"
+        activeSection={activeSection}
+        onSetSection={setActiveSection}
+      />
+
+      {showKyc && (
+        <SwitcherButton
+          label={t("admin.kyc.adminTitle")}
+          section="kyc"
+          activeSection={activeSection}
+          onSetSection={setActiveSection}
+        />
+      )}
+
+      {showRegistry && (
+        <SwitcherButton
+          label={t("admin.registry.title")}
+          section="registry"
+          activeSection={activeSection}
+          onSetSection={setActiveSection}
+        />
+      )}
+    </Box>
+  )
+}

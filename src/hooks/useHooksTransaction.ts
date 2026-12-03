@@ -1,5 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { typechain } from "@wildcatfi/wildcat-sdk"
+import {
+  kycRegistryAbi,
+  kycRoleProviderFactoryAbi,
+  typechain,
+} from "@wildcatfi/wildcat-sdk"
 import { useTranslation } from "react-i18next"
 import type { Abi, Address, Hex, PublicClient } from "viem"
 import { useAccount, usePublicClient } from "wagmi"
@@ -78,12 +82,19 @@ export type HooksSendVariables = {
   onHash?: (hash: string) => void
 }
 
+export type KycAdminAuthority = {
+  kind: "kycFactory" | "kycRegistry"
+  contract: Address
+}
+
 export function useHooksTransaction({
   chainId,
   hooks,
+  admin,
 }: {
   chainId: number
   hooks?: Address
+  admin?: KycAdminAuthority
 }) {
   const signer = useEthersSigner()
   const client = useQueryClient()
@@ -93,19 +104,45 @@ export function useHooksTransaction({
   const safe = useSafeTransaction()
   const { t } = useTranslation()
 
+  const sender = safe.connected ? safe.safe.safeAddress : address
+  const isKeeperRole = admin?.kind === "kycRegistry"
+
   const authority = useQuery({
-    queryKey: QueryKeys.Kyc.GET_KYC_HOOKS_AUTHORITY(chainId, hooks),
-    enabled: !!hooks && !!publicClient,
-    queryFn: async () =>
-      (publicClient as PublicClient).readContract({
+    queryKey: admin
+      ? QueryKeys.Kyc.GET_KYC_ADMIN_AUTHORITY(
+          chainId,
+          admin.kind,
+          admin.contract,
+          isKeeperRole ? sender : undefined,
+        )
+      : QueryKeys.Kyc.GET_KYC_HOOKS_AUTHORITY(chainId, hooks),
+    enabled: !!publicClient && (admin ? !isKeeperRole || !!sender : !!hooks),
+    queryFn: async (): Promise<Address | null> => {
+      const reader = publicClient as PublicClient
+      if (admin?.kind === "kycRegistry") {
+        const keeper = sender as Address
+        const allowed = await reader.readContract({
+          address: admin.contract,
+          abi: kycRegistryAbi,
+          functionName: "isKeeper",
+          args: [keeper],
+        })
+        return allowed ? keeper : null
+      }
+      if (admin?.kind === "kycFactory")
+        return reader.readContract({
+          address: admin.contract,
+          abi: kycRoleProviderFactoryAbi,
+          functionName: "administrator",
+        })
+      return reader.readContract({
         address: hooks as Address,
         abi: typechain.IOpenTermHooks__factory.abi,
         functionName: "borrower",
-      }),
+      })
+    },
     refetchInterval: 15_000,
   })
-
-  const sender = safe.connected ? safe.safe.safeAddress : address
   const canWrite =
     !authority.isError &&
     (isConnected || safe.connected) &&
@@ -143,6 +180,9 @@ export function useHooksTransaction({
         queryKey: QueryKeys.Kyc.GET_KYC_HOOKS_AUTHORITY(chainId),
       })
       client.invalidateQueries({
+        queryKey: QueryKeys.Kyc.GET_KYC_ADMIN_AUTHORITY(chainId),
+      })
+      client.invalidateQueries({
         queryKey: QueryKeys.Kyc.GET_KYC_CAPACITY(chainId),
       })
       client.invalidateQueries({
@@ -153,6 +193,18 @@ export function useHooksTransaction({
       })
       client.invalidateQueries({
         queryKey: QueryKeys.Kyc.GET_ROLE_PROVIDER_ATTACHMENT(chainId),
+      })
+      client.invalidateQueries({
+        queryKey: QueryKeys.Kyc.GET_KYC_POLICY_PAGE(chainId),
+      })
+      client.invalidateQueries({
+        queryKey: QueryKeys.Kyc.GET_KYC_POLICY_PROVIDER(chainId),
+      })
+      client.invalidateQueries({
+        queryKey: QueryKeys.Kyc.GET_KYC_REGISTERED_LENDERS(chainId),
+      })
+      client.invalidateQueries({
+        queryKey: QueryKeys.Kyc.GET_KYC_LENDER_BANK(chainId),
       })
       client.invalidateQueries({
         queryKey: QueryKeys.Borrower.GET_POLICY(chainId),
@@ -172,5 +224,5 @@ export function useHooksTransaction({
 
   const errorMessage = send.error ? describeError(send.error) : undefined
 
-  return { authority, canWrite, send, errorMessage, sender }
+  return { authority, canWrite, send, errorMessage, sender, isKeeperRole }
 }

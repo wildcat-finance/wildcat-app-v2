@@ -6,7 +6,17 @@ import {
   kycRoleProviderV2Abi,
   type KycBankPolicy,
 } from "@wildcatfi/wildcat-sdk"
-import { isAddress, zeroAddress, type Address, type PublicClient } from "viem"
+import {
+  encodeAbiParameters,
+  encodeFunctionData,
+  isAddress,
+  keccak256,
+  parseAbiParameters,
+  zeroAddress,
+  type Address,
+  type Hex,
+  type PublicClient,
+} from "viem"
 
 export type SelectedKycPolicy = { address: string; name: string }
 
@@ -18,7 +28,7 @@ export const validKycSelection = (policies: readonly SelectedKycPolicy[]) =>
   new Set(policies.map(({ address }) => address.toLowerCase())).size ===
     policies.length
 
-const POLICY_FLAGS = {
+export const POLICY_FLAGS = {
   verified: "admin.kyc.flags.verified",
   retail: "admin.kyc.flags.retail",
   accredited: "admin.kyc.flags.accredited",
@@ -28,6 +38,43 @@ const POLICY_FLAGS = {
   sourceSoma: "admin.kyc.flags.sourceSoma",
   sourceWildcat: "admin.kyc.flags.sourceWildcat",
 } as const
+
+export type PolicyFlag = keyof typeof POLICY_FLAGS
+export type FlagRule = "required" | "forbidden" | "ignored"
+export type FlagRules = Partial<Record<PolicyFlag, FlagRule>>
+export const policyFlags = Object.keys(POLICY_FLAGS) as PolicyFlag[]
+
+export function buildKycPolicy(rules: FlagRules): KycBankPolicy[] {
+  let requiredMask = 0n
+  let forbiddenMask: bigint = KycMasks.allRestrictions
+  policyFlags.forEach((flag) => {
+    if (rules[flag] === "required") requiredMask |= KycMasks[flag]
+    if (rules[flag] === "forbidden") forbiddenMask |= KycMasks[flag]
+  })
+  return [{ bank: KycBanks.core, requiredMask, forbiddenMask }]
+}
+
+const policyParameters = parseAbiParameters(
+  "(uint16 bank, uint256 requiredMask, uint256 forbiddenMask)[] policies",
+)
+
+export const getKycPolicyHash = (policies: readonly KycBankPolicy[]): Hex =>
+  keccak256(encodeAbiParameters(policyParameters, [policies]))
+
+export function buildDeployKycPolicyTx(
+  factory: Address,
+  name: string,
+  policies: readonly KycBankPolicy[],
+): { to: Address; data: Hex } {
+  return {
+    to: factory,
+    data: encodeFunctionData({
+      abi: kycRoleProviderFactoryAbi,
+      functionName: "deployRoleProvider",
+      args: [name, policies],
+    }),
+  }
+}
 
 export const RESTRICTION_FLAGS = {
   blacklisted: "admin.kyc.flags.blacklisted",
@@ -180,6 +227,56 @@ export async function readAttachableKycPolicies(
     name: names[i],
     banks: banks[i],
   }))
+}
+
+export const POLICIES_PER_PAGE = 8
+
+export async function readKycPolicyPage(
+  client: PublicClient,
+  factory: Address,
+  page: number,
+) {
+  const blockNumber = await client.getBlockNumber({ cacheTime: 0 })
+  const contract = {
+    address: factory,
+    abi: kycRoleProviderFactoryAbi,
+    blockNumber,
+  } as const
+  const count = await client.readContract({
+    ...contract,
+    functionName: "getRoleProvidersCount",
+  })
+  const size = BigInt(POLICIES_PER_PAGE)
+  const end = count - BigInt(page - 1) * size
+  const addresses =
+    end > 0n
+      ? await client.readContract({
+          ...contract,
+          functionName: "getRoleProviders",
+          args: [end > size ? end - size : 0n, end],
+        })
+      : []
+  const policies = await Promise.all(
+    [...addresses].reverse().map(async (address) => {
+      const provider = { address, abi: kycRoleProviderV2Abi } as const
+      const [name, banks, attachmentEnabled] = await client.multicall({
+        blockNumber,
+        allowFailure: false,
+        contracts: [
+          { ...provider, functionName: "name" },
+          { ...provider, functionName: "policies" },
+          {
+            address: factory,
+            abi: kycRoleProviderFactoryAbi,
+            functionName: "isProviderAttachmentEnabled",
+            args: [address],
+          },
+        ],
+      })
+      return { address, name, banks, attachmentEnabled }
+    }),
+  )
+  return { policies, pages: Number((count + size - 1n) / size) }
 }
 
 export const requiresVerified = (banks: readonly KycBankPolicy[]) =>

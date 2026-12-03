@@ -14,6 +14,15 @@ export function getKycFactoryAddress(chainId: number): Address | undefined {
   return getAddress(getDeploymentAddress(chainId, "KYCRoleProviderFactory"))
 }
 
+export function getKycRegistryAddress(chainId: number): Address | undefined {
+  if (
+    !isSupportedChainId(chainId) ||
+    !hasDeploymentAddress(chainId, "KYCRegistry")
+  )
+    return undefined
+  return getAddress(getDeploymentAddress(chainId, "KYCRegistry"))
+}
+
 export function getV2HooksFactoryAddress(chainId: number): Address | undefined {
   if (
     !isSupportedChainId(chainId) ||
