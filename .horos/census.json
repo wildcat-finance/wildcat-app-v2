@@ -7,8 +7,8 @@
       "suffix": ".js"
     },
     {
-      "boundary_bytes": 3633780,
-      "bytes": 3931677,
+      "boundary_bytes": 3633795,
+      "bytes": 3931697,
       "files": 18,
       "suffix": ".json"
     },
@@ -147,6 +147,6 @@
   ],
   "schema": 1,
   "tool": "horos",
-  "total_bytes": 22230828,
+  "total_bytes": 22230848,
   "total_files": 1418
 }
