@@ -37,19 +37,34 @@ export const MarketHeaderSkeleton = () => {
           <Box sx={MarketHeaderStatusRow}>
             <Skeleton
               variant="rounded"
-              width={190}
-              height={16}
+              width={165}
+              height={22}
+              sx={{ ...skeletonStyle, borderRadius: "999px" }}
               aria-label={t("marketDetails.header.loadingStatus")}
             />
           </Box>
         </Box>
 
-        <Box sx={MarketHeaderDetailsRow}>
-          <Skeleton height="24px" width="120px" sx={skeletonStyle} />
+        <Box
+          sx={{
+            ...MarketHeaderDetailsRow,
+            justifyContent: "space-between",
+          }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <Skeleton height="24px" width="120px" sx={skeletonStyle} />
+            <Skeleton height="22px" width="180px" sx={skeletonStyle} />
+          </Box>
           <Box
-            sx={{ display: "flex", alignItems: "center", padding: "2px 8px" }}
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "flex-end",
+              gap: "4px",
+            }}
           >
-            <Skeleton height="22px" width="220px" sx={skeletonStyle} />
+            <Skeleton height="22px" width="160px" sx={skeletonStyle} />
+            <Skeleton height="14px" width="140px" sx={skeletonStyle} />
           </Box>
         </Box>
       </Box>
@@ -88,23 +103,26 @@ export const ActionsRowSkeleton = () => (
   </Box>
 )
 
-export const TransactionCardsSkeleton = () => (
+export const TransactionCardsSkeleton = ({
+  height = "153px",
+}: {
+  height?: string
+}) => (
   <Box
     sx={{
       width: "100%",
-      maxWidth: "940px",
       display: "grid",
       gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-      gap: "20px",
+      gap: "12px",
     }}
   >
     <Skeleton
-      height="153px"
+      height={height}
       width="100%"
       sx={{ ...skeletonStyle, borderRadius: "20px" }}
     />
     <Skeleton
-      height="153px"
+      height={height}
       width="100%"
       sx={{ ...skeletonStyle, borderRadius: "20px" }}
     />
@@ -173,20 +191,21 @@ export const BorrowerTransactionsSkeleton = () => (
 )
 
 export const LenderTransactionsSkeleton = () => (
-  <Box>
+  <Box sx={{ width: "100%" }}>
     <ActionsRowSkeleton />
     <Divider sx={{ margin: "32px 0" }} />
-    <TransactionCardsSkeleton />
-    <Divider sx={{ margin: "32px 0 40px" }} />
-    <Box sx={{ ...sectionWidth, display: "flex", flexDirection: "column" }}>
-      <Skeleton height="32px" width="62%" sx={skeletonStyle} />
-      <Skeleton
-        height="20px"
-        width="46%"
-        sx={{ ...skeletonStyle, mt: "8px" }}
-      />
-    </Box>
-    <Divider sx={{ margin: "40px 0 32px" }} />
+    <TransactionCardsSkeleton height="280px" />
+    <Skeleton
+      height="120px"
+      width="100%"
+      sx={{ ...skeletonStyle, borderRadius: "12px", mt: "12px" }}
+    />
+    <Skeleton
+      height="52px"
+      width="100%"
+      sx={{ ...skeletonStyle, borderRadius: "12px", mt: "12px" }}
+    />
+    <Divider sx={{ margin: "28px 0" }} />
     <BarChartSkeleton legendCards={3} />
   </Box>
 )

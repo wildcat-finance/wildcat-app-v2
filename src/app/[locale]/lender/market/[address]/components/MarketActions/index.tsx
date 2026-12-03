@@ -1,12 +1,13 @@
 import * as React from "react"
 
-import { Box, Button, Divider, Typography } from "@mui/material"
+import { Box, Button, Divider, SvgIcon, Typography } from "@mui/material"
 import {
   DepositStatus,
   MarketAccount,
   QueueWithdrawalStatus,
 } from "@wildcatfi/wildcat-sdk"
 import humanizeDuration from "humanize-duration"
+import Link from "next/link"
 import { useTranslation } from "react-i18next"
 import { useAccount } from "wagmi"
 
@@ -16,13 +17,15 @@ import { ClaimModal } from "@/app/[locale]/lender/market/[address]/components/Mo
 import { DepositModal } from "@/app/[locale]/lender/market/[address]/components/Modals/DepositModal"
 import { WithdrawModal } from "@/app/[locale]/lender/market/[address]/components/Modals/WithdrawModal"
 import { useAddToken } from "@/app/[locale]/lender/market/[address]/hooks/useAddToken"
+import TelegramIcon from "@/assets/icons/telegram_icon.svg"
 import { MarketMoreMenu } from "@/components/MarketMoreMenu"
 import { MarketTelegramButton } from "@/components/MarketTelegramButton"
-import { PeriodicWithdrawalCycle } from "@/components/PeriodicWithdrawalCycle"
-import { PeriodicWithdrawalWindowNotice } from "@/components/PeriodicWithdrawalWindowNotice"
+import { PeriodicWithdrawalScheduleCard } from "@/components/PeriodicWithdrawalScheduleCard"
+import { PeriodicWithdrawalWindowBanner } from "@/components/PeriodicWithdrawalWindowBanner"
 import { RevolvingAprCurve } from "@/components/RevolvingAprCurve"
 import { toastError } from "@/components/Toasts"
 import { TransactionBlock } from "@/components/TransactionBlock"
+import { EXTERNAL_LINKS } from "@/constants/external-links"
 import { WITHDRAWAL_UNAVAILABLE_KEY } from "@/constants/i18nKeys"
 import { useDepositAgreementGate } from "@/hooks/useDepositAgreementGate"
 import { useEthersProvider } from "@/hooks/useEthersSigner"
@@ -97,7 +100,7 @@ export const MarketActions = ({
   const { t } = useTranslation()
   const { market } = marketAccount
   const isRevolving = isRevolvingAprMarket(market)
-  const showIndicators = Boolean(market.periodicHooksConfig) || isRevolving
+  const isPeriodic = Boolean(market.periodicHooksConfig)
   const { isTestnet } = useSelectedNetwork()
   const { address } = useAccount()
   const { publicClient } = useEthersProvider({ chainId: market.chainId })
@@ -238,6 +241,17 @@ export const MarketActions = ({
     gracePeriod: t(
       "marketDetails.lender.transactions.withdraw.rows.gracePeriod",
     ),
+    schedule: t("marketDetails.lender.transactions.withdraw.rows.schedule"),
+    formatScheduleValue: (window, period) =>
+      t("marketDetails.lender.transactions.withdraw.rows.scheduleValue", {
+        window,
+        period,
+      }),
+    formatAprAfterDepositLabel: (amount, symbol) =>
+      t("marketDetails.lender.transactions.deposit.rows.aprAfterDeposit", {
+        amount,
+        symbol,
+      }),
   })
 
   return (
@@ -263,260 +277,318 @@ export const MarketActions = ({
 
       <Divider sx={{ margin: "32px 0" }} />
 
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: showIndicators
-            ? "minmax(0, 1fr) 32.3cqw"
-            : "minmax(0, 1fr)",
-          width: showIndicators ? "calc(100% + 32.3cqw)" : "100%",
-          alignItems: "center",
-        }}
-      >
-        <Box sx={{ gridColumn: 1, minWidth: 0 }}>
-          <Box sx={TransactionsContainer}>
-            {accessState === "authorized" && (
-              <TransactionBlock
-                title={t("marketDetails.lender.transactions.deposit.title")}
-                tooltip={t("marketDetails.lender.transactions.deposit.tooltip")}
-                amount={formatTokenWithCommas(marketAccount.maximumDeposit)}
-                asset={market.underlyingToken.symbol}
-                status={
-                  kycDepositDenied
-                    ? t("marketDetails.lender.kyc.lenderHint")
-                    : undefined
-                }
-                rows={depositRows}
-              >
-                {(() => {
-                  if (showFaucet) {
-                    return <FaucetButton marketAccount={marketAccount} />
-                  }
-                  if (hideDeposit) return null
-
-                  if (agreementGate.state === "loading") {
-                    return (
-                      <Box sx={DepositStatusContainer}>
-                        <Typography variant="text3" color={COLORS.santasGrey}>
-                          {t("marketDetails.lender.agreementGate.loading")}
-                        </Typography>
-                      </Box>
-                    )
-                  }
-
-                  if (agreementGate.state === "error") {
-                    return (
-                      <Box sx={DepositStatusContainer}>
-                        <Typography variant="text3" color={COLORS.santasGrey}>
-                          {t("marketDetails.lender.couldnTLoadAgreementData")}
-                        </Typography>
-                        <Button
-                          variant="contained"
-                          size="small"
-                          sx={{ alignSelf: "flex-start" }}
-                          onClick={() => {
-                            toastError(
-                              t(
-                                "marketDetails.lender.agreementGate.retryToast",
-                              ),
-                            )
-                            agreementGate.retry().catch(() => undefined)
-                          }}
-                        >
-                          {t("marketDetails.lender.retryAgreementData")}
-                        </Button>
-                      </Box>
-                    )
-                  }
-
-                  if (
-                    agreementGate.state === "requires-borrower-mla-selection"
-                  ) {
-                    return (
-                      <Box sx={DepositStatusContainer}>
-                        <Typography variant="text3" sx={{ fontWeight: 600 }}>
-                          {t("marketDetails.lender.agreementSelectionRequired")}
-                        </Typography>
-                        <Typography variant="text4" color={COLORS.santasGrey}>
-                          {t(
-                            "marketDetails.lender.borrowerMustCompleteMarketS",
-                          )}
-                        </Typography>
-                      </Box>
-                    )
-                  }
-
-                  if (agreementGate.state === "requires-mla-signature") {
-                    return (
-                      <Box sx={DepositStatusContainer}>
-                        <Typography variant="text3" sx={{ fontWeight: 600 }}>
-                          {t(
-                            "marketDetails.lender.loanAgreementSignatureRequired",
-                          )}
-                        </Typography>
-                        <Typography variant="text4" color={COLORS.santasGrey}>
-                          {t(
-                            "marketDetails.lender.signMlaBeforeDepositingInto",
-                          )}
-                        </Typography>
-                      </Box>
-                    )
-                  }
-
-                  return (
-                    <DepositModal
-                      marketAccount={marketAccount}
-                      borrowerPenaltyWarningState={borrowerPenaltyWarningState}
-                      refreshBorrowerPenaltyWarning={
-                        refreshBorrowerPenaltyWarning
-                      }
-                      isMarketDefaulted={isMarketDefaulted}
-                      isDefaultStatusUnknown={isDefaultStatusUnknown}
-                    />
-                  )
-                })()}
-              </TransactionBlock>
-            )}
-
+      <Box sx={{ width: "100%", minWidth: 0 }}>
+        <Box sx={TransactionsContainer}>
+          {accessState === "authorized" && (
             <TransactionBlock
-              title={t("marketDetails.lender.transactions.withdraw.title")}
-              tooltip={t(
-                market.periodicHooksConfig
-                  ? "marketDetails.lender.transactions.withdraw.periodicTooltip"
-                  : "marketDetails.lender.transactions.withdraw.tooltip",
-              )}
-              amount={
-                isTooSmallMarketBalance
-                  ? `< 0.00001`
-                  : formatTokenWithCommas(combinedAvailable)
-              }
+              title={t("marketDetails.lender.transactions.deposit.title")}
+              tooltip={t("marketDetails.lender.transactions.deposit.tooltip")}
+              amount={formatTokenWithCommas(marketAccount.maximumDeposit)}
               asset={market.underlyingToken.symbol}
-              subtitle={
-                hasWrappedPosition && wrappedAvailable
-                  ? t("marketDetails.lender.transactions.withdraw.split", {
-                      direct: formatTokenWithCommas(
-                        marketAccount.marketBalance,
-                      ),
-                      wrapped: formatTokenWithCommas(wrappedAvailable),
-                    })
+              status={
+                kycDepositDenied
+                  ? t("marketDetails.lender.kyc.lenderHint")
                   : undefined
               }
-              status={withdrawalUnavailableText}
-              rows={withdrawRows}
+              extraContent={
+                isRevolving ? <RevolvingAprCurve market={market} /> : undefined
+              }
+              rows={depositRows}
             >
-              {withdrawalActionState === "ready" && (
-                <WithdrawModal
-                  marketAccount={marketAccount}
-                  wrapper={wrapper}
-                  hasWrapper={hasWrapper}
-                />
-              )}
+              {(() => {
+                if (showFaucet) {
+                  return <FaucetButton marketAccount={marketAccount} />
+                }
+                if (hideDeposit) return null
+
+                if (agreementGate.state === "loading") {
+                  return (
+                    <Box sx={DepositStatusContainer}>
+                      <Typography variant="text3" color={COLORS.santasGrey}>
+                        {t("marketDetails.lender.agreementGate.loading")}
+                      </Typography>
+                    </Box>
+                  )
+                }
+
+                if (agreementGate.state === "error") {
+                  return (
+                    <Box sx={DepositStatusContainer}>
+                      <Typography variant="text3" color={COLORS.santasGrey}>
+                        {t("marketDetails.lender.couldnTLoadAgreementData")}
+                      </Typography>
+                      <Button
+                        variant="contained"
+                        size="small"
+                        sx={{ alignSelf: "flex-start" }}
+                        onClick={() => {
+                          toastError(
+                            t("marketDetails.lender.agreementGate.retryToast"),
+                          )
+                          agreementGate.retry().catch(() => undefined)
+                        }}
+                      >
+                        {t("marketDetails.lender.retryAgreementData")}
+                      </Button>
+                    </Box>
+                  )
+                }
+
+                if (agreementGate.state === "requires-borrower-mla-selection") {
+                  return (
+                    <Box sx={DepositStatusContainer}>
+                      <Typography variant="text3" sx={{ fontWeight: 600 }}>
+                        {t("marketDetails.lender.agreementSelectionRequired")}
+                      </Typography>
+                      <Typography variant="text4" color={COLORS.santasGrey}>
+                        {t("marketDetails.lender.borrowerMustCompleteMarketS")}
+                      </Typography>
+                    </Box>
+                  )
+                }
+
+                if (agreementGate.state === "requires-mla-signature") {
+                  return (
+                    <Box sx={DepositStatusContainer}>
+                      <Typography variant="text3" sx={{ fontWeight: 600 }}>
+                        {t(
+                          "marketDetails.lender.loanAgreementSignatureRequired",
+                        )}
+                      </Typography>
+                      <Typography variant="text4" color={COLORS.santasGrey}>
+                        {t("marketDetails.lender.signMlaBeforeDepositingInto")}
+                      </Typography>
+                    </Box>
+                  )
+                }
+
+                return (
+                  <DepositModal
+                    marketAccount={marketAccount}
+                    borrowerPenaltyWarningState={borrowerPenaltyWarningState}
+                    refreshBorrowerPenaltyWarning={
+                      refreshBorrowerPenaltyWarning
+                    }
+                    isMarketDefaulted={isMarketDefaulted}
+                    isDefaultStatusUnknown={isDefaultStatusUnknown}
+                  />
+                )
+              })()}
             </TransactionBlock>
-          </Box>
+          )}
+
+          <TransactionBlock
+            title={t("marketDetails.lender.transactions.withdraw.title")}
+            tooltip={t(
+              market.periodicHooksConfig
+                ? "marketDetails.lender.transactions.withdraw.periodicTooltip"
+                : "marketDetails.lender.transactions.withdraw.tooltip",
+            )}
+            amount={
+              isTooSmallMarketBalance
+                ? `< 0.00001`
+                : formatTokenWithCommas(combinedAvailable)
+            }
+            asset={market.underlyingToken.symbol}
+            subtitle={
+              hasWrappedPosition && wrappedAvailable
+                ? t("marketDetails.lender.transactions.withdraw.split", {
+                    direct: formatTokenWithCommas(marketAccount.marketBalance),
+                    wrapped: formatTokenWithCommas(wrappedAvailable),
+                  })
+                : undefined
+            }
+            status={
+              isPeriodic && withdrawalActionState === "withdrawal-window-closed"
+                ? undefined
+                : withdrawalUnavailableText
+            }
+            extraContent={
+              isPeriodic ? (
+                <Box
+                  sx={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "12px",
+                  }}
+                >
+                  <PeriodicWithdrawalWindowBanner
+                    market={market}
+                    openSubtitleMode="nextWindow"
+                  />
+
+                  {periodicWindowClosed && (
+                    <Box
+                      sx={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "flex-start",
+                        gap: "8px",
+                      }}
+                    >
+                      <Typography
+                        sx={{
+                          fontSize: "12px",
+                          lineHeight: "16px",
+                          fontWeight: 600,
+                          color: COLORS.blackRock,
+                        }}
+                      >
+                        {t(
+                          "marketDetails.lender.transactions.withdraw.periodicWindow.whyClosedTitle",
+                        )}
+                      </Typography>
+                      <Typography
+                        sx={{
+                          fontSize: "12px",
+                          lineHeight: "18px",
+                          fontWeight: 500,
+                          color: COLORS.manate,
+                        }}
+                      >
+                        {t(
+                          "marketDetails.lender.transactions.withdraw.periodicWindow.whyClosedBody",
+                        )}
+                      </Typography>
+                      <Button
+                        component={Link}
+                        href={EXTERNAL_LINKS.TELEGRAM_BOT}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        variant="contained"
+                        size="small"
+                        sx={{
+                          backgroundColor: COLORS.ultramarineBlue,
+                          color: COLORS.white,
+                          borderRadius: "8px",
+                          padding: "6px 14px",
+                          fontSize: "12px",
+                          lineHeight: "16px",
+                          fontWeight: 600,
+                          textTransform: "none",
+                          boxShadow: "none",
+                          gap: "6px",
+                          "&:hover": {
+                            backgroundColor: COLORS.blueRibbon,
+                            boxShadow: "none",
+                          },
+                        }}
+                      >
+                        {t(
+                          "marketDetails.lender.transactions.withdraw.periodicWindow.remindMeInBot",
+                        )}
+                        <SvgIcon
+                          aria-hidden="true"
+                          sx={{
+                            fontSize: "14px",
+                            "& path": { fill: COLORS.white },
+                          }}
+                        >
+                          <TelegramIcon />
+                        </SvgIcon>
+                      </Button>
+                    </Box>
+                  )}
+                </Box>
+              ) : undefined
+            }
+            rows={withdrawRows}
+          >
+            {(() => {
+              if (withdrawalActionState === "ready") {
+                return (
+                  <WithdrawModal
+                    marketAccount={marketAccount}
+                    wrapper={wrapper}
+                    hasWrapper={hasWrapper}
+                  />
+                )
+              }
+              if (
+                isPeriodic &&
+                withdrawalActionState === "withdrawal-window-closed"
+              ) {
+                return (
+                  <Button
+                    variant="contained"
+                    size="large"
+                    disabled
+                    sx={{ width: "152px" }}
+                  >
+                    {t("marketDetails.lender.transactions.withdraw.button")}
+                  </Button>
+                )
+              }
+              return null
+            })()}
+          </TransactionBlock>
         </Box>
 
-        {showIndicators && (
-          <Box
-            component="aside"
-            sx={{
-              gridColumn: 2,
-              padding: "0 24px",
-              display: "flex",
-              justifyContent: "center",
-              minWidth: 0,
-            }}
-          >
-            {market.periodicHooksConfig ? (
-              <Box
-                sx={{
-                  width: "100%",
-                  maxWidth: isRevolving ? "280px" : "340px",
-                }}
-              >
-                <PeriodicWithdrawalCycle market={market} />
-              </Box>
-            ) : (
-              <RevolvingAprCurve market={market} />
-            )}
+        {isPeriodic && (
+          <Box sx={{ marginTop: "12px" }}>
+            <PeriodicWithdrawalScheduleCard market={market} />
           </Box>
         )}
 
-        <Box sx={{ gridColumn: 1, alignSelf: "start" }}>
-          {periodicWindowClosed && !combinedAvailable.raw.isZero() && (
-            <PeriodicWithdrawalWindowNotice
-              market={market}
-              sx={{ marginTop: "12px" }}
-            />
-          )}
-          <Divider sx={{ margin: "32px 0 40px" }} />
-
-          <Box width="100%" display="flex" flexDirection="column">
-            <Typography variant="title3">{getWithdrawalsStatus()}</Typography>
+        <Box
+          sx={{
+            width: "100%",
+            boxSizing: "border-box",
+            marginTop: "12px",
+            padding: "12px 16px",
+            borderRadius: "12px",
+            border: `1px solid ${COLORS.athensGrey}`,
+            backgroundColor: COLORS.white,
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "12px",
+          }}
+        >
+          <Box sx={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+            <Typography
+              variant="text2"
+              sx={{ fontWeight: 500, color: COLORS.blackRock }}
+            >
+              {getWithdrawalsStatus()}
+            </Typography>
             {isClaimableZero && (
-              <Typography
-                variant="text3"
-                color={COLORS.santasGrey}
-                marginTop="8px"
-              >
+              <Typography variant="text4" color={COLORS.santasGrey}>
                 {t("marketDetails.lender.withdrawalsAlert.subtitle")}
               </Typography>
             )}
-
-            {(!isOngoingWDsZero || !isClaimableZero) && (
-              <Box
-                sx={{
-                  height: "27.95px",
-                  display: "flex",
-                  gap: "6px",
-                  marginTop: "24px",
-                }}
-              >
-                {!isOngoingWDsZero && (
-                  <Button
-                    variant="contained"
-                    color="secondary"
-                    size="small"
-                    sx={{ width: "fit-content" }}
-                    onClick={handleChangeSection}
-                  >
-                    {t("common.buttons.goToWithdrawals")}
-                  </Button>
-                )}
-
-                {!isClaimableZero && (
-                  <ClaimModal market={market} withdrawals={withdrawals} />
-                )}
-              </Box>
-            )}
           </Box>
 
-          <Divider sx={{ margin: "40px 0 32px" }} />
-        </Box>
-
-        {market.periodicHooksConfig && isRevolving && (
-          <Box
-            component="aside"
-            sx={{
-              gridColumn: 2,
-              alignSelf: "start",
-              padding: "16px 24px 24px",
-              display: "flex",
-              justifyContent: "center",
-              minWidth: 0,
-            }}
-          >
+          {(!isOngoingWDsZero || !isClaimableZero) && (
             <Box
               sx={{
-                width: "100%",
-                maxWidth: "320px",
-                borderTop: `1px solid ${COLORS.whiteLilac}`,
-                paddingTop: "20px",
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                flexShrink: 0,
               }}
             >
-              <RevolvingAprCurve market={market} />
+              {!isOngoingWDsZero && (
+                <Button
+                  variant="contained"
+                  color="secondary"
+                  size="small"
+                  sx={{ width: "fit-content" }}
+                  onClick={handleChangeSection}
+                >
+                  {t("common.buttons.goToWithdrawals")}
+                </Button>
+              )}
+
+              {!isClaimableZero && (
+                <ClaimModal market={market} withdrawals={withdrawals} />
+              )}
             </Box>
-          </Box>
-        )}
+          )}
+        </Box>
+
+        <Divider sx={{ margin: "28px 0" }} />
       </Box>
     </>
   )

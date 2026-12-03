@@ -334,9 +334,7 @@
         },
         "newPolicy": "NEW POLICY",
         "periodic": {
-          "durationUnits": "Duration units",
           "everyPeriod": "Repeats every",
-          "firstOpening": "First opening (UTC)",
           "firstWindowStart": {
             "label": "First Withdrawal Window [UTC]",
             "placeholder": "Select date and time (UTC)"
@@ -344,17 +342,21 @@
           "periodDuration": {
             "glossary": "How often a withdrawal window recurs — the gap from the start of one window to the start of the next. Must be longer than the withdrawal window."
           },
-          "nextWindow": "Next opening",
-          "periodLabel": "Every {{period}}",
           "previewAccessible": "Withdrawals open at {{start}}, close at {{end}}, and open again at {{next}}. The period is {{period}}.",
           "previewIncomplete": "Enter a valid first opening, period and withdrawal window to preview the schedule.",
-          "requestsClosed": "Withdrawals closed",
-          "requestsOpen": "Withdrawals open",
           "requestWindow": "Open for",
           "sectionTitle": "Withdrawal Schedule",
           "withdrawalWindowDuration": {
             "glossary": "How long each withdrawal window stays open. Lenders can only queue withdrawals while a window is open; it must be shorter than the withdrawal period."
-          }
+          },
+          "firstOpeningUtc": "First opening (UTC)",
+          "periodUnitLabel": "Period duration unit",
+          "windowUnitLabel": "Request window unit",
+          "windowSegment": "Window {{duration}}",
+          "closedSegment": "Closed {{duration}}",
+          "summarySentence": "Lenders can request withdrawals for {{window}}, every {{period}}, starting {{start}}.",
+          "fixFieldsToPreview": "Fix the highlighted fields to preview the schedule",
+          "fillFieldsToPreview": "Fill in the fields below to preview the schedule"
         },
         "policy": {
           "glossary": "Rules defining loan type (open/fixed term) and access requirements.",
@@ -1019,7 +1021,8 @@
           "afterTransaction": " after this transaction",
           "borrow": "Borrow",
           "borrowSum": "Borrow Sum",
-          "interestRemaining": "Interest Remaining"
+          "interestRemaining": "Interest Remaining",
+          "aprAfterBorrowing": "APR after borrowing {{amount}} {{symbol}}"
         },
         "capacity": {
           "current": "Current Capacity"
@@ -1098,6 +1101,21 @@
       },
       "wrapper": {
         "checkingStatus": "Checking wrapper status..."
+      },
+      "periodicWindow": {
+        "requestedInWindow": "Requested in this window",
+        "requestedInLastWindow": "Requested in last window",
+        "lendersCount_one": "{{count}} lender",
+        "lendersCount_other": "{{count}} lenders",
+        "newRequests": "New Requests",
+        "keepReady": "Keep ready",
+        "keepReadyBy": "Keep ready by {{date}}",
+        "requestedMinusReserves": "Requested minus reserves",
+        "keepReadyTooltip": "Requests made in this window are processed when it closes. If reserves can't cover them, the unpaid part goes to the withdrawal queue and the grace period ({{gracePeriod}}) starts.",
+        "paidOut": "Paid out",
+        "stillOwed": "Still owed to lenders",
+        "inWithdrawalQueue": "In the withdrawal queue",
+        "repayQueueHint": "Repay {{amount}} to clear the queue before the grace period ({{gracePeriod}}) ends. New requests can only come in during the next window."
       }
     },
     "lender": {
@@ -1226,9 +1244,12 @@
             "subtitle": "Projected interest at the current base APR of",
             "thirtyDays": "In 30 days",
             "title": "Earning Calculator",
-            "tooltip": "Estimated interest your deposit would earn at the current base APR."
+            "tooltip": "Estimated interest your deposit would earn at the current base APR.",
+            "variableSubtitle": "Projected at {{apr}}%, the APR after your deposit. The APR is variable.",
+            "variableDisclaimer": "Estimates only. Actual returns may change with future APR adjustments or delinquency events"
           },
-          "title": "Deposit"
+          "title": "Deposit",
+          "aprAfterDepositing": "APR after depositing {{amount}} {{symbol}}"
         },
         "withdraw": {
           "title": "Withdraw"
@@ -1282,7 +1303,8 @@
           "periodicWindowNotice": "This is a periodic market: withdrawal requests are only available during scheduled withdrawal windows.",
           "rows": {
             "minimumDeposit": "Minimum deposit",
-            "walletBalance": "Wallet balance"
+            "walletBalance": "Wallet balance",
+            "aprAfterDeposit": "APR after a {{amount}} {{symbol}} deposit"
           },
           "title": "Available To Deposit",
           "tooltip": "The amount of the underlying asset held by the address you are connected with.",
@@ -1325,7 +1347,10 @@
           "periodicTooltip": "The amount of underlying asset debt that the connected address can request for withdrawal. Periodic markets accept withdrawal requests only during scheduled withdrawal windows.",
           "periodicWindow": {
             "closed": "Withdrawals are only available during this market's withdrawal window.",
-            "nextStart": "Next window opens {{date}} ({{countdown}})"
+            "nextStart": "Next window opens {{date}} ({{countdown}})",
+            "whyClosedTitle": "Why can't I withdraw now?",
+            "whyClosedBody": "You can request a withdrawal only while the window is open. Funds already processed stay claimable.",
+            "remindMeInBot": "Get reminded in Telegram"
           },
           "proposed": {
             "subtitle": "Your Safe needs {{count}} signatures before this withdrawal is queued.",
@@ -1344,7 +1369,9 @@
           },
           "rows": {
             "cycle": "Withdrawal cycle",
-            "gracePeriod": "Grace period"
+            "gracePeriod": "Grace period",
+            "schedule": "Schedule",
+            "scheduleValue": "{{window}} window, every {{period}}"
           },
           "split": "{{direct}} direct · ≈ {{wrapped}} wrapped",
           "splitDirect": "{{amount}} direct",
@@ -1459,11 +1486,13 @@
     "shared": {
       "aprCurve": {
         "accessible": "Current lender APR is {{current}}% at {{utilization}}% utilization. At the current rates, lender APR ranges from {{minimum}}% at zero utilization to {{maximum}}% at full utilization.",
-        "atUtilization": "{{utilization}}% of deposits drawn",
         "penalty": "Includes {{apr}}% penalty APR",
         "tooltip": "Utilization is the share of deposited capital drawn by the borrower, not the share of market capacity filled by deposits. Lender APR combines commitment APR on all deposits with utilization APR weighted by the drawn share, plus any active penalty APR. The curve uses the current configured rates; it is not a historical chart.",
         "unavailable": "APR data unavailable",
-        "utilization": "Drawn share of deposits"
+        "subtitle": "Rises as the borrower draws more of the deposits",
+        "nowDrawnBadge": "{{apr}}% now · {{utilization}}% drawn",
+        "zeroDrawn": "0% drawn",
+        "fullDrawn": "100% drawn"
       },
       "withdrawalCycle": {
         "accessible": "{{phase}}. {{remaining}} remaining in this phase. Each cycle has {{open}} open and {{closed}} closed to withdrawals.",
@@ -1545,6 +1574,33 @@
         "noOngoing": "No ongoing withdrawals in the current cycle.",
         "noOutstanding": "No outstanding withdrawals from previous cycles.",
         "openWithdrawals": "Open Withdrawals"
+      },
+      "windowBanner": {
+        "openTitle": "Withdrawal window open",
+        "closedTitle": "Withdrawal window closed",
+        "nextWindow": "Next window {{date}}",
+        "closesAt": "Closes {{date}}",
+        "opensAt": "Opens {{date}}",
+        "closesIn": "Closes in {{countdown}}",
+        "opensIn": "Opens in {{countdown}}"
+      },
+      "withdrawalSchedule": {
+        "title": "Withdrawal schedule",
+        "summaryOpened": "Lenders can request withdrawals for {{window}}, every {{period}}. First window opened",
+        "summaryStarts": "Lenders can request withdrawals for {{window}}, every {{period}}. First window opens",
+        "now": "Now",
+        "closedDuration": "Closed · {{duration}}",
+        "windowDuration": "Window · {{duration}}",
+        "openDuration": "Open · {{duration}}"
+      },
+      "aprHistory": {
+        "title": "APR and borrowing over time",
+        "subtitle": "APR moves with the share of deposits the borrower draws",
+        "lenderAprAxis": "Lender APR, %",
+        "drawnAxis": "Drawn by the borrower, {{symbol}}",
+        "nowLabel": "{{apr}}% now",
+        "tooltipApr": "Lender APR   {{apr}}%",
+        "tooltipDrawn": "Drawn   {{amount}} {{symbol}} ({{percent}}% of deposits)"
       }
     },
     "repayment": {
@@ -1689,7 +1745,11 @@
     "header": {
       "fixedTerm": "Fixed term",
       "openTerm": "Open term",
-      "loadingStatus": "Loading market status"
+      "loadingStatus": "Loading market status",
+      "currentApr": "Current APR",
+      "currentLenderApr": "Current lender APR",
+      "aprNow": "{{apr}}% now",
+      "aprBreakdown": "Commitment {{commitment}}% · Draw {{draw}}%"
     },
     "exportInfo": "Export Market Info",
     "wrapper": {

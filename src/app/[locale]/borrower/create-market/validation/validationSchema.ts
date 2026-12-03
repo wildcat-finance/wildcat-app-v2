@@ -182,11 +182,12 @@ export const getPeriodicTermIssues = (
         message: "First withdrawal window start must be set",
       })
     }
+  } else if (firstWithdrawalWindowStart < now) {
+    issues.push({
+      path: "firstWithdrawalWindowStart",
+      message: "Start date is in the past",
+    })
   } else if (
-    // The contract (`PeriodicTermHooks._validatePeriodicTerm`) does NOT require
-    // the start to be in the future — it is only the recurring-schedule anchor,
-    // and a past anchor is projected forward to the next window. The only timing
-    // rule is that the next window lands within `MaximumInitialWithdrawalWindowDelay`.
     firstWithdrawalWindowStart >
     now + PERIODIC_TERM_LIMITS.maxInitialDelaySeconds
   ) {
@@ -241,7 +242,9 @@ export const getPeriodicTermIssues = (
   ) {
     issues.push({
       path: "withdrawalWindowDuration",
-      message: "Withdrawal window must be shorter than the withdrawal period",
+      message: `Can't be longer than the period (${formatDurationFromSeconds(
+        periodDuration,
+      )})`,
     })
   }
 

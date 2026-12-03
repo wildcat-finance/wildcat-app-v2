@@ -16,6 +16,7 @@ import { MobileLenderBanner } from "@/app/[locale]/lender/market/[address]/compo
 import { MobileMarketActions } from "@/app/[locale]/lender/market/[address]/components/mobile/MobileMarketActions"
 import { MobileMlaAlert } from "@/app/[locale]/lender/market/[address]/components/mobile/MobileMlaAlert"
 import { MobileMlaModal } from "@/app/[locale]/lender/market/[address]/components/mobile/MobileMlaModal/MobileMlaModal"
+import { MobilePthRcfCards } from "@/app/[locale]/lender/market/[address]/components/mobile/MobilePthRcfCards"
 import { DepositModal } from "@/app/[locale]/lender/market/[address]/components/Modals/DepositModal"
 import { MobileMarketDescriptionModal } from "@/app/[locale]/lender/market/[address]/components/Modals/MobileMarketDescriptionModal"
 import { MobileMarketHistoryModal } from "@/app/[locale]/lender/market/[address]/components/Modals/MobileMarketHistoryModal"
@@ -40,10 +41,7 @@ import {
   MarketRecordsSkeleton,
 } from "@/components/MarketDetailSkeletons"
 import { MarketHeader } from "@/components/MarketHeader"
-import {
-  hasMarketIndicators,
-  MarketIndicators,
-} from "@/components/MarketIndicators"
+import { hasMarketIndicators } from "@/components/MarketIndicators"
 import { MarketParameters } from "@/components/MarketParameters"
 import { MobileConnectWallet } from "@/components/MobileConnectWallet"
 import { PaginatedMarketRecordsTable } from "@/components/PaginatedMarketRecordsTable"
@@ -51,6 +49,7 @@ import { useIdlePrefetchMarketRecords } from "@/components/PaginatedMarketRecord
 import { PendingAprReductionBanner } from "@/components/PendingAprReductionBanner"
 import { ProfileSection } from "@/components/Profile/ProfileSection"
 import { METRIC_BASIS } from "@/components/Profile/shared/metricBasis"
+import { RevolvingAprHistoryChart } from "@/components/RevolvingAprHistoryChart"
 import { WrapperSkeleton } from "@/components/WrapDebtToken/WrapperSkeleton"
 import { analyticsUiEnabled } from "@/config/featureFlags"
 import { useMarketDestinations } from "@/hooks/destinations/useDestinations"
@@ -110,6 +109,7 @@ import { useMarketDelinquencyHistory } from "./hooks/useMarketDelinquencyHistory
 import {
   LenderBannerWrapper,
   MarketContentColumn,
+  MarketPageContainer,
   SectionContainer,
 } from "./style"
 import {
@@ -739,7 +739,7 @@ export default function LenderMarketDetails({
 
   if (isLoading && !isMobile)
     return (
-      <Box>
+      <Box sx={MarketPageContainer(theme)}>
         <MarketHeaderSkeleton />
 
         <Box sx={MarketContentColumn(theme)}>
@@ -948,17 +948,7 @@ export default function LenderMarketDetails({
           />
 
           {hasMarketIndicators(market) && (
-            <Box
-              sx={{
-                display: "flex",
-                justifyContent: "center",
-                padding: "20px 24px",
-                backgroundColor: COLORS.white,
-                borderRadius: "14px",
-              }}
-            >
-              <MarketIndicators market={market} />
-            </Box>
+            <MobilePthRcfCards market={market} marketAccount={marketAccount} />
           )}
 
           {marketAccount && !isWithdrawalsLoading && (
@@ -1131,30 +1121,13 @@ export default function LenderMarketDetails({
     !isTransactionsLoading
 
   return (
-    <Box sx={{ position: "relative", containerType: "inline-size" }}>
+    <Box sx={MarketPageContainer(theme)}>
       <MarketHeader
         market={market}
         mla={mla}
         hasMarketDescription={hasMarketDescription}
         isLiveMarketReady={hasLiveMarket}
       />
-
-      {hasMarketIndicators(market) && !showDesktopMarketActions && (
-        <Box
-          sx={{
-            position: "absolute",
-            top: "50%",
-            transform: "translateY(-50%)",
-            right: 0,
-            width: "32.3%",
-            padding: "0 24px",
-            display: "flex",
-            justifyContent: "center",
-          }}
-        >
-          <MarketIndicators market={market} />
-        </Box>
-      )}
 
       {isConnected && isDifferentChain && (
         <SwitchChainAlert desiredChainId={market?.chainId} />
@@ -1310,6 +1283,9 @@ export default function LenderMarketDetails({
                 hasWrapper={hasWrapper}
                 additionalItems={additionalParameterItems}
               />
+              <Box sx={{ marginTop: "24px" }}>
+                <RevolvingAprHistoryChart market={market} />
+              </Box>
             </Box>
           )}
 

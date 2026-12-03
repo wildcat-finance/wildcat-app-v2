@@ -30,7 +30,11 @@ import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
 import { lh, pxToRem } from "@/theme/units"
 import { buildBorrowerProfileHref, trimAddress } from "@/utils/formatters"
-import { getConfiguredAprLabelKey } from "@/utils/marketApr"
+import {
+  getConfiguredAprLabelKey,
+  getMarketAprDisplayBips,
+  isRevolvingAprMarket,
+} from "@/utils/marketApr"
 import { getMarketStatusChip, MarketStatus } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
 import { isBorrowerContextPath } from "@/utils/profileRoutes"
@@ -120,6 +124,16 @@ export const MarketHeader = ({
     [HooksKind.Unknown]: "marketDetails.header.openTerm",
   }[termKind]
   const baseApr = (market.annualInterestBips / 100).toFixed(2)
+  const isRevolving = isRevolvingAprMarket(market)
+  const aprDisplay = getMarketAprDisplayBips(market)
+  const currentLenderApr = (
+    aprDisplay.currentEffectiveLenderAprBips / 100
+  ).toFixed(2)
+  const commitmentApr =
+    aprDisplay.commitmentAprBips !== undefined
+      ? (aprDisplay.commitmentAprBips / 100).toFixed(2)
+      : undefined
+  const drawApr = (aprDisplay.configuredAprBips / 100).toFixed(2)
 
   const statusChips = marketStatus ? (
     <>
@@ -209,7 +223,8 @@ export const MarketHeader = ({
           <Box
             sx={{
               display: "flex",
-              gap: "8px",
+              flexWrap: "wrap",
+              gap: "6px 8px",
               alignItems: "center",
               marginTop: "2px",
             }}
@@ -280,7 +295,60 @@ export const MarketHeader = ({
                 )}
               </Box>
             </Link>
+
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                padding: "2px 8px",
+                borderRadius: "12px",
+                bgcolor: COLORS.whiteSmoke,
+              }}
+            >
+              <Typography variant="mobText3">
+                {market.underlyingToken.symbol}
+              </Typography>
+            </Box>
           </Box>
+
+          {(isRevolving || Boolean(market.periodicHooksConfig)) && (
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "4px",
+              }}
+            >
+              <Typography variant="mobText3" color={COLORS.blackRock}>
+                {t(termLabelKey)}
+              </Typography>
+              <Typography variant="mobText3" color={COLORS.manate} aria-hidden>
+                {headerSeparator}
+              </Typography>
+              <Typography variant="mobText3" color={COLORS.blackRock}>
+                {isRevolving
+                  ? t("marketDetails.header.currentApr")
+                  : t(getConfiguredAprLabelKey(market))}
+              </Typography>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  padding: "1px 6px",
+                  borderRadius: "12px",
+                  bgcolor: COLORS.athensGrey,
+                }}
+              >
+                <Typography
+                  variant="mobText3"
+                  sx={{ fontWeight: 600, fontVariantNumeric: "tabular-nums" }}
+                >
+                  {isRevolving ? currentLenderApr : baseApr}%
+                </Typography>
+              </Box>
+            </Box>
+          )}
         </Box>
 
         <Box
@@ -437,49 +505,133 @@ export const MarketHeader = ({
           </Box>
         </Box>
 
-        <Box sx={MarketHeaderDetailsRow}>
-          {!isBorrowerView && (
-            <BorrowerProfileChip
-              borrower={getBorrowerName()}
-              size="header"
-              href={`${ROUTES.lender.profile}/${market.borrower}`}
-              defaultedMarketsCount={borrowerDefaultsCount}
-            />
-          )}
+        <Box
+          sx={{
+            ...MarketHeaderDetailsRow,
+            justifyContent: "space-between",
+            alignItems:
+              isRevolving && !isBorrowerView ? "flex-start" : "center",
+          }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", columnGap: "4px" }}>
+            {!isBorrowerView && (
+              <BorrowerProfileChip
+                borrower={getBorrowerName()}
+                size="header"
+                href={`${ROUTES.lender.profile}/${market.borrower}`}
+                defaultedMarketsCount={borrowerDefaultsCount}
+              />
+            )}
 
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: "2px",
-              padding: isBorrowerView ? "2px 0" : "2px 8px",
-            }}
-          >
-            <Typography variant="text2">
-              {market.underlyingToken.symbol}
-            </Typography>
-            <Typography variant="text3" aria-hidden>
-              {headerSeparator}
-            </Typography>
-            <Typography variant="text2">{t(termLabelKey)}</Typography>
-            <Typography variant="text3" aria-hidden>
-              {headerSeparator}
-            </Typography>
-            <Typography variant="text2">
-              {t(getConfiguredAprLabelKey(market))}
-            </Typography>
             <Box
               sx={{
                 display: "flex",
                 alignItems: "center",
-                padding: "1px 6px",
-                borderRadius: "12px",
-                bgcolor: COLORS.athensGrey,
+                gap: "2px",
+                padding: isBorrowerView ? "2px 0" : "2px 8px",
               }}
             >
-              <Typography variant="text2">{baseApr}%</Typography>
+              <Typography variant="text2">
+                {market.underlyingToken.symbol}
+              </Typography>
+              <Typography variant="text3" aria-hidden>
+                {headerSeparator}
+              </Typography>
+              <Typography variant="text2">{t(termLabelKey)}</Typography>
+
+              {(!isRevolving || isBorrowerView) && (
+                <>
+                  <Typography variant="text3" aria-hidden>
+                    {headerSeparator}
+                  </Typography>
+                  <Typography variant="text2">
+                    {isRevolving && isBorrowerView
+                      ? t("marketDetails.header.currentLenderApr")
+                      : t(getConfiguredAprLabelKey(market))}
+                  </Typography>
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      padding: "1px 6px",
+                      borderRadius: "12px",
+                      bgcolor: COLORS.athensGrey,
+                    }}
+                  >
+                    <Typography
+                      variant="text2"
+                      sx={{ fontVariantNumeric: "tabular-nums" }}
+                    >
+                      {isRevolving ? currentLenderApr : baseApr}%
+                    </Typography>
+                  </Box>
+                </>
+              )}
             </Box>
           </Box>
+
+          {isRevolving && !isBorrowerView && (
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "flex-end",
+                gap: "2px",
+                flexShrink: 0,
+              }}
+            >
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <Typography variant="text2" color={COLORS.blackRock}>
+                  {t("marketDetails.header.currentApr")}
+                </Typography>
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    padding: "1px 8px",
+                    borderRadius: "12px",
+                    bgcolor: COLORS.athensGrey,
+                  }}
+                >
+                  <Typography
+                    variant="text3"
+                    sx={{
+                      fontWeight: 500,
+                      color: COLORS.blackRock,
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                  >
+                    {t("marketDetails.header.aprNow", {
+                      apr: currentLenderApr,
+                    })}
+                  </Typography>
+                </Box>
+              </Box>
+
+              {commitmentApr !== undefined && (
+                <Typography
+                  sx={{
+                    fontSize: "11px",
+                    lineHeight: "16px",
+                    fontWeight: 500,
+                    color: COLORS.manate,
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {t("marketDetails.header.aprBreakdown", {
+                    commitment: commitmentApr,
+                    draw: drawApr,
+                  })}
+                </Typography>
+              )}
+            </Box>
+          )}
         </Box>
       </Box>
     </Box>

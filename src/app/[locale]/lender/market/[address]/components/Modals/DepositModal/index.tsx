@@ -61,7 +61,15 @@ import {
 import { describeLenderError } from "@/utils/contractErrors"
 import { fillMaxDepositInput } from "@/utils/depositMaxFill"
 import { SDK_ERRORS_MAPPING } from "@/utils/errors"
-import { formatTokenWithCommas, formatUtcMaturity } from "@/utils/formatters"
+import {
+  formatBps,
+  formatTokenWithCommas,
+  formatUtcMaturity,
+} from "@/utils/formatters"
+import {
+  isRevolvingAprMarket,
+  projectRevolvingLenderAprBips,
+} from "@/utils/marketApr"
 import { acceptsKycForDeposit } from "@/utils/marketCapabilities"
 import { getStepProgress } from "@/utils/stepProgress"
 
@@ -300,6 +308,19 @@ export const DepositModal = ({
   )
   const depositTokenAmount = maxFill?.amount ?? typedAmount
   const minimumDeposit = market.hooksConfig?.minimumDeposit
+  const isRevolving = isRevolvingAprMarket(market)
+  const projectedDepositApr = useMemo(
+    () =>
+      isRevolving
+        ? projectRevolvingLenderAprBips(market, {
+            depositAmount: depositTokenAmount,
+          })
+        : undefined,
+    [isRevolving, market, depositTokenAmount],
+  )
+  const projectionAprBips = projectedDepositApr
+    ? projectedDepositApr.projectedAprBips
+    : market.annualInterestBips
 
   // TODO: remove after fixing previewDeposit in wildcat.ts
   const getDepositStatus = () => {
@@ -958,8 +979,9 @@ export const DepositModal = ({
 
                   <EarningsProjection
                     depositAmount={depositTokenAmount}
-                    annualInterestBips={market.annualInterestBips}
+                    annualInterestBips={projectionAprBips}
                     underlyingToken={market.underlyingToken}
+                    isVariableApr={isRevolving}
                   />
 
                   <Box
@@ -1414,6 +1436,58 @@ export const DepositModal = ({
                           </Typography>
                         </Typography>
 
+                        {isRevolving &&
+                          projectedDepositApr &&
+                          depositTokenAmount.gt(0) && (
+                            <Box
+                              sx={{
+                                display: "flex",
+                                alignItems: "baseline",
+                                gap: "6px",
+                                marginTop: "6px",
+                              }}
+                            >
+                              <Typography
+                                variant="text3"
+                                sx={{
+                                  color: COLORS.blackRock,
+                                  opacity: 0.8,
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                {t(
+                                  "marketDetails.lender.modals.deposit.aprAfterDepositing",
+                                  {
+                                    amount:
+                                      formatTokenWithCommas(depositTokenAmount),
+                                    symbol: market.underlyingToken.symbol,
+                                  },
+                                )}
+                              </Typography>
+                              <Box
+                                sx={{
+                                  flex: 1,
+                                  borderBottom: `1px dashed ${COLORS.whiteLilac}`,
+                                  minWidth: "16px",
+                                }}
+                              />
+                              <Typography
+                                variant="text3"
+                                sx={{
+                                  color: COLORS.bunker,
+                                  whiteSpace: "nowrap",
+                                  fontVariantNumeric: "tabular-nums",
+                                }}
+                              >
+                                {`${formatBps(
+                                  projectedDepositApr.currentAprBips,
+                                )}% → ${formatBps(
+                                  projectedDepositApr.projectedAprBips,
+                                )}%`}
+                              </Typography>
+                            </Box>
+                          )}
+
                         <NumberTextField
                           label={formatTokenWithCommas(
                             marketAccount.maximumDeposit,
@@ -1489,8 +1563,9 @@ export const DepositModal = ({
 
                         <EarningsProjection
                           depositAmount={depositTokenAmount}
-                          annualInterestBips={market.annualInterestBips}
+                          annualInterestBips={projectionAprBips}
                           underlyingToken={market.underlyingToken}
+                          isVariableApr={isRevolving}
                         />
                       </Box>
                     )}

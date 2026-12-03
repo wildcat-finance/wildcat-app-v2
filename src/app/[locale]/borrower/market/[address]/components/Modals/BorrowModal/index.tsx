@@ -24,7 +24,12 @@ import { toastError } from "@/components/Toasts"
 import { TxModalFooter } from "@/components/TxModalComponents/TxModalFooter"
 import { TxModalHeader } from "@/components/TxModalComponents/TxModalHeader"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
-import { formatTokenWithCommas } from "@/utils/formatters"
+import { COLORS } from "@/theme/colors"
+import { formatBps, formatTokenWithCommas } from "@/utils/formatters"
+import {
+  isRevolvingAprMarket,
+  projectRevolvingLenderAprBips,
+} from "@/utils/marketApr"
 
 import { BorrowModalProps } from "./interface"
 
@@ -100,6 +105,13 @@ export const BorrowModal = ({
   const underlyingBorrowAmount = amount
     ? marketAccount.market.underlyingToken.parseAmount(amount)
     : marketAccount.market.underlyingToken.parseAmount(0)
+
+  const isRevolving = isRevolvingAprMarket(market)
+  const projectedBorrowApr = isRevolving
+    ? projectRevolvingLenderAprBips(market, {
+        borrowAmount: underlyingBorrowAmount,
+      })
+    : undefined
 
   const leftBorrowAmount = market.borrowableAssets.sub(underlyingBorrowAmount)
 
@@ -238,7 +250,16 @@ export const BorrowModal = ({
             {(modal.approvedStep
               ? !!remainingInterestAfterTx
               : !!remainingInterest) && (
-              <Box sx={TxModalInfoItem} marginBottom="20px">
+              <Box
+                sx={TxModalInfoItem}
+                marginBottom={
+                  isRevolving &&
+                  projectedBorrowApr &&
+                  underlyingBorrowAmount.gt(0)
+                    ? "8px"
+                    : "20px"
+                }
+              >
                 <Typography variant="text3" sx={TxModalInfoTitle}>
                   {t("marketDetails.borrower.modals.borrow.interestRemaining")}
                   {modal.approvedStep &&
@@ -251,6 +272,51 @@ export const BorrowModal = ({
                 </Typography>
               </Box>
             )}
+
+            {isRevolving &&
+              projectedBorrowApr &&
+              underlyingBorrowAmount.gt(0) && (
+                <Box
+                  sx={{
+                    ...TxModalInfoItem,
+                    alignItems: "baseline",
+                    gap: "6px",
+                  }}
+                  marginBottom="20px"
+                >
+                  <Typography
+                    variant="text3"
+                    sx={{ ...TxModalInfoTitle, whiteSpace: "nowrap" }}
+                  >
+                    {t(
+                      "marketDetails.borrower.modals.borrow.aprAfterBorrowing",
+                      {
+                        amount: formatTokenWithCommas(underlyingBorrowAmount),
+                        symbol: market.underlyingToken.symbol,
+                      },
+                    )}
+                  </Typography>
+                  <Box
+                    sx={{
+                      flex: 1,
+                      borderBottom: `1px dashed ${COLORS.whiteLilac}`,
+                      minWidth: "16px",
+                    }}
+                  />
+                  <Typography
+                    variant="text3"
+                    sx={{
+                      color: COLORS.bunker,
+                      whiteSpace: "nowrap",
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                  >
+                    {`${formatBps(
+                      projectedBorrowApr.currentAprBips,
+                    )}% → ${formatBps(projectedBorrowApr.projectedAprBips)}%`}
+                  </Typography>
+                </Box>
+              )}
 
             {!modal.approvedStep && (
               <NumberTextField

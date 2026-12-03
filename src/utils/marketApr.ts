@@ -1,4 +1,4 @@
-import { Market } from "@wildcatfi/wildcat-sdk"
+import { Market, TokenAmount } from "@wildcatfi/wildcat-sdk"
 
 import { getMarketImplementationType } from "@/utils/marketImplementation"
 
@@ -74,3 +74,66 @@ export const getConfiguredAprLabelKey = (market: Market): string =>
   isRevolvingAprMarket(market)
     ? "common.fields.utilizationApr"
     : "marketParameters.baseAPR"
+
+export type ProjectedRevolvingApr = {
+  currentAprBips: number
+  projectedAprBips: number
+}
+
+/**
+ * Projects the lender APR for a revolving market after an additional deposit
+ * (which increases total supply and lowers utilization) or borrow (which
+ * increases drawn capital and raises utilization).
+ */
+export const projectRevolvingLenderAprBips = (
+  market: Market,
+  {
+    depositAmount,
+    borrowAmount,
+  }: {
+    depositAmount?: TokenAmount
+    borrowAmount?: TokenAmount
+  },
+): ProjectedRevolvingApr | undefined => {
+  if (!isRevolvingAprMarket(market) || market.isClosed) return undefined
+
+  const apr = getMarketAprDisplayBips(market)
+  if (
+    apr.commitmentAprBips === undefined ||
+    apr.utilizationBips === undefined
+  ) {
+    return undefined
+  }
+
+  const totalSupplyRaw = market.totalSupply?.raw
+  if (!totalSupplyRaw) return undefined
+
+  const drawnRaw =
+    market.totalAssets && totalSupplyRaw.gt(market.totalAssets.raw)
+      ? totalSupplyRaw.sub(market.totalAssets.raw)
+      : totalSupplyRaw.mul(apr.utilizationBips).div(BIP)
+
+  const nextSupplyRaw = depositAmount
+    ? totalSupplyRaw.add(depositAmount.raw)
+    : totalSupplyRaw
+  const nextDrawnRaw = borrowAmount ? drawnRaw.add(borrowAmount.raw) : drawnRaw
+
+  let nextUtilizationBips = 0
+  if (nextSupplyRaw.gt(0) && nextDrawnRaw.gt(0)) {
+    const rawUtil = nextDrawnRaw.mul(BIP).div(nextSupplyRaw)
+    nextUtilizationBips = rawUtil.gt(BIP) ? BIP : rawUtil.toNumber()
+  }
+
+  const penaltyAprBips = market.isIncurringPenalties
+    ? market.delinquencyFeeBips
+    : 0
+  const projectedAprBips =
+    apr.commitmentAprBips +
+    Math.floor((nextUtilizationBips * apr.configuredAprBips) / BIP) +
+    penaltyAprBips
+
+  return {
+    currentAprBips: apr.currentEffectiveLenderAprBips,
+    projectedAprBips,
+  }
+}

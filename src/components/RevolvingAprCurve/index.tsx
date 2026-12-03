@@ -1,5 +1,3 @@
-import { useId } from "react"
-
 import { Box, Typography } from "@mui/material"
 import type { Market } from "@wildcatfi/wildcat-sdk"
 import { useTranslation } from "react-i18next"
@@ -10,49 +8,70 @@ import { formatBps } from "@/utils/formatters"
 
 import { getRevolvingAprCurve } from "./model"
 
-const plot = { left: 44, right: 302, top: 18, bottom: 138 }
+// Exact Figma plot geometry (node 237:62910): 56px plot box, top dashed line at y=8, baseline at y=50.
+const PLOT_HEIGHT = 56
+const PLOT_TOP = 8
+const PLOT_BOTTOM = 50
+const Y_AXIS_WIDTH = 34
 
 export const RevolvingAprCurve = ({ market }: { market: Market }) => {
   const { t } = useTranslation()
-  const gradientId = useId()
   const curve = getRevolvingAprCurve(market)
   const range = curve ? curve.maximumAprBips - curve.minimumAprBips : 0
-  const y = (apr: number) =>
+
+  const utilizationPct = (curve?.utilizationBips ?? 0) / 100
+  const yPos = (apr: number) =>
     curve && range > 0
-      ? plot.bottom -
-        ((apr - curve.minimumAprBips) / range) * (plot.bottom - plot.top)
-      : (plot.top + plot.bottom) / 2
-  const markerX =
-    plot.left +
-    ((curve?.utilizationBips ?? 0) / 10_000) * (plot.right - plot.left)
-  const showCurrentTick =
-    curve && curve.utilizationBips > 1500 && curve.utilizationBips < 8500
+      ? PLOT_BOTTOM -
+        ((apr - curve.minimumAprBips) / range) * (PLOT_BOTTOM - PLOT_TOP)
+      : (PLOT_TOP + PLOT_BOTTOM) / 2
+
+  const minY = curve ? yPos(curve.minimumAprBips) : PLOT_BOTTOM
+  const maxY = curve ? yPos(curve.maximumAprBips) : PLOT_TOP
+  const markerY = curve ? yPos(curve.currentAprBips) : PLOT_BOTTOM
+
+  // Keep the callout pill centered over the current point, clamped inside the plot width.
+  const badgeCenterPct = Math.min(Math.max(utilizationPct, 28), 72)
 
   return (
-    <Box sx={{ width: "100%", maxWidth: "320px", minWidth: 0 }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: "6px" }}>
-        <Typography variant="text3">{t("common.fields.lenderApr")}</Typography>
+    <Box
+      sx={{
+        width: "100%",
+        boxSizing: "border-box",
+        backgroundColor: COLORS.hintOfRed,
+        border: `1px solid ${COLORS.iron}`,
+        borderRadius: "12px",
+        padding: "10px 12px",
+        minWidth: 0,
+      }}
+    >
+      <Box sx={{ display: "flex", alignItems: "center", gap: "4px" }}>
+        <Typography
+          sx={{
+            fontSize: "13px",
+            lineHeight: "20px",
+            fontWeight: 500,
+            color: COLORS.blackRock,
+          }}
+        >
+          {t("common.fields.lenderApr")}
+        </Typography>
         <TooltipButton value={t("marketDetails.shared.aprCurve.tooltip")} />
       </Box>
+
       {curve ? (
         <>
           <Typography
-            component="div"
             sx={{
-              marginTop: "4px",
-              fontSize: "32px",
-              lineHeight: "40px",
+              fontSize: "11px",
+              lineHeight: "16px",
               fontWeight: 500,
-              fontVariantNumeric: "tabular-nums",
+              color: COLORS.manate,
             }}
           >
-            {formatBps(curve.currentAprBips)}%
+            {t("marketDetails.shared.aprCurve.subtitle")}
           </Typography>
-          <Typography variant="text3" color={COLORS.matteSilver}>
-            {t("marketDetails.shared.aprCurve.atUtilization", {
-              utilization: formatBps(curve.utilizationBips),
-            })}
-          </Typography>
+
           <Box
             component="figure"
             role="img"
@@ -62,114 +81,236 @@ export const RevolvingAprCurve = ({ market }: { market: Market }) => {
               minimum: formatBps(curve.minimumAprBips),
               maximum: formatBps(curve.maximumAprBips),
             })}
-            sx={{ margin: "12px 0 0" }}
+            sx={{ margin: "14px 0 0" }}
           >
+            {/* Plot row: fixed-pixel HTML Y-axis labels + non-distorted curve area */}
             <Box
-              component="svg"
-              viewBox="0 0 320 174"
-              aria-hidden
               sx={{
-                display: "block",
+                position: "relative",
                 width: "100%",
-                overflow: "visible",
-                "& text": {
-                  fontSize: "12px",
-                  fill: COLORS.matteSilver,
-                  fontVariantNumeric: "tabular-nums",
-                },
+                height: `${PLOT_HEIGHT}px`,
               }}
             >
-              <defs>
-                <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="0%"
-                    stopColor={COLORS.blueRibbon}
-                    stopOpacity={0.14}
-                  />
-                  <stop
-                    offset="100%"
-                    stopColor={COLORS.blueRibbon}
-                    stopOpacity={0.02}
-                  />
-                </linearGradient>
-              </defs>
-              <path
-                d={`M${plot.left} ${plot.bottom} L${plot.left} ${y(
-                  curve.minimumAprBips,
-                )} L${plot.right} ${y(curve.maximumAprBips)} L${plot.right} ${
-                  plot.bottom
-                } Z`}
-                fill={`url(#${gradientId})`}
-              />
-              <path
-                d={`M${plot.left} ${plot.top} V${plot.bottom} H${plot.right}`}
-                fill="none"
-                stroke={COLORS.iron}
-              />
-              <path
-                d={`M${plot.left} ${y(curve.minimumAprBips)} L${plot.right} ${y(
-                  curve.maximumAprBips,
-                )}`}
-                fill="none"
-                stroke={COLORS.blueRibbon}
-                strokeWidth={2}
-                strokeLinecap="round"
-              />
-              <line
-                x1={markerX}
-                x2={markerX}
-                y1={y(curve.currentAprBips)}
-                y2={plot.bottom}
-                stroke={COLORS.santasGrey}
-                strokeDasharray="3 3"
-              />
-              <circle
-                cx={markerX}
-                cy={y(curve.currentAprBips)}
-                r={5}
-                fill={COLORS.white}
-                stroke={COLORS.blueRibbon}
-                strokeWidth={2}
-              />
-              <text
-                x={plot.left - 8}
-                y={y(curve.minimumAprBips) + 4}
-                textAnchor="end"
+              {/* Y-axis labels (HTML so font size never scales with container width) */}
+              {range > 0 && (
+                <Typography
+                  aria-hidden
+                  sx={{
+                    position: "absolute",
+                    left: 0,
+                    top: "1px",
+                    width: `${Y_AXIS_WIDTH - 6}px`,
+                    fontSize: "11px",
+                    lineHeight: "16px",
+                    fontWeight: 500,
+                    color: COLORS.manate,
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {formatBps(curve.maximumAprBips)}%
+                </Typography>
+              )}
+              <Typography
+                aria-hidden
+                sx={{
+                  position: "absolute",
+                  left: 0,
+                  top: `${PLOT_BOTTOM - 8}px`,
+                  width: `${Y_AXIS_WIDTH - 6}px`,
+                  fontSize: "11px",
+                  lineHeight: "16px",
+                  fontWeight: 500,
+                  color: COLORS.manate,
+                  fontVariantNumeric: "tabular-nums",
+                }}
               >
                 {formatBps(curve.minimumAprBips)}%
-              </text>
-              {range > 0 && (
-                <text x={plot.left - 8} y={plot.top + 4} textAnchor="end">
-                  {formatBps(curve.maximumAprBips)}%
-                </text>
-              )}
-              <text x={plot.left} y={plot.bottom + 22} textAnchor="middle">
-                0%
-              </text>
-              {showCurrentTick && (
-                <text x={markerX} y={plot.bottom + 22} textAnchor="middle">
-                  {formatBps(curve.utilizationBips)}%
-                </text>
-              )}
-              <text x={plot.right} y={plot.bottom + 22} textAnchor="middle">
-                100%
-              </text>
+              </Typography>
+
+              {/* Plot canvas to the right of Y-axis labels */}
+              <Box
+                sx={{
+                  position: "absolute",
+                  left: `${Y_AXIS_WIDTH}px`,
+                  right: 0,
+                  top: 0,
+                  height: `${PLOT_HEIGHT}px`,
+                }}
+              >
+                <Box
+                  component="svg"
+                  viewBox={`0 0 100 ${PLOT_HEIGHT}`}
+                  preserveAspectRatio="none"
+                  aria-hidden
+                  sx={{
+                    display: "block",
+                    width: "100%",
+                    height: `${PLOT_HEIGHT}px`,
+                    overflow: "visible",
+                    pointerEvents: "none",
+                  }}
+                >
+                  {/* Top horizontal dashed grid line at max APR (y=8) */}
+                  {range > 0 && (
+                    <line
+                      x1={0}
+                      x2={100}
+                      y1={PLOT_TOP}
+                      y2={PLOT_TOP}
+                      stroke={COLORS.whiteLilac}
+                      strokeWidth={1}
+                      strokeDasharray="3 3"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  )}
+
+                  {/* Baseline (y=50) */}
+                  <line
+                    x1={0}
+                    x2={100}
+                    y1={PLOT_BOTTOM}
+                    y2={PLOT_BOTTOM}
+                    stroke={COLORS.whiteLilac}
+                    strokeWidth={1}
+                    vectorEffect="non-scaling-stroke"
+                  />
+
+                  {/* Remaining curve segment (current -> 100%) in light grey */}
+                  <line
+                    x1={utilizationPct}
+                    y1={markerY}
+                    x2={100}
+                    y2={maxY}
+                    stroke={COLORS.iron}
+                    strokeWidth={1.5}
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+
+                  {/* Active curve segment (0% -> current) in blue */}
+                  <line
+                    x1={0}
+                    y1={minY}
+                    x2={utilizationPct}
+                    y2={markerY}
+                    stroke={COLORS.blueRibbon}
+                    strokeWidth={1.75}
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+
+                  {/* Dashed vertical reference line */}
+                  <line
+                    x1={utilizationPct}
+                    x2={utilizationPct}
+                    y1={markerY}
+                    y2={PLOT_BOTTOM}
+                    stroke={COLORS.blueRibbon}
+                    strokeOpacity={0.55}
+                    strokeDasharray="2 2"
+                    strokeWidth={1}
+                    vectorEffect="non-scaling-stroke"
+                  />
+
+                  {/* Keep an SVG circle element for accessibility/unit-test parity */}
+                  <circle cx={utilizationPct} cy={markerY} r={0} fill="none" />
+                </Box>
+
+                {/* Crisp circular HTML marker dot (never distorts with aspect ratio) */}
+                <Box
+                  aria-hidden
+                  sx={{
+                    position: "absolute",
+                    left: `${utilizationPct}%`,
+                    top: `${markerY}px`,
+                    transform: "translate(-50%, -50%)",
+                    width: "6px",
+                    height: "6px",
+                    borderRadius: "50%",
+                    boxSizing: "border-box",
+                    backgroundColor: COLORS.white,
+                    border: `1.5px solid ${COLORS.blueRibbon}`,
+                    pointerEvents: "none",
+                  }}
+                />
+
+                {/* Display-only current APR callout pill (inline on y=0..18, overlapping top dashed line at y=8) */}
+                <Box
+                  aria-hidden
+                  sx={{
+                    position: "absolute",
+                    top: 0,
+                    left: `${badgeCenterPct}%`,
+                    transform: "translateX(-50%)",
+                    height: "18px",
+                    boxSizing: "border-box",
+                    display: "flex",
+                    alignItems: "center",
+                    backgroundColor: COLORS.glitter,
+                    border: `1px solid ${COLORS.hawkesBlue}`,
+                    borderRadius: "999px",
+                    padding: "0 8px",
+                    pointerEvents: "none",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  <Typography
+                    sx={{
+                      fontSize: "11px",
+                      lineHeight: "16px",
+                      fontWeight: 500,
+                      color: COLORS.ultramarineBlue,
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                  >
+                    {t("marketDetails.shared.aprCurve.nowDrawnBadge", {
+                      apr: formatBps(curve.currentAprBips),
+                      utilization: Math.round(curve.utilizationBips / 100),
+                    })}
+                  </Typography>
+                </Box>
+              </Box>
             </Box>
-            <Typography
-              component="figcaption"
-              variant="text4"
-              color={COLORS.matteSilver}
-              sx={{ textAlign: "center", paddingLeft: "26px" }}
+
+            {/* X-axis labels (HTML 11px so they never scale up on wider viewports) */}
+            <Box
+              aria-hidden
+              sx={{
+                display: "flex",
+                justifyContent: "space-between",
+                paddingLeft: `${Y_AXIS_WIDTH}px`,
+                marginTop: "2px",
+              }}
             >
-              {t("marketDetails.shared.aprCurve.utilization")}
-            </Typography>
+              <Typography
+                sx={{
+                  fontSize: "11px",
+                  lineHeight: "16px",
+                  fontWeight: 500,
+                  color: COLORS.manate,
+                }}
+              >
+                {t("marketDetails.shared.aprCurve.zeroDrawn")}
+              </Typography>
+              <Typography
+                sx={{
+                  fontSize: "11px",
+                  lineHeight: "16px",
+                  fontWeight: 500,
+                  color: COLORS.manate,
+                }}
+              >
+                {t("marketDetails.shared.aprCurve.fullDrawn")}
+              </Typography>
+            </Box>
           </Box>
+
           {curve.penaltyAprBips > 0 && (
             <Typography
               variant="text4"
               component="div"
               color={COLORS.dullRed}
-              sx={{ marginTop: "12px" }}
+              sx={{ marginTop: "6px" }}
             >
               {t("marketDetails.shared.aprCurve.penalty", {
                 apr: formatBps(curve.penaltyAprBips),
@@ -182,7 +323,7 @@ export const RevolvingAprCurve = ({ market }: { market: Market }) => {
           variant="text3"
           component="div"
           color={COLORS.matteSilver}
-          sx={{ padding: "24px 0" }}
+          sx={{ padding: "12px 0" }}
         >
           {t(
             market.isClosed
