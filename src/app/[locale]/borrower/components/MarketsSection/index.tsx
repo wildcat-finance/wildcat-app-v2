@@ -17,10 +17,12 @@ import { MarketsFilterSelect } from "@/components/MarketsFilterSelect"
 import { MarketsFilterSelectItem } from "@/components/MarketsFilterSelect/interface"
 import { MarketsTabs } from "@/components/MarketsTabs"
 import { MarketsTabItem } from "@/components/MarketsTabs/interface"
+import { VerifiedOnlySwitch } from "@/components/VerifiedOnly"
 import { WrongNetworkAlert } from "@/components/WrongNetworkAlert"
 import { useAllTokensWithMarkets } from "@/hooks/useAllTokensWithMarkets"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { marketStatusesMock } from "@/mocks/mocks"
 import { ROUTES } from "@/routes"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
@@ -71,6 +73,7 @@ export const MarketsSection = () => {
     assets: marketAssets,
     statuses: marketStatuses,
     withdrawalCycles: marketWithdrawalCycles,
+    verifiedOnly,
   } = marketFilters
 
   const setMarketSearch: React.Dispatch<React.SetStateAction<string>> =
@@ -147,6 +150,17 @@ export const MarketsSection = () => {
     [dispatch, marketWithdrawalCycles],
   )
 
+  const setVerifiedOnly = useCallback(
+    (value: boolean) =>
+      dispatch(
+        setMarketFilters({
+          role: "borrower",
+          filters: { verifiedOnly: value },
+        }),
+      ),
+    [dispatch],
+  )
+
   const filters = useMemo(
     () => ({
       nameFilter: marketSearch,
@@ -170,7 +184,7 @@ export const MarketsSection = () => {
   ]
 
   const { address } = useAccount()
-  const { isWrongNetwork } = useCurrentNetwork()
+  const { isWrongNetwork, targetChainId } = useCurrentNetwork()
   const { data: borrowers } = useBorrowerNames()
 
   const bannerDisplayConfig = useBorrowerInvitationRedirect()
@@ -205,6 +219,15 @@ export const MarketsSection = () => {
     isError: isDefaultsError,
     isDefaulted,
   } = useDefaultedMarkets()
+
+  const verifiedPolicyMarkets = useMemo(
+    () => marketAccounts.map((account) => account.market),
+    [marketAccounts],
+  )
+  const isVerifiedOnly = useVerifiedOnlyMarkets(
+    targetChainId,
+    verifiedPolicyMarkets,
+  )
 
   const borrowerMarketAccounts = marketAccounts.filter(
     (account) =>
@@ -441,6 +464,40 @@ export const MarketsSection = () => {
 
   const isYourSection = marketSection === BorrowerMarketDashboardSections.YOUR
 
+  const isDefaultedTab =
+    marketTab === BorrowerMarketDashboardTabs.DEFAULTED ||
+    marketTab === BorrowerMarketDashboardTabs.OTHER_DEFAULTED
+  const verifiedFilterActive = verifiedOnly && !isDefaultedTab
+
+  const verifiedCount = useMemo(
+    () =>
+      (isYourSection
+        ? [
+            ...filteredActiveBorrowerMarkets,
+            ...filteredTerminatedBorrowerMarkets,
+          ]
+        : filteredOtherMarketAccounts.filter(
+            (account) => !isDefaulted(account.market.address),
+          )
+      ).filter((account) => isVerifiedOnly(account.market)).length,
+    [
+      isYourSection,
+      filteredActiveBorrowerMarkets,
+      filteredTerminatedBorrowerMarkets,
+      filteredOtherMarketAccounts,
+      isDefaulted,
+      isVerifiedOnly,
+    ],
+  )
+
+  const showVerifiedSwitch =
+    !isDefaultedTab && (verifiedCount > 0 || verifiedOnly)
+
+  const withVerifiedFilter = (accounts: MarketAccount[]) =>
+    verifiedFilterActive
+      ? accounts.filter((account) => isVerifiedOnly(account.market))
+      : accounts
+
   const tabItems: MarketsTabItem<BorrowerMarketDashboardTabs>[] = isYourSection
     ? [
         ...(showDefaultedTab
@@ -589,7 +646,7 @@ export const MarketsSection = () => {
             marginTop: showTabs ? "24px" : "16px",
           }}
         >
-          <Box sx={{ display: "flex", gap: "6px" }}>
+          <Box sx={{ display: "flex", gap: "6px", alignItems: "center" }}>
             <MarketsFilterSelect
               placeholder={t("dashboard.markets.filters.assets")}
               options={
@@ -615,6 +672,13 @@ export const MarketsSection = () => {
               selected={marketWithdrawalCycles}
               setSelected={setMarketWithdrawalCycles}
             />
+
+            {showVerifiedSwitch && (
+              <VerifiedOnlySwitch
+                checked={verifiedOnly}
+                onChange={setVerifiedOnly}
+              />
+            )}
           </Box>
 
           <FilterTextField
@@ -643,6 +707,8 @@ export const MarketsSection = () => {
             tab={marketTab}
             marketAccounts={filteredDefaultedBorrowerMarkets}
             isLoading={isLoading || isLoadingDefaults}
+            isVerifiedOnly={isVerifiedOnly}
+            verifiedOnly={false}
             filters={filters}
           />
         )}
@@ -652,8 +718,10 @@ export const MarketsSection = () => {
           marketTab === BorrowerMarketDashboardTabs.NON_DEPOSITED) && (
           <BorrowerActiveMarketsTables
             tab={marketTab}
-            marketAccounts={filteredActiveBorrowerMarkets}
+            marketAccounts={withVerifiedFilter(filteredActiveBorrowerMarkets)}
             isLoading={isLoading || isLoadingDefaults}
+            isVerifiedOnly={isVerifiedOnly}
+            verifiedOnly={verifiedFilterActive}
             filters={filters}
           />
         )}
@@ -661,8 +729,12 @@ export const MarketsSection = () => {
       {showYourMarkets &&
         marketTab === BorrowerMarketDashboardTabs.TERMINATED && (
           <BorrowerTerminatedMarketsTables
-            marketAccounts={filteredTerminatedBorrowerMarkets}
+            marketAccounts={withVerifiedFilter(
+              filteredTerminatedBorrowerMarkets,
+            )}
             isLoading={isLoading || isLoadingDefaults}
+            isVerifiedOnly={isVerifiedOnly}
+            verifiedOnly={verifiedFilterActive}
             filters={filters}
           />
         )}
@@ -674,9 +746,11 @@ export const MarketsSection = () => {
           marketTab === BorrowerMarketDashboardTabs.OTHER_DEFAULTED) && (
           <OtherMarketsTables
             tab={marketTab}
-            marketAccounts={filteredOtherMarketAccounts}
+            marketAccounts={withVerifiedFilter(filteredOtherMarketAccounts)}
             onboardingByMarket={onboardingByMarket}
             isLoading={isLoading || isLoadingDefaults}
+            isVerifiedOnly={isVerifiedOnly}
+            verifiedOnly={verifiedFilterActive}
             filters={filters}
           />
         )}
