@@ -55,10 +55,7 @@ export const MarketHeader = ({
   const theme = useTheme()
   const isMobile = useMobileResolution()
 
-  const verifiedMarkets = React.useMemo(
-    () => (variant === "borrower" ? [] : [market]),
-    [market, variant],
-  )
+  const verifiedMarkets = React.useMemo(() => [market], [market])
   const isVerifiedOnly = useVerifiedOnlyMarkets(market.chainId, verifiedMarkets)
 
   const [remainingTime, setRemainingTime] = React.useState<string>("")
@@ -112,7 +109,7 @@ export const MarketHeader = ({
     !!marketStatus && Boolean(remainingTime) && !market.isClosed
 
   const isBorrowerView = variant === "borrower"
-  const showVerifiedOnlyChip = !isBorrowerView && isVerifiedOnly(market)
+  const showVerifiedOnlyChip = isVerifiedOnly(market)
   const penaltyDays = Math.floor(marketStatus?.penaltyPeriod ?? 0)
   const isOpenTerm = getMarketTypeChip(market).kind !== HooksKind.FixedTerm
   const baseApr = (market.annualInterestBips / 100).toFixed(2)
