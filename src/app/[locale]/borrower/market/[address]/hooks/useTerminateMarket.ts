@@ -5,7 +5,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { MarketAccount } from "@wildcatfi/wildcat-sdk"
 
 import { QueryKeys } from "@/config/query-keys"
+import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersSigner } from "@/hooks/useEthersSigner"
+import { assertSigningNetwork } from "@/utils/assertSigningNetwork"
 import { invalidateMarketListQueries } from "@/utils/marketListQueries"
 
 export const useTerminateMarket = (
@@ -14,13 +16,21 @@ export const useTerminateMarket = (
 ) => {
   const signer = useEthersSigner()
   const client = useQueryClient()
-  const { connected: safeConnected, sdk } = useSafeAppsSDK()
+  const { targetChainId } = useCurrentNetwork()
+  const { connected: safeConnected, sdk, safe } = useSafeAppsSDK()
 
   return useMutation({
     mutationFn: async () => {
-      if (!signer) {
-        return
+      if (!marketAccount) {
+        throw new Error("Market account is unavailable")
       }
+      assertSigningNetwork({
+        targetChainId,
+        expectedChainId: marketAccount.market.chainId,
+        signer,
+        safeConnected,
+        safeChainId: safe?.chainId,
+      })
 
       const closeMarket = async () => {
         const tx = await marketAccount.closeMarket()

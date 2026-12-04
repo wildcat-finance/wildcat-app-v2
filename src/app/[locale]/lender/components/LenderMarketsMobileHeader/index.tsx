@@ -31,7 +31,8 @@ export const LenderMarketsMobileHeader = ({
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
   const { isConnected, isReconnecting } = useAccount()
-  const { isLoadingInitial, defaults } = useLenderMarketsContext()
+  const { isLoadingInitial, defaults, isWrappedPositionsLoading } =
+    useLenderMarketsContext()
 
   const allMarketsTab = useAppSelector(
     (state) => state.lenderDashboard.allMarketsTab,
@@ -58,7 +59,8 @@ export const LenderMarketsMobileHeader = ({
 
   const showPageSwitch = isConnected || isReconnecting || page === "yours"
 
-  const hideCounts = isLoadingInitial || defaults.isLoading
+  const hideCounts =
+    isLoadingInitial || defaults.isLoading || isWrappedPositionsLoading
 
   const pageItems: MobilePillTabItem[] = [
     {

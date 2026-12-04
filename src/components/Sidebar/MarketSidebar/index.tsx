@@ -385,7 +385,7 @@ export const MarketSidebar = () => {
           </>
         )}
 
-        {marketAccount && holdTheMarket && (
+        {marketAccount && canInteract && (
           <TerminateMarket marketAccount={marketAccount} />
         )}
       </Box>

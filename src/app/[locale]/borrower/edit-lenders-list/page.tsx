@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next"
 
 import { useGetBorrowerMarkets } from "@/app/[locale]/borrower/hooks/getMaketsHooks/useGetBorrowerMarkets"
 import { useGetAllLenders } from "@/app/[locale]/borrower/hooks/useGetAllLenders"
+import { NetworkMismatchGate } from "@/components/WrongNetworkAlert"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import {
   resetEditLendersListState,
@@ -114,7 +115,10 @@ export default function EditLendersListPage() {
   }, [])
 
   return (
-    <Box padding="40px 44px 0 44px" height="100%">
+    <NetworkMismatchGate
+      alertContainerSx={{ padding: "40px 44px 0 44px", width: "100%" }}
+      contentSx={{ padding: "40px 44px 0 44px", height: "100%" }}
+    >
       <Box sx={{ display: "flex", gap: "6px", marginBottom: "25px" }}>
         {step === "edit" ? (
           <Typography variant="title2">
@@ -132,6 +136,6 @@ export default function EditLendersListPage() {
 
       {step === "edit" && <EditLendersForm isLoading={isLoading} />}
       {step === "confirm" && <ConfirmLendersForm />}
-    </Box>
+    </NetworkMismatchGate>
   )
 }
