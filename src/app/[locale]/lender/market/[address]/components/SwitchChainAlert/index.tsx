@@ -20,7 +20,9 @@ export const SwitchChainAlert = ({ desiredChainId }: SwitchChainAlertProps) => {
     requestSwitchNetwork,
     isSwitching,
     isSafeConnected,
+    isWrongNetwork,
     walletNetworkName,
+    selectedChainId,
   } = useNetworkGate({
     desiredChainId,
     includeAgreementStatus: false,
@@ -33,28 +35,40 @@ export const SwitchChainAlert = ({ desiredChainId }: SwitchChainAlertProps) => {
   )
   const highlightColor = isMobile ? COLORS.white : COLORS.bunker
 
+  const desiredChainLabel = (
+    <span style={{ fontWeight: 600, color: highlightColor }}>
+      {desiredChainName}
+    </span>
+  )
+
+  const renderHint = () => {
+    if (isSafeConnected)
+      return (
+        <>
+          Open Wildcat from a Safe on {desiredChainLabel} to interact with it.
+        </>
+      )
+    if (isWrongNetwork)
+      return (
+        <>
+          {walletNetworkName ? `Your wallet is on ${walletNetworkName}. ` : ""}
+          To interact with it, please change the network to {desiredChainLabel}.
+        </>
+      )
+    return (
+      <>
+        The app is viewing{" "}
+        {getNetworkDisplayName(selectedChainId, "another network")}. To interact
+        with it, switch the app to {desiredChainLabel}.
+      </>
+    )
+  }
+
   const description = (
     <>
       Currently, you can only view general information about the market.
       <br />
-      {isSafeConnected ? (
-        <>
-          Open Wildcat from a Safe on{" "}
-          <span style={{ fontWeight: 600, color: highlightColor }}>
-            {desiredChainName}
-          </span>{" "}
-          to interact with it.
-        </>
-      ) : (
-        <>
-          {walletNetworkName ? `Your wallet is on ${walletNetworkName}. ` : ""}
-          To interact with it, please change the network to{" "}
-          <span style={{ fontWeight: 600, color: highlightColor }}>
-            {desiredChainName}
-          </span>
-          .
-        </>
-      )}
+      {renderHint()}
     </>
   )
 
