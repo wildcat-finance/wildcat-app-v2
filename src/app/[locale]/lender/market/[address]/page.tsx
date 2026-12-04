@@ -107,6 +107,7 @@ import { useLenderMarketAnalytics } from "./hooks/useLenderMarketAnalytics"
 import { useMarketDailyFlows } from "./hooks/useMarketDailyFlows"
 import { useMarketDelinquencyHistory } from "./hooks/useMarketDelinquencyHistory"
 import {
+  DefaultNoticeWrapper,
   LenderBannerWrapper,
   MarketContentColumn,
   MarketPageContainer,
@@ -948,7 +949,33 @@ export default function LenderMarketDetails({
           />
 
           {hasMarketIndicators(market) && (
-            <MobilePthRcfCards market={market} marketAccount={marketAccount} />
+            <MobilePthRcfCards
+              market={market}
+              marketAccount={marketAccount}
+              onDepositClick={
+                isConnected && showLenderTransactions && !isDifferentChain
+                  ? () => setIsMobileDepositOpen(true)
+                  : undefined
+              }
+              onWithdrawClick={
+                isConnected && showLenderTransactions && !isDifferentChain
+                  ? () => setIsMobileWithdrawalOpen(true)
+                  : undefined
+              }
+              canDeposit={
+                hasLiveMarket &&
+                authoritativeStatus === "resolved" &&
+                !isMarketDefaulted &&
+                !isDefaultStatusUnknown &&
+                authorizedInMarket &&
+                Boolean(marketAccount?.maximumDeposit.gt(0))
+              }
+              canWithdraw={
+                hasLiveMarket &&
+                authoritativeStatus === "resolved" &&
+                Boolean(marketAccount?.marketBalance.gt(0))
+              }
+            />
           )}
 
           {marketAccount && !isWithdrawalsLoading && (
@@ -1189,9 +1216,19 @@ export default function LenderMarketDetails({
           />
         )}
 
-        {isMarketDefaulted && <LenderMarketDefaultNotice />}
-        {!isMarketDefaulted && otherBorrowerDefault && (
-          <BorrowerDefaultNotice />
+        {(isMarketDefaulted || otherBorrowerDefault) && (
+          <Box
+            sx={DefaultNoticeWrapper(
+              currentSection === LenderMarketSections.TRANSACTIONS &&
+                showDesktopMarketActions,
+            )}
+          >
+            {isMarketDefaulted ? (
+              <LenderMarketDefaultNotice />
+            ) : (
+              <BorrowerDefaultNotice />
+            )}
+          </Box>
         )}
 
         {!isMarketDefaulted &&
@@ -1231,7 +1268,6 @@ export default function LenderMarketDetails({
                   )}
                   <CapacityBarChart
                     marketAccount={marketAccount}
-                    legendType="big"
                     isLender={authorizedInMarket}
                   />
                 </>

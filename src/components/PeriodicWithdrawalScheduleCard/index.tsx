@@ -58,26 +58,85 @@ export const PeriodicWithdrawalScheduleCard = ({
   const windowCompact = formatCompactDuration(withdrawalWindowDuration, 1)
   const closedCompact = formatCompactDuration(closedDuration, 1)
   const periodLabel = formatCompactDuration(periodDuration, 1)
-  const firstWindowDate = formatPeriodicWithdrawalWindowStart(
-    firstWithdrawalWindowStart,
+
+  // Dynamic status sentence:
+  // 1. Before first window -> First window opens on <date>
+  // 2. Window open -> Withdrawal window closes on <date>
+  // 3. Window closed -> Next window opens on <date>
+  const isBeforeFirstWindow = nowSec < firstWithdrawalWindowStart
+  let summaryKey:
+    | "marketDetails.shared.withdrawalSchedule.summaryStarts"
+    | "marketDetails.shared.withdrawalSchedule.summaryCloses"
+    | "marketDetails.shared.withdrawalSchedule.summaryNextOpens"
+  let summaryEventDate: string
+  if (isBeforeFirstWindow) {
+    summaryKey = "marketDetails.shared.withdrawalSchedule.summaryStarts"
+    summaryEventDate = formatPeriodicWithdrawalWindowStart(
+      firstWithdrawalWindowStart,
+    )
+  } else if (timing.isOpen) {
+    summaryKey = "marketDetails.shared.withdrawalSchedule.summaryCloses"
+    summaryEventDate = formatPeriodicWithdrawalWindowStart(
+      timing.currentWindowEnd ?? cycleStart + withdrawalWindowDuration,
+    )
+  } else {
+    summaryKey = "marketDetails.shared.withdrawalSchedule.summaryNextOpens"
+    summaryEventDate = formatPeriodicWithdrawalWindowStart(
+      timing.nextWindowStart ?? secondCycleStart,
+    )
+  }
+
+  // Mobile (compact) shows 1 cycle ending with the next open window (Figma 282:79902);
+  // Desktop shows 2 full cycles (Figma 282:79878, Opt 3).
+  const cycleCount = compact ? 1 : 2
+  const openWidthPct = compact
+    ? Math.min(Math.max(openFraction * 100, 14), 32)
+    : (openFraction * 100) / 2
+  const closedWidthPct = compact
+    ? Math.max(100 - openWidthPct * 2, 36)
+    : ((1 - openFraction) * 100) / 2
+
+  // Compute Now marker horizontal position (%) across the visible track.
+  const nowLeftPct = (() => {
+    if (compact) {
+      // Track is [open1 (0..openWidthPct), closed1 (openWidthPct..100-openWidthPct), open2 (100-openWidthPct..100)]
+      const windowEndFraction = withdrawalWindowDuration / periodDuration
+      const elapsedFrac = elapsedInCycle / periodDuration
+      if (elapsedFrac <= windowEndFraction && windowEndFraction > 0) {
+        return Math.min(
+          Math.max((elapsedFrac / windowEndFraction) * openWidthPct, 3),
+          Math.max(openWidthPct - 2, 3),
+        )
+      }
+      const closedFrac =
+        (elapsedFrac - windowEndFraction) /
+        Math.max(1 - windowEndFraction, 0.01)
+      return Math.min(
+        Math.max(openWidthPct + closedFrac * closedWidthPct, openWidthPct + 2),
+        100 - openWidthPct - 2,
+      )
+    }
+    return Math.min(Math.max(nowPercentWithinCycle / 2, 2), 48.5)
+  })()
+
+  // Center "Closed · X" over the grey closed segment.
+  const firstClosedCenterPct = compact ? 50 : ((openFraction + 1) / 2) * 50
+  const secondClosedCenterPct = ((openFraction + 3) / 2) * 50
+
+  // Avoid visual collision between "Now" pill and the first "Closed · X" label when Now is inside the closed segment.
+  const hideFirstClosedLabel =
+    !timing.isOpen &&
+    nowSec >= cycleStart &&
+    Math.abs(nowLeftPct - firstClosedCenterPct) < (compact ? 22 : 11)
+
+  const openLabel = t("marketDetails.shared.withdrawalSchedule.openDuration", {
+    duration: windowCompact,
+  })
+  const closedLabel = t(
+    "marketDetails.shared.withdrawalSchedule.closedDuration",
+    { duration: closedCompact },
   )
-  const hasOpenedBefore = nowSec >= firstWithdrawalWindowStart
-
-  // Mobile closed card shows a single cycle (239:63487); desktop & mobile open show 2 cycles.
-  const showSingleCycle = compact && !timing.isOpen
-  const cycleCount = showSingleCycle ? 1 : 2
-  const openWidthPct = (openFraction * 100) / cycleCount
-  const closedWidthPct = ((1 - openFraction) * 100) / cycleCount
-  const nowDotLeftPct = showSingleCycle
-    ? Math.min(Math.max(nowPercentWithinCycle, 2), 98)
-    : Math.min(Math.max(nowPercentWithinCycle / 2, 1.5), 48.5)
-
-  // Position first "Closed" label over the actual grey closed segment [openWidthPct .. 50%],
-  // right-aligned cleanly before 50% when the open segment is wide so it never sits over the blue bar or collides with "Open".
-  const firstClosedIsWideOpen = !showSingleCycle && openWidthPct > 24
-  const firstClosedCenterPct = showSingleCycle
-    ? Math.min(Math.max(((openFraction + 1) / 2) * 100, 32), 75)
-    : ((openFraction + 1) / 2) * 50
+  const isNowInOpen = timing.isOpen && nowSec >= cycleStart
 
   return (
     <Box
@@ -85,19 +144,20 @@ export const PeriodicWithdrawalScheduleCard = ({
         width: "100%",
         boxSizing: "border-box",
         border: `1px solid ${COLORS.iron}`,
-        borderRadius: "12px",
-        padding: "16px",
+        borderRadius: "14px",
+        padding: compact ? "12px" : "16px",
         backgroundColor: COLORS.white,
         display: "flex",
         flexDirection: "column",
-        gap: "16px",
+        gap: "20px",
+        isolation: "isolate",
       }}
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: "4px" }}>
         <Typography
           sx={{
-            fontSize: "16px",
-            lineHeight: "24px",
+            fontSize: "14px",
+            lineHeight: compact ? "24px" : "20px",
             fontWeight: 500,
             color: COLORS.blackRock,
           }}
@@ -107,209 +167,303 @@ export const PeriodicWithdrawalScheduleCard = ({
 
         <Typography
           sx={{
-            fontSize: "13px",
+            fontSize: compact ? "12px" : "13px",
             lineHeight: "20px",
             fontWeight: 500,
             color: COLORS.manate,
           }}
         >
-          {t(
-            hasOpenedBefore
-              ? "marketDetails.shared.withdrawalSchedule.summaryOpened"
-              : "marketDetails.shared.withdrawalSchedule.summaryStarts",
-            {
-              window: windowCompact,
-              period: periodLabel,
-            },
-          )}{" "}
+          {t(summaryKey, {
+            window: windowCompact,
+            period: periodLabel,
+          })}{" "}
           <Box
             component="span"
             sx={{ color: COLORS.ultramarineBlue, fontWeight: 500 }}
           >
-            {firstWindowDate}.
+            {summaryEventDate}.
           </Box>
         </Typography>
       </Box>
 
-      {/* Track block matching Figma node 238:63227 (labels y=0, 6px flush pill segments y=20, timestamps y=32) */}
-      <Box sx={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-        {/* Labels row */}
-        <Box sx={{ position: "relative", width: "100%", height: "16px" }}>
+      {/* Track block: Opt 3 time position (Open + date stacked below track) + Opt 2/3 Now pill & vertical bar breaking the track */}
+      <Box
+        sx={{
+          position: "relative",
+          width: "100%",
+          height: compact ? "74px" : "80px",
+        }}
+      >
+        {/* Closed segment labels above track */}
+        {!hideFirstClosedLabel && (
           <Typography
             sx={{
               position: "absolute",
-              left: 0,
-              top: 0,
+              left: `${firstClosedCenterPct}%`,
+              transform: "translateX(-50%)",
+              top: "12px",
+              fontSize: compact ? "10px" : "11px",
+              lineHeight: "16px",
+              fontWeight: 500,
+              color: COLORS.manate,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {closedLabel}
+          </Typography>
+        )}
+
+        {cycleCount === 2 && (
+          <Typography
+            sx={{
+              position: "absolute",
+              left: `${secondClosedCenterPct}%`,
+              transform: "translateX(-50%)",
+              top: "12px",
               fontSize: "11px",
+              lineHeight: "16px",
+              fontWeight: 500,
+              color: COLORS.manate,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {closedLabel}
+          </Typography>
+        )}
+
+        {/* 6px segmented pill track */}
+        <Box
+          sx={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            top: compact ? "32px" : "34px",
+            height: "6px",
+            display: "flex",
+            gap: "2px",
+          }}
+        >
+          {compact ? (
+            <>
+              <Box
+                sx={{
+                  width: `${openWidthPct}%`,
+                  height: "6px",
+                  borderRadius: "3px",
+                  backgroundColor: COLORS.ultramarineBlue,
+                  flexShrink: 0,
+                }}
+              />
+              <Box
+                sx={{
+                  flex: 1,
+                  height: "6px",
+                  borderRadius: "3px",
+                  backgroundColor: COLORS.whiteLilac,
+                }}
+              />
+              <Box
+                sx={{
+                  width: `${openWidthPct}%`,
+                  height: "6px",
+                  borderRadius: "3px",
+                  backgroundColor: COLORS.ultramarineBlue,
+                  flexShrink: 0,
+                }}
+              />
+            </>
+          ) : (
+            [0, 1].map((cycle) => (
+              <React.Fragment key={cycle}>
+                <Box
+                  sx={{
+                    width: `${openWidthPct}%`,
+                    height: "6px",
+                    borderRadius: "3px",
+                    backgroundColor: COLORS.ultramarineBlue,
+                  }}
+                />
+                <Box
+                  sx={{
+                    width: `${closedWidthPct}%`,
+                    height: "6px",
+                    borderRadius: "3px",
+                    backgroundColor: COLORS.whiteLilac,
+                  }}
+                />
+              </React.Fragment>
+            ))
+          )}
+        </Box>
+
+        {/* Now indicator: pill + vertical stem + high-contrast vertical bar breaking the track */}
+        {nowSec >= cycleStart && (
+          <Box
+            sx={{
+              position: "absolute",
+              left: `${nowLeftPct}%`,
+              top: 0,
+              transform: "translateX(-50%)",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              pointerEvents: "none",
+              zIndex: 2,
+            }}
+          >
+            <Box
+              sx={{
+                padding: "0 5px",
+                borderRadius: "20px",
+                backgroundColor: isNowInOpen ? COLORS.glitter : COLORS.white,
+                border: `1px solid ${
+                  isNowInOpen ? COLORS.hawkesBlue : COLORS.iron
+                }`,
+                lineHeight: "16px",
+              }}
+            >
+              <Typography
+                component="span"
+                sx={{
+                  fontSize: compact ? "10px" : "11px",
+                  lineHeight: "16px",
+                  fontWeight: 500,
+                  color: isNowInOpen ? COLORS.ultramarineBlue : COLORS.manate,
+                  whiteSpace: "nowrap",
+                  display: "block",
+                }}
+              >
+                {t("marketDetails.shared.withdrawalSchedule.now")}
+              </Typography>
+            </Box>
+            <Box
+              sx={{
+                width: "1px",
+                height: compact ? "10px" : "11px",
+                backgroundColor: isNowInOpen
+                  ? COLORS.ultramarineBlue
+                  : COLORS.manate,
+              }}
+            />
+            <Box
+              sx={{
+                width: "4px",
+                height: "14px",
+                borderRadius: "2px",
+                backgroundColor: isNowInOpen
+                  ? COLORS.ultramarineBlue
+                  : COLORS.blackRock,
+                outline: `2px solid ${COLORS.white}`,
+                marginTop: "-2px",
+              }}
+            />
+          </Box>
+        )}
+
+        {/* Option 3 stacked Open + timestamp labels directly under each open segment */}
+        <Box
+          sx={{
+            position: "absolute",
+            left: 0,
+            top: compact ? "44px" : "46px",
+            display: "flex",
+            flexDirection: "column",
+          }}
+        >
+          <Typography
+            sx={{
+              fontSize: compact ? "10px" : "11px",
               lineHeight: "16px",
               fontWeight: 500,
               color: COLORS.ultramarineBlue,
               whiteSpace: "nowrap",
             }}
           >
-            {t("marketDetails.shared.withdrawalSchedule.now")}
+            {openLabel}
           </Typography>
-
           <Typography
             sx={{
-              position: "absolute",
-              ...(firstClosedIsWideOpen
-                ? { right: "calc(50% + 6px)" }
-                : {
-                    left: `${firstClosedCenterPct}%`,
-                    transform: "translateX(-50%)",
-                  }),
-              top: 0,
-              fontSize: "11px",
-              lineHeight: "16px",
+              fontSize: "9px",
+              lineHeight: "12px",
               fontWeight: 500,
-              color: COLORS.manate,
-              whiteSpace: "nowrap",
-            }}
-          >
-            {t("marketDetails.shared.withdrawalSchedule.closedDuration", {
-              duration: closedCompact,
-            })}
-          </Typography>
-
-          {cycleCount === 2 && (
-            <>
-              <Typography
-                sx={{
-                  position: "absolute",
-                  left: "50%",
-                  top: 0,
-                  fontSize: "11px",
-                  lineHeight: "16px",
-                  fontWeight: 500,
-                  color: COLORS.ultramarineBlue,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {t(
-                  compact
-                    ? "marketDetails.shared.withdrawalSchedule.openDuration"
-                    : "marketDetails.shared.withdrawalSchedule.windowDuration",
-                  { duration: windowCompact },
-                )}
-              </Typography>
-
-              <Typography
-                sx={{
-                  position: "absolute",
-                  right: 0,
-                  top: 0,
-                  fontSize: "11px",
-                  lineHeight: "16px",
-                  fontWeight: 500,
-                  color: COLORS.manate,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {t("marketDetails.shared.withdrawalSchedule.closedDuration", {
-                  duration: closedCompact,
-                })}
-              </Typography>
-            </>
-          )}
-        </Box>
-
-        {/* Flush per-segment 6px rounded pill bars (matches Figma 238:63228-238:63231) */}
-        <Box
-          sx={{
-            position: "relative",
-            width: "100%",
-            height: "6px",
-            display: "flex",
-          }}
-        >
-          {(cycleCount === 1 ? [0] : [0, 1]).map((cycle) => (
-            <React.Fragment key={cycle}>
-              <Box
-                sx={{
-                  width: `${openWidthPct}%`,
-                  height: "6px",
-                  borderRadius: "999px",
-                  backgroundColor: COLORS.ultramarineBlue,
-                }}
-              />
-              <Box
-                sx={{
-                  width: `${closedWidthPct}%`,
-                  height: "6px",
-                  borderRadius: "999px",
-                  backgroundColor: COLORS.athensGrey,
-                }}
-              />
-            </React.Fragment>
-          ))}
-
-          {/* Clean 4px Now dot sitting inside the 6px pill (no outer halo) */}
-          {nowSec >= cycleStart && (
-            <Box
-              sx={{
-                position: "absolute",
-                top: "50%",
-                left: `${nowDotLeftPct}%`,
-                transform: "translate(-50%, -50%)",
-                width: "4px",
-                height: "4px",
-                borderRadius: "50%",
-                backgroundColor: timing.isOpen
-                  ? COLORS.white
-                  : COLORS.blackRock,
-              }}
-            />
-          )}
-        </Box>
-
-        {/* Timestamps row (middle date left-aligned at 50% directly under 2nd blue bar) */}
-        <Box sx={{ position: "relative", width: "100%", height: "16px" }}>
-          <Typography
-            sx={{
-              position: "absolute",
-              left: 0,
-              top: 0,
-              fontSize: "11px",
-              lineHeight: "16px",
-              fontWeight: 500,
-              color: COLORS.manate,
+              color: COLORS.ultramarineBlue,
               whiteSpace: "nowrap",
             }}
           >
             {formatShortPeriodicWindowDate(cycleStart)}
           </Typography>
+        </Box>
+
+        <Box
+          sx={{
+            position: "absolute",
+            ...(cycleCount === 2
+              ? { left: "50%" }
+              : { right: 0, textAlign: "right" }),
+            top: compact ? "44px" : "46px",
+            display: "flex",
+            flexDirection: "column",
+          }}
+        >
           <Typography
             sx={{
-              position: "absolute",
-              ...(cycleCount === 2 ? { left: "50%" } : { right: 0 }),
-              top: 0,
-              fontSize: "11px",
+              fontSize: compact ? "10px" : "11px",
               lineHeight: "16px",
               fontWeight: 500,
-              color: COLORS.manate,
+              color: COLORS.ultramarineBlue,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {openLabel}
+          </Typography>
+          <Typography
+            sx={{
+              fontSize: "9px",
+              lineHeight: "12px",
+              fontWeight: 500,
+              color: COLORS.ultramarineBlue,
               whiteSpace: "nowrap",
             }}
           >
             {formatShortPeriodicWindowDate(secondCycleStart)}
           </Typography>
-          {cycleCount === 2 && (
+        </Box>
+
+        {cycleCount === 2 && (
+          <Box
+            sx={{
+              position: "absolute",
+              right: 0,
+              top: "46px",
+              display: "flex",
+              flexDirection: "column",
+              textAlign: "right",
+            }}
+          >
             <Typography
               sx={{
-                position: "absolute",
-                right: 0,
-                top: 0,
                 fontSize: "11px",
                 lineHeight: "16px",
                 fontWeight: 500,
-                color: COLORS.manate,
+                color: COLORS.ultramarineBlue,
+                whiteSpace: "nowrap",
+              }}
+            >
+              {openLabel}
+            </Typography>
+            <Typography
+              sx={{
+                fontSize: "9px",
+                lineHeight: "12px",
+                fontWeight: 500,
+                color: COLORS.ultramarineBlue,
                 whiteSpace: "nowrap",
               }}
             >
               {formatShortPeriodicWindowDate(thirdCycleStart)}
             </Typography>
-          )}
-        </Box>
+          </Box>
+        )}
       </Box>
     </Box>
   )

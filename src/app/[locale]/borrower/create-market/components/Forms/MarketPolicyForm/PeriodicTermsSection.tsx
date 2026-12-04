@@ -14,6 +14,7 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs"
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider"
 import { useTranslation } from "react-i18next"
 
+import DownArrowIcon from "@/assets/icons/downArrow_icon.svg"
 import ArrowLeftIcon from "@/assets/icons/sharpArrow_icon.svg"
 import { InputLabel } from "@/components/InputLabel"
 import { NumberTextField } from "@/components/NumberTextfield"
@@ -70,21 +71,49 @@ const DateCalendarArrowRight = () => (
   </SvgIcon>
 )
 
+const UnitSelectArrow = (props: { className?: string }) => (
+  <SvgIcon
+    {...props}
+    sx={{
+      fontSize: "14px",
+      pointerEvents: "none",
+      "& path": { fill: COLORS.manate },
+    }}
+  >
+    <DownArrowIcon />
+  </SvgIcon>
+)
+
 const inlineUnitSelectSx = {
   fontSize: pxToRem(14),
   lineHeight: lh(20, 14),
   fontWeight: 500,
   color: COLORS.blackRock,
+  borderRadius: "8px",
+  "&.MuiInputBase-root": {
+    border: "none !important",
+    backgroundColor: "transparent",
+    paddingRight: "0 !important",
+    "&:hover": {
+      border: "none !important",
+      backgroundColor: COLORS.whiteSmoke,
+    },
+    "&.Mui-focused": {
+      border: "none !important",
+      backgroundColor: COLORS.whiteSmoke,
+    },
+  },
   "& .MuiSelect-select": {
-    padding: "2px 22px 2px 4px !important",
+    padding: "4px 22px 4px 8px !important",
     minHeight: "unset",
+    cursor: "pointer",
   },
   "& .MuiOutlinedInput-notchedOutline": {
-    border: "none",
+    border: "none !important",
   },
   "& .MuiSelect-icon": {
-    color: COLORS.blackRock,
-    right: 0,
+    color: COLORS.manate,
+    right: "4px",
   },
 }
 
@@ -223,6 +252,7 @@ export const PeriodicTermsSection = ({
                       lineHeight: lh(20, 14),
                       fontWeight: 500,
                       backgroundColor: "transparent",
+                      border: "none",
 
                       "&:before, &:after": {
                         display: "none",
@@ -274,7 +304,10 @@ export const PeriodicTermsSection = ({
             decimalScale={DURATION_DECIMAL_SCALE}
             endAdornment={
               <Select
+                variant="standard"
+                disableUnderline
                 size="small"
+                IconComponent={UnitSelectArrow}
                 value={periodUnit}
                 onChange={(e) =>
                   setPeriodUnit(e.target.value as PeriodicDurationUnit)
@@ -322,7 +355,10 @@ export const PeriodicTermsSection = ({
             decimalScale={DURATION_DECIMAL_SCALE}
             endAdornment={
               <Select
+                variant="standard"
+                disableUnderline
                 size="small"
+                IconComponent={UnitSelectArrow}
                 value={windowUnit}
                 onChange={(e) =>
                   setWindowUnit(e.target.value as PeriodicDurationUnit)

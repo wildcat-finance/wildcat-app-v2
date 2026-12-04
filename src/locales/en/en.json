@@ -1586,11 +1586,11 @@
       },
       "withdrawalSchedule": {
         "title": "Withdrawal schedule",
-        "summaryOpened": "Lenders can request withdrawals for {{window}}, every {{period}}. First window opened",
-        "summaryStarts": "Lenders can request withdrawals for {{window}}, every {{period}}. First window opens",
+        "summaryStarts": "Lenders can request withdrawals for {{window}}, every {{period}}. First window opens on",
+        "summaryCloses": "Lenders can request withdrawals for {{window}}, every {{period}}. Withdrawal window closes on",
+        "summaryNextOpens": "Lenders can request withdrawals for {{window}}, every {{period}}. Next window opens on",
         "now": "Now",
         "closedDuration": "Closed · {{duration}}",
-        "windowDuration": "Window · {{duration}}",
         "openDuration": "Open · {{duration}}"
       },
       "aprHistory": {

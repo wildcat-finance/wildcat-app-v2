@@ -17,6 +17,11 @@ import { useTranslation } from "react-i18next"
 
 import { useGetBorrowerProfile } from "@/app/[locale]/lender/profile/hooks/useGetBorrowerProfile"
 import Avatar from "@/assets/icons/avatar_icon.svg"
+import BorrowAndRepayIcon from "@/assets/icons/borrowAndRepay_icon.svg"
+import DocsIcon from "@/assets/icons/docs_icon.svg"
+import StatusAndDetailsIcon from "@/assets/icons/statusAndDetails_icon.svg"
+import SummaryIcon from "@/assets/icons/summary_icon.svg"
+import WithdrawalAndRequestsIcon from "@/assets/icons/withdrawalAndRequests_icon.svg"
 import { MarketStatusChip } from "@/components/@extended/MarketStatusChip"
 import {
   BorrowerProfileChip,
@@ -357,24 +362,69 @@ export const MarketHeader = ({
             width: "100%",
             overflowX: "auto",
             whiteSpace: "nowrap",
-            gap: "4px",
+            gap: "6px",
           }}
         >
+          {!isBorrowerView && (
+            <Button
+              variant="text"
+              size="small"
+              sx={{
+                minWidth: "fit-content",
+                padding: "6px 10px",
+                flexShrink: 0,
+                fontSize: 12,
+                fontWeight: 500,
+                lineHeight: "20px",
+                borderRadius: "8px",
+                gap: "6px",
+                color: COLORS.ultramarineBlue,
+                backgroundColor: COLORS.glitter,
+                "&:hover": {
+                  backgroundColor: COLORS.glitter,
+                  color: COLORS.ultramarineBlue,
+                },
+              }}
+              component="a"
+              href="#depositWithdraw"
+            >
+              <SvgIcon
+                sx={{
+                  fontSize: "14px",
+                  "& path": { fill: COLORS.ultramarineBlue },
+                }}
+              >
+                <BorrowAndRepayIcon />
+              </SvgIcon>
+              {t("marketDetails.lender.sidebar.actions")}
+            </Button>
+          )}
           <Button
             variant="text"
             size="small"
             sx={{
               minWidth: "fit-content",
-              padding: "6px 8px",
+              padding: "6px 10px",
               flexShrink: 0,
-              fontSize: 10,
-              fontWeight: 600,
-              lineHeight: "16px",
+              fontSize: 12,
+              fontWeight: 500,
+              lineHeight: "20px",
+              borderRadius: "8px",
+              gap: "6px",
+              color: COLORS.blackRock,
               backgroundColor: COLORS.hintOfRed,
             }}
             component="a"
             href="#status"
           >
+            <SvgIcon
+              sx={{
+                fontSize: "14px",
+                "& path": { fill: COLORS.blackRock },
+              }}
+            >
+              <StatusAndDetailsIcon />
+            </SvgIcon>
             {t("common.fields.status")}
           </Button>
           {hasMarketDescription && (
@@ -383,16 +433,27 @@ export const MarketHeader = ({
               size="small"
               sx={{
                 minWidth: "fit-content",
-                padding: "6px 8px",
+                padding: "6px 10px",
                 flexShrink: 0,
-                fontSize: 10,
-                fontWeight: 600,
-                lineHeight: "16px",
+                fontSize: 12,
+                fontWeight: 500,
+                lineHeight: "20px",
+                borderRadius: "8px",
+                gap: "6px",
+                color: COLORS.blackRock,
                 backgroundColor: COLORS.hintOfRed,
               }}
               component="a"
               href="#marketDescription"
             >
+              <SvgIcon
+                sx={{
+                  fontSize: "14px",
+                  "& path": { fill: COLORS.blackRock },
+                }}
+              >
+                <SummaryIcon />
+              </SvgIcon>
               {t("common.fields.marketDescription")}
             </Button>
           )}
@@ -401,16 +462,27 @@ export const MarketHeader = ({
             size="small"
             sx={{
               minWidth: "fit-content",
-              padding: "6px 8px",
+              padding: "6px 10px",
               flexShrink: 0,
-              fontSize: 10,
-              fontWeight: 600,
-              lineHeight: "16px",
+              fontSize: 12,
+              fontWeight: 500,
+              lineHeight: "20px",
+              borderRadius: "8px",
+              gap: "6px",
+              color: COLORS.blackRock,
               backgroundColor: COLORS.hintOfRed,
             }}
             component="a"
             href="#requests"
           >
+            <SvgIcon
+              sx={{
+                fontSize: "14px",
+                "& path": { fill: COLORS.blackRock },
+              }}
+            >
+              <WithdrawalAndRequestsIcon />
+            </SvgIcon>
             {t("nav.withdrawalRequests")}
           </Button>
           {mla && !("noMLA" in mla) && (
@@ -419,16 +491,27 @@ export const MarketHeader = ({
               size="small"
               sx={{
                 minWidth: "fit-content",
-                padding: "6px 8px",
+                padding: "6px 10px",
                 flexShrink: 0,
-                fontSize: 10,
-                fontWeight: 600,
-                lineHeight: "16px",
+                fontSize: 12,
+                fontWeight: 500,
+                lineHeight: "20px",
+                borderRadius: "8px",
+                gap: "6px",
+                color: COLORS.blackRock,
                 backgroundColor: COLORS.hintOfRed,
               }}
               component="a"
               href="#mla"
             >
+              <SvgIcon
+                sx={{
+                  fontSize: "14px",
+                  "& path": { fill: COLORS.blackRock },
+                }}
+              >
+                <DocsIcon />
+              </SvgIcon>
               MLA
             </Button>
           )}

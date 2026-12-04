@@ -60,20 +60,20 @@ export const WithdrawalSchedulePreview = ({
       }
       sx={{
         margin: "16px 0 0",
-        padding: "20px",
+        padding: "20px 24px",
         backgroundColor: COLORS.hintOfRed,
         borderRadius: "14px",
-        minHeight: "118px",
+        minHeight: "136px",
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        gap: "10px",
+        gap: "16px",
       }}
     >
       {schedule ? (
         <>
-          <Box sx={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: "10px" }}>
             {/* Top segment labels */}
             <Box
               aria-hidden
@@ -192,33 +192,61 @@ export const WithdrawalSchedulePreview = ({
               ))}
             </Box>
 
-            {/* 3 cycle start timestamps */}
+            {/* 3 cycle start timestamps: each aligned under its segment start, middle centered */}
             <Box
               aria-hidden
               sx={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                marginTop: "2px",
+                position: "relative",
+                width: "100%",
+                height: "20px",
               }}
             >
-              {[schedule.start, schedule.secondStart, schedule.thirdStart].map(
-                (ts) => (
-                  <Typography
-                    key={ts}
-                    sx={{
-                      fontSize: "12px",
-                      lineHeight: "20px",
-                      fontWeight: 500,
-                      color: COLORS.blackRock,
-                      opacity: 0.8,
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {formatShortPeriodicWindowDate(ts)}
-                  </Typography>
-                ),
-              )}
+              <Typography
+                sx={{
+                  position: "absolute",
+                  left: 0,
+                  top: 0,
+                  fontSize: "12px",
+                  lineHeight: "20px",
+                  fontWeight: 500,
+                  color: COLORS.blackRock,
+                  opacity: 0.8,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {formatShortPeriodicWindowDate(schedule.start)}
+              </Typography>
+              <Typography
+                sx={{
+                  position: "absolute",
+                  left: "50%",
+                  top: 0,
+                  transform: "translateX(-50%)",
+                  fontSize: "12px",
+                  lineHeight: "20px",
+                  fontWeight: 500,
+                  color: COLORS.blackRock,
+                  opacity: 0.8,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {formatShortPeriodicWindowDate(schedule.secondStart)}
+              </Typography>
+              <Typography
+                sx={{
+                  position: "absolute",
+                  right: 0,
+                  top: 0,
+                  fontSize: "12px",
+                  lineHeight: "20px",
+                  fontWeight: 500,
+                  color: COLORS.blackRock,
+                  opacity: 0.8,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {formatShortPeriodicWindowDate(schedule.thirdStart)}
+              </Typography>
             </Box>
           </Box>
 

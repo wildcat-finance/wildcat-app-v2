@@ -21,10 +21,20 @@ const BIP = 10_000
 export const getMarketAprDisplayBips = (
   market: Market,
 ): MarketAprDisplayBips => {
-  const sdkDisplay = (market as MarketWithAprDisplay).currentAprDisplayBips
+  let sdkDisplay: MarketAprDisplayBips | undefined
+  try {
+    sdkDisplay = (market as MarketWithAprDisplay).currentAprDisplayBips
+  } catch {
+    sdkDisplay = undefined
+  }
   if (sdkDisplay) return sdkDisplay
 
-  const revolvingMetrics = market.currentRevolvingAprMetrics
+  let revolvingMetrics: Market["currentRevolvingAprMetrics"]
+  try {
+    revolvingMetrics = market.currentRevolvingAprMetrics
+  } catch {
+    revolvingMetrics = undefined
+  }
   if (revolvingMetrics) {
     return {
       isRevolving: true,

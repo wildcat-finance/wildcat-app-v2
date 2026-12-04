@@ -26,6 +26,10 @@ export type MobilePthRcfCardsProps = {
   market: Market
   marketAccount?: MarketAccount
   combinedAvailableText?: string
+  onDepositClick?: () => void
+  onWithdrawClick?: () => void
+  canDeposit?: boolean
+  canWithdraw?: boolean
 }
 
 const cardSx = {
@@ -39,15 +43,29 @@ const cardSx = {
   padding: "16px",
 }
 
+const mobileCardActionButtonSx = {
+  minWidth: "118px",
+  height: "40px",
+  padding: "8px 16px",
+  borderRadius: "10px",
+  flexShrink: 0,
+  whiteSpace: "nowrap",
+  gap: "6px",
+}
+
 /**
- * Mobile Deposit & Withdraw info cards for RCF and PTH markets (Option 1).
- * Intentionally omits duplicate Deposit/Withdraw action buttons because
- * MobileMarketActions renders the sticky action bar at the bottom of the screen.
+ * Mobile Deposit & Withdraw info cards for RCF and PTH markets (Option 2).
+ * Includes compact Deposit/Withdraw buttons in the card header while keeping
+ * MobileMarketActions sticky bar at the bottom of the screen.
  */
 export const MobilePthRcfCards = ({
   market,
   marketAccount,
   combinedAvailableText,
+  onDepositClick,
+  onWithdrawClick,
+  canDeposit = false,
+  canWithdraw = false,
 }: MobilePthRcfCardsProps) => {
   const { t } = useTranslation()
   const isRevolving = isRevolvingAprMarket(market)
@@ -144,38 +162,58 @@ export const MobilePthRcfCards = ({
       {isRevolving && (
         <Box sx={cardSx}>
           {availableToDeposit !== undefined && (
-            <Box sx={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-              <Typography
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "12px",
+              }}
+            >
+              <Box
                 sx={{
-                  fontSize: "18px",
-                  lineHeight: "20px",
-                  fontWeight: 500,
-                  color: COLORS.blackRock,
-                }}
-                aria-hidden
-              >
-                ↘
-              </Typography>
-              <Typography
-                sx={{
-                  fontSize: "20px",
-                  lineHeight: "28px",
-                  fontWeight: 500,
-                  color: COLORS.blackRock,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "2px",
+                  minWidth: 0,
                 }}
               >
-                {availableToDeposit} {market.underlyingToken.symbol}
-              </Typography>
-              <Typography
-                sx={{
-                  fontSize: "13px",
-                  lineHeight: "20px",
-                  fontWeight: 500,
-                  color: COLORS.manate,
-                }}
-              >
-                {t("marketDetails.lender.transactions.deposit.title")}
-              </Typography>
+                <Typography
+                  sx={{
+                    fontSize: "13px",
+                    lineHeight: "20px",
+                    fontWeight: 500,
+                    color: COLORS.manate,
+                  }}
+                >
+                  {t("marketDetails.lender.transactions.deposit.title")}
+                </Typography>
+                <Typography
+                  sx={{
+                    fontSize: "20px",
+                    lineHeight: "28px",
+                    fontWeight: 500,
+                    color: COLORS.blackRock,
+                  }}
+                >
+                  {availableToDeposit} {market.underlyingToken.symbol}
+                </Typography>
+              </Box>
+
+              {onDepositClick && (
+                <Button
+                  variant="contained"
+                  size="medium"
+                  disabled={!canDeposit}
+                  onClick={onDepositClick}
+                  sx={mobileCardActionButtonSx}
+                >
+                  <Box component="span" aria-hidden>
+                    ↓
+                  </Box>
+                  {t("marketDetails.lender.transactions.deposit.button")}
+                </Button>
+              )}
             </Box>
           )}
 
@@ -224,38 +262,58 @@ export const MobilePthRcfCards = ({
       {isPeriodic && (
         <Box sx={cardSx}>
           {availableToWithdraw !== undefined && (
-            <Box sx={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-              <Typography
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "12px",
+              }}
+            >
+              <Box
                 sx={{
-                  fontSize: "18px",
-                  lineHeight: "20px",
-                  fontWeight: 500,
-                  color: COLORS.blackRock,
-                }}
-                aria-hidden
-              >
-                ↗
-              </Typography>
-              <Typography
-                sx={{
-                  fontSize: "20px",
-                  lineHeight: "28px",
-                  fontWeight: 500,
-                  color: COLORS.blackRock,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "2px",
+                  minWidth: 0,
                 }}
               >
-                {availableToWithdraw} {market.underlyingToken.symbol}
-              </Typography>
-              <Typography
-                sx={{
-                  fontSize: "13px",
-                  lineHeight: "20px",
-                  fontWeight: 500,
-                  color: COLORS.manate,
-                }}
-              >
-                {t("marketDetails.lender.transactions.withdraw.mobileTitle")}
-              </Typography>
+                <Typography
+                  sx={{
+                    fontSize: "13px",
+                    lineHeight: "20px",
+                    fontWeight: 500,
+                    color: COLORS.manate,
+                  }}
+                >
+                  {t("marketDetails.lender.transactions.withdraw.mobileTitle")}
+                </Typography>
+                <Typography
+                  sx={{
+                    fontSize: "20px",
+                    lineHeight: "28px",
+                    fontWeight: 500,
+                    color: COLORS.blackRock,
+                  }}
+                >
+                  {availableToWithdraw} {market.underlyingToken.symbol}
+                </Typography>
+              </Box>
+
+              {onWithdrawClick && (
+                <Button
+                  variant="contained"
+                  size="medium"
+                  disabled={!canWithdraw || periodicWindowClosed}
+                  onClick={onWithdrawClick}
+                  sx={mobileCardActionButtonSx}
+                >
+                  <Box component="span" aria-hidden>
+                    ↑
+                  </Box>
+                  {t("marketDetails.lender.transactions.withdraw.button")}
+                </Button>
+              )}
             </Box>
           )}
 

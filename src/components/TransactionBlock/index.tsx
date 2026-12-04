@@ -69,7 +69,7 @@ export const TransactionBlock = ({
               variant="text4"
               sx={{
                 marginTop: "6px",
-                color: warning ? COLORS.carminePink : COLORS.manate,
+                color: warning ? COLORS.carminePink : COLORS.bunker,
                 flexShrink: 0,
               }}
             >
