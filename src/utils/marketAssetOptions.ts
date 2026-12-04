@@ -14,7 +14,7 @@ export const getMarketAssetOptions = (
   marketAccounts.forEach(({ market: { underlyingToken } }) => {
     if (options.has(underlyingToken.symbol)) return
     options.set(underlyingToken.symbol, {
-      id: underlyingToken.address,
+      id: underlyingToken.symbol,
       name: underlyingToken.symbol,
     })
   })

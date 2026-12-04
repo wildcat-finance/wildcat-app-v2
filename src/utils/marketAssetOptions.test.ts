@@ -16,15 +16,15 @@ describe("getMarketAssetOptions", () => {
         account("0x01", "USDC"),
       ]),
     ).toEqual([
-      { id: "0x01", name: "USDC" },
-      { id: "0x02", name: "WBTC" },
+      { id: "USDC", name: "USDC" },
+      { id: "WBTC", name: "WBTC" },
     ])
   })
 
   it("keeps one option per symbol, since the filter matches by symbol", () => {
     expect(
       getMarketAssetOptions([account("0x01", "DAI"), account("0x02", "DAI")]),
-    ).toEqual([{ id: "0x01", name: "DAI" }])
+    ).toEqual([{ id: "DAI", name: "DAI" }])
   })
 
   it("offers nothing when there are no markets", () => {
