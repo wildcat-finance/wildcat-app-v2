@@ -1,6 +1,6 @@
 {
   "counts": {
-    "bytes_asset": 208339,
+    "bytes_asset": 222644,
     "bytes_binary": 102801,
     "bytes_blob": 186479,
     "bytes_generated": 308929
@@ -180,6 +180,62 @@
       "evidence": "mean line length above 400 in the first 4096 bytes",
       "grade": "candidate",
       "path": "src/app/api/mla/default-mla.json"
+    },
+    {
+      "bytes": 799,
+      "category": "asset",
+      "evidence": "svg root element in the first 4096 bytes",
+      "grade": "candidate",
+      "path": "src/app/embed/assets/apy-mob_illus.svg"
+    },
+    {
+      "bytes": 1350,
+      "category": "asset",
+      "evidence": "svg root element in the first 4096 bytes",
+      "grade": "candidate",
+      "path": "src/app/embed/assets/apy_illus.svg"
+    },
+    {
+      "bytes": 500,
+      "category": "asset",
+      "evidence": "svg root element in the first 4096 bytes",
+      "grade": "candidate",
+      "path": "src/app/embed/assets/fees-mob_illus.svg"
+    },
+    {
+      "bytes": 1034,
+      "category": "asset",
+      "evidence": "svg root element in the first 4096 bytes",
+      "grade": "candidate",
+      "path": "src/app/embed/assets/fees_illus.svg"
+    },
+    {
+      "bytes": 603,
+      "category": "asset",
+      "evidence": "svg root element in the first 4096 bytes",
+      "grade": "candidate",
+      "path": "src/app/embed/assets/markets-mob_illus.svg"
+    },
+    {
+      "bytes": 8255,
+      "category": "asset",
+      "evidence": "svg root element in the first 4096 bytes",
+      "grade": "candidate",
+      "path": "src/app/embed/assets/markets_illus.svg"
+    },
+    {
+      "bytes": 639,
+      "category": "asset",
+      "evidence": "svg root element in the first 4096 bytes",
+      "grade": "candidate",
+      "path": "src/app/embed/assets/tvl-mob_illus.svg"
+    },
+    {
+      "bytes": 1125,
+      "category": "asset",
+      "evidence": "svg root element in the first 4096 bytes",
+      "grade": "candidate",
+      "path": "src/app/embed/assets/tvl_illus.svg"
     },
     {
       "bytes": 102801,
