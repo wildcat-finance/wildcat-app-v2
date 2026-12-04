@@ -149,6 +149,7 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
   )
 
   useEffect(() => {
+    if (isWrappedPositionsLoading) return
     dispatch(
       setLendersSectionAmount({
         name: "deposited",
@@ -225,6 +226,7 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
     terminatedOtherAmount,
     defaultedOtherAmount,
     isWrongNetwork,
+    isWrappedPositionsLoading,
     dispatch,
   ])
 

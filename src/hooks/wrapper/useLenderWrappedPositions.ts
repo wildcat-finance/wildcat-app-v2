@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   getDeploymentAddress,
   getSubgraphClient,
@@ -28,6 +28,7 @@ export const useLenderWrappedPositions = (
   lender: string | undefined,
 ) => {
   const { provider } = useEthersProvider({ chainId })
+  const queryClient = useQueryClient()
   const account = lender?.toLowerCase()
   const hasFactory =
     !!chainId &&
@@ -36,11 +37,14 @@ export const useLenderWrappedPositions = (
       "Wildcat4626WrapperFactory",
     )
 
+  const queryKey = QueryKeys.Wrapper.GET_LENDER_POSITIONS(chainId ?? 0, account)
+
   const query = useQuery({
-    queryKey: QueryKeys.Wrapper.GET_LENDER_POSITIONS(chainId ?? 0, account),
+    queryKey,
     enabled: hasFactory && !!account && !!provider,
     refetchInterval: REFRESH_INTERVAL,
     staleTime: REFRESH_INTERVAL,
+    retry: 1,
     queryFn: async (): Promise<WrappedPositions> => {
       if (!chainId || !account || !provider) throw new Error("No lender")
       const supportedChainId = chainId as SupportedChainId
@@ -58,20 +62,26 @@ export const useLenderWrappedPositions = (
         page.items.forEach(({ id, tokenWrapper }) => {
           // Only wrappers deployed by this chain's Wildcat factory count.
           if (tokenWrapper.factory.address.toLowerCase() !== factory) return
-          wrappers.push({
-            market: id.toLowerCase(),
-            wrapper: TokenWrapper.fromSubgraphData(
-              supportedChainId,
-              provider,
-              tokenWrapper,
-            ),
-          })
+          const wrapper = (() => {
+            try {
+              return TokenWrapper.fromSubgraphData(
+                supportedChainId,
+                provider,
+                tokenWrapper,
+              )
+            } catch {
+              return undefined
+            }
+          })()
+          if (wrapper) wrappers.push({ market: id.toLowerCase(), wrapper })
         })
         after = page.pageInfo.nextCursor
       } while (after)
 
-      const positions = await Promise.all(
-        wrappers.map(async ({ market, wrapper }) => {
+      const previous = queryClient.getQueryData<WrappedPositions>(queryKey)
+
+      const results = await Promise.allSettled(
+        wrappers.map(async ({ wrapper }) => {
           const shares = wrapper.shareToken.getAmount(
             await wrapper.shareToken.contract.balanceOf(account),
           )
@@ -80,16 +90,21 @@ export const useLenderWrappedPositions = (
           if (assets.lt(wrapper.marketToken.parseAmount(DUST_AMOUNT))) {
             return undefined
           }
-          return [market, assets] as const
+          return assets
         }),
       )
 
-      return Object.fromEntries(
-        positions.filter(
-          (position): position is readonly [string, TokenAmount] =>
-            position !== undefined,
-        ),
-      )
+      const positions: WrappedPositions = {}
+      results.forEach((result, index) => {
+        const { market } = wrappers[index]
+        if (result.status === "fulfilled") {
+          if (result.value) positions[market] = result.value
+          return
+        }
+        const known = previous?.[market]
+        if (known) positions[market] = known
+      })
+      return positions
     },
     refetchOnMount: false,
     refetchOnWindowFocus: false,
