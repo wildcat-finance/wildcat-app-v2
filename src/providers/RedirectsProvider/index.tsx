@@ -9,21 +9,20 @@ import {
 } from "next/navigation"
 
 import { useNetworkGate } from "@/hooks/useNetworkGate"
+import { useIsSelectedNetworkRehydrated } from "@/hooks/useSelectedNetwork"
 import { GenericProviderProps } from "@/providers/interface"
 import { ROUTES } from "@/routes"
 
 export const RedirectsProvider = ({ children }: GenericProviderProps) => {
   const router = useRouter()
   const pathname = usePathname()
-  const { redirectPath, isRedirectLoading, selectedChainId, walletChainId } =
+  const { redirectPath, isRedirectLoading, selectedChainId, isSafeConnected } =
     useNetworkGate({ pathname })
+  const isNetworkRehydrated = useIsSelectedNetworkRehydrated()
   const segments = useSelectedLayoutSegments()
 
   const previousPathname = useRef(pathname)
-  const previousNetworkRef = useRef({
-    selectedChainId,
-    walletChainId,
-  })
+  const previousNetworkRef = useRef<number | undefined>(undefined)
 
   const [role, secondSegment] = segments
 
@@ -49,6 +48,7 @@ export const RedirectsProvider = ({ children }: GenericProviderProps) => {
   }, [router, redirectPath, isRedirectLoading])
 
   useEffect(() => {
+    if (!isNetworkRehydrated) return
     const prev = previousNetworkRef.current
 
     // Only redirect off borrower policy routes when the app's selected network
@@ -56,9 +56,10 @@ export const RedirectsProvider = ({ children }: GenericProviderProps) => {
     // chain changes are handled in-place by the mismatch gate without losing
     // route state.
     const selectedNetworkChanged =
-      prev.selectedChainId &&
-      selectedChainId &&
-      prev.selectedChainId !== selectedChainId
+      !isSafeConnected &&
+      prev !== undefined &&
+      selectedChainId !== undefined &&
+      prev !== selectedChainId
 
     const isBorrowerPolicyRoute =
       role === "borrower" &&
@@ -70,8 +71,15 @@ export const RedirectsProvider = ({ children }: GenericProviderProps) => {
       router.replace(ROUTES.borrower.root)
     }
 
-    previousNetworkRef.current = { selectedChainId, walletChainId }
-  }, [role, secondSegment, router, selectedChainId, walletChainId])
+    previousNetworkRef.current = selectedChainId
+  }, [
+    role,
+    secondSegment,
+    router,
+    selectedChainId,
+    isSafeConnected,
+    isNetworkRehydrated,
+  ])
 
   return children
 }
