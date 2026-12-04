@@ -11,6 +11,9 @@ import { MarketHeader } from "./index"
 let mockDefaultStatus: boolean | undefined = false
 let mockDisplayStatus: boolean | undefined = false
 
+jest.mock("@/hooks/useVerifiedOnlyMarkets", () => ({
+  useVerifiedOnlyMarkets: () => () => false,
+}))
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn() }),
 }))

@@ -17,6 +17,9 @@ import {
   LenderMyMarketsTab,
 } from "@/store/slices/lenderDashboardSlice/lenderDashboardSlice"
 
+jest.mock("@/hooks/useVerifiedOnlyMarkets", () => ({
+  useVerifiedOnlyMarkets: () => () => false,
+}))
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
@@ -55,6 +58,17 @@ jest.mock("@/components/WrongNetworkAlert", () => ({
 jest.mock("@/components/Destinations", () => ({
   ComposableOnlySwitch: () => null,
 }))
+jest.mock("@/components/VerifiedOnly", () => ({
+  VerifiedOnlySwitch: () => null,
+  VerifiedOnlyChip: () => null,
+  VerifiedOnlyMarker: () => null,
+  VerificationActionButton: () => null,
+  isVerificationAction: () => false,
+  useOpenVerificationDialog: () => jest.fn(),
+}))
+jest.mock("@/providers/lenderVerificationContext", () => ({
+  useLenderVerificationStatus: jest.fn(() => undefined),
+}))
 jest.mock("@/hooks/destinations/useDestinations", () => ({
   useDestinations: jest.fn(),
 }))
@@ -88,6 +102,7 @@ const emptyFilters = {
   statuses: [],
   withdrawalCycles: [],
   composableOnly: false,
+  verifiedOnly: false,
 }
 
 const lenderDashboard = {

@@ -36,14 +36,25 @@ const SwitcherButton = ({
 export const AdminSectionSwitcher = ({
   activeSection,
   setActiveSection,
+  showKyc,
+  showRegistry,
 }: {
   activeSection: string
   setActiveSection: (section: string) => void
+  showKyc: boolean
+  showRegistry: boolean
 }) => {
   const { t } = useTranslation()
 
   return (
-    <Box sx={{ width: "fit-content", display: "flex", gap: "12px" }}>
+    <Box
+      sx={{
+        width: "fit-content",
+        display: "flex",
+        flexWrap: "wrap",
+        gap: "12px",
+      }}
+    >
       <SwitcherButton
         label="Pending Invitations"
         section="invitations"
@@ -57,6 +68,24 @@ export const AdminSectionSwitcher = ({
         activeSection={activeSection}
         onSetSection={setActiveSection}
       />
+
+      {showKyc && (
+        <SwitcherButton
+          label={t("admin.kyc.adminTitle")}
+          section="kyc"
+          activeSection={activeSection}
+          onSetSection={setActiveSection}
+        />
+      )}
+
+      {showRegistry && (
+        <SwitcherButton
+          label={t("admin.registry.title")}
+          section="registry"
+          activeSection={activeSection}
+          onSetSection={setActiveSection}
+        />
+      )}
     </Box>
   )
 }

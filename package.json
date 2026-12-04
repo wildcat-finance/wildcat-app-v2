@@ -8,8 +8,9 @@
     "npm": "11.12.0"
   },
   "scripts": {
-    "dev": "next dev",
-    "build": "prisma generate && next build",
+    "dev": "npm run prisma:generate && next dev",
+    "build": "npm run prisma:generate && next build",
+    "prisma:generate": "prisma generate && prisma generate --schema prisma/ops/schema.prisma",
     "start": "next start",
     "storybook": "storybook dev -p 6006",
     "storybook:build": "storybook build",
@@ -44,7 +45,7 @@
     "@types/humanize-duration": "3.27.4",
     "@types/react-scroll": "1.8.10",
     "@types/redux-mock-store": "1.0.6",
-    "@wildcatfi/wildcat-sdk": "3.1.22",
+    "@wildcatfi/wildcat-sdk": "3.1.23-beta",
     "base64-arraybuffer": "1.0.2",
     "classnames": "2.5.1",
     "dayjs": "1.11.10",

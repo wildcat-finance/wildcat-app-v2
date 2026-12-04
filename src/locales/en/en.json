@@ -76,10 +76,113 @@
     }
   },
   "telegramBanner": {
-    "title": "Subscribe to our Telegram\u00a0Bot",
-    "subtitle": "Receive notifications for market\u00a0events",
-    "button": "Subscribe",
     "compact": "Market’s Updates in Our Bot"
+  },
+  "lenderKyc": {
+    "sidebar": {
+      "title": "Get verified",
+      "description": "Some markets accept only verified lenders. Wildcat verification runs on SOMA.finance.",
+      "button": "Get verified",
+      "signed": "Signed. Verification continues on SOMA.finance.",
+      "termsUpdated": "The verification terms were updated. Sign again to accept them.",
+      "pending": {
+        "title": "Verification in progress",
+        "description": "We add your wallet once <somaLink>SOMA.finance</somaLink> confirms."
+      },
+      "verified": "Verification completed",
+      "verifiedAction": "Verification completed. View or change your details",
+      "resign": "Resign Verification Terms"
+    },
+    "markets": {
+      "verifiedOnly": "Verified only",
+      "getVerified": "Get verified",
+      "inProgress": "In progress",
+      "filter": "Verified only",
+      "noVerifiedMarkets": "No verified-only markets match these filters"
+    },
+    "menu": {
+      "description": "Some markets accept only verified lenders. Wildcat verification runs on <somaLink>SOMA.finance</somaLink>"
+    },
+    "marketPage": {
+      "verificationRequired": "Verification required",
+      "verificationInProgress": "Verification in progress",
+      "depositAccess": "Deposit access",
+      "verifiedLenders": "Verified lenders"
+    },
+    "modal": {
+      "title": "Get verified via SOMA.finance",
+      "verifiedTitle": "Verification completed",
+      "close": "Close",
+      "connectedWallet": "Connected wallet",
+      "fields": {
+        "fullName": "Full name",
+        "fullNamePlaceholder": "Jane Doe",
+        "email": "Email address",
+        "emailPlaceholder": "jane@company.com",
+        "company": "Company name",
+        "companyPlaceholder": "Company Ltd",
+        "optional": "(optional)",
+        "lenderType": "Lender type",
+        "lenderTypePlaceholder": "Select all that apply"
+      },
+      "lenderTypes": {
+        "individual": "Individual",
+        "defiAllocatorDaoTreasury": "DeFi Allocator / DAO Treasury",
+        "assetManagerInstitutionalFund": "Asset Manager / Institutional Fund",
+        "familyOfficePrivateWealth": "Family Office / Private Wealth",
+        "corporateTreasury": "Corporate Treasury",
+        "marketMakingTradingFirm": "Market Making / Trading Firm"
+      },
+      "errors": {
+        "email": "Enter a full email address, for example jane@company.com, or clear the field.",
+        "tooLong": "Keep it under {{max}} characters, or clear the field.",
+        "invalidCharacters": "Remove line breaks, tabs and hidden formatting characters, or clear the field."
+      },
+      "terms": "I accept the <termsLink>Wildcat Verification Terms</termsLink> and agree to be forwarded to SOMA.finance.",
+      "termsByReturning": "By signing you accept the <termsLink>Wildcat Verification Terms</termsLink> and agree to be forwarded to SOMA.finance.",
+      "privacyNotice": "All fields are optional. Wildcat Labs stores what you share with your wallet address and signing time and uses it to contact you about your verification and Wildcat markets.",
+      "showTerms": "Show the Wildcat Verification Terms",
+      "hideTerms": "Hide the Wildcat Verification Terms",
+      "termsLoadError": "The terms could not be loaded.",
+      "termsRetry": "Try again",
+      "showMessage": "Show the message you sign",
+      "hideMessage": "Hide the message you sign",
+      "messagePreviewNonce": "issued when you sign",
+      "messagePreviewTerms": "set when you sign",
+      "editDetails": "Edit details (you sign again)",
+      "buttons": {
+        "sign": "Sign with wallet",
+        "signAgain": "Sign again",
+        "confirming": "Confirm in your wallet…",
+        "continue": "Continue to SOMA.finance",
+        "done": "Done"
+      },
+      "captions": {
+        "tickTerms": "Tick the terms box to enable signing. One signature, no gas, no transaction.",
+        "sign": "One signature, no gas, no transaction. It covers your wallet, the details above and the terms.",
+        "confirming": "Approve the signature request in your wallet app.",
+        "confirmingSafe": "Approve the message in your Safe. Other owners may need to confirm it too. If you close this window, sign again later to pick up the same request.",
+        "continue": "SOMA.finance opens in a new tab."
+      },
+      "notices": {
+        "returning": "Welcome back. This wallet has a saved record. Sign once to confirm you own it: your details load and you can continue to SOMA.finance.",
+        "verified": "Your wallet is verified and your details are confirmed. Sign to view or change them.",
+        "verifiedNoRecord": "Your wallet is verified. Add your details below and sign to save them.",
+        "loaded": "Wallet confirmed. Your saved details are loaded (last saved {{date}}).",
+        "invalid": "Fix or clear the highlighted field, then sign.",
+        "walletMismatch": "The signature did not come from the connected wallet. Switch accounts in your wallet and sign again. Nothing was saved.",
+        "walletMismatchSigner": "Signed by {{address}}, not the connected wallet. Switch accounts in your wallet and sign again. Nothing was saved.",
+        "declined": "You declined the signature. Signing is required to continue. Nothing was saved.",
+        "failed": "We could not save your signature. Try again in a moment. Nothing was saved.",
+        "unavailable": "Verification is temporarily unavailable. Please come back later. Nothing was saved.",
+        "signedWithDetails": "Signed by {{address}}. Terms accepted, details saved.",
+        "signedNoDetails": "Signed by {{address}}. Terms accepted. No details shared.",
+        "signedUnchanged": "Signed by {{address}}. No further signature needed unless you edit.",
+        "edited": "You changed your details after signing. Sign again to save them.",
+        "termsUpdated": "The Wildcat Verification Terms were updated on {{date}}. Signing again accepts the new version. <termsLink>Read the updated terms</termsLink>",
+      "safePending": "Your Safe already has a signature request for this form from an earlier visit. Sign to pick it up: no new request is created, but other owners may still need to confirm it."
+      }
+    }
   },
   "admin": {
     "inviteBorrower": {
@@ -119,6 +222,125 @@
       "title": "Edit Borrower Profile",
       "description": "Edit borrower's profile details.",
       "submit": "Save Changes"
+    },
+    "kyc": {
+      "adminTitle": "KYC policies",
+      "create": "Create policy",
+      "name": "Policy name",
+      "deploy": "Deploy policy",
+      "ruleHelp": "Unchecked flags are ignored. Restrictions always block access. Rules are permanent.",
+      "lenderFlags": "Lender flags",
+      "require": "Require",
+      "exclude": "Exclude",
+      "onePerColumn": "Up to one per column",
+      "attestationSource": "Who attested the wallet",
+      "preview": "Policy preview",
+      "requireAll": "Require all",
+      "excludeAny": "Exclude any",
+      "chooseRequired": "Choose at least one required flag.",
+      "existing": "A policy with these rules already exists.",
+      "viewExisting": "View policy",
+      "checkingRules": "Checking rules…",
+      "lookupError": "Could not check whether these rules already have a provider.",
+      "listError": "Could not load the policy catalog.",
+      "loading": "Loading policies…",
+      "empty": "This factory has no policies yet.",
+      "unnamed": "Unnamed policy",
+      "requiredFlags": "Required · {{flags}}",
+      "forbiddenFlags": "Forbidden · {{flags}}",
+      "none": "None",
+      "retired": "Closed to new factory attachments",
+      "flags": {
+        "verified": "Verified",
+        "retail": "Retail investor",
+        "accredited": "Accredited investor",
+        "institutional": "Institutional investor",
+        "countryUS": "US jurisdiction",
+        "countryNonUS": "Non-US jurisdiction",
+        "sourceSoma": "Data from Soma",
+        "sourceWildcat": "Data from Wildcat",
+        "allRestrictions": "All restriction flags",
+        "blacklisted": "Blacklisted",
+        "locked": "Locked",
+        "paused": "Paused",
+        "unknownRestriction": "Unknown restriction"
+      },
+      "bankMask": "Bank {{bank}} mask {{mask}}"
+    },
+    "registry": {
+      "title": "Lender registry",
+      "description": "Manage lender KYC flags on Sepolia.",
+      "search": "Find or add a lender",
+      "placeholder": "Search by wallet address",
+      "open": "Open wallet",
+      "registered": "Registered lenders",
+      "flags": "View flags",
+      "edit": "Lender flags",
+      "save": "Save flags",
+      "loading": "Loading registered lenders…",
+      "empty": "No lenders are registered yet. Enter a wallet address to set its first flag.",
+      "noMatches": "No registered lenders match this address.",
+      "listError": "Could not load registered lenders. You can still open a wallet by its full address.",
+      "readError": "Could not read this wallet’s flags.",
+      "firstFlag": "Saving the first flag registers this wallet.",
+      "verification": "Verification and investor type",
+      "jurisdiction": "Jurisdiction",
+      "restrictions": "Restrictions",
+      "provenance": "Data sources",
+      "sourceHelp": "Data sources identify who attested the lender. The registry logs manual edits as Wildcat.",
+      "countryConflict": "Both country flags are set. Clear one before saving.",
+      "otherFlags": "Other core flags · {{mask}}",
+      "expiry": "Expiry · {{date}}",
+      "expiryHelp": "Required flags expire at the time shown. A forbidden flag blocks access until it is cleared.",
+      "connectKeeper": "Connect a registry keeper wallet to edit flags.",
+      "checkingKeeper": "Checking keeper access…",
+      "keeperError": "Could not check keeper access.",
+      "keeperOnly": "This wallet needs keeper access to edit lender flags."
+    }
+  },
+  "ops": {
+    "title": "Ops Panel",
+    "loginMessage": "Log in with your wallet to access the ops panel.",
+    "lenderKyc": {
+      "title": "Lender verifications",
+      "description": "One row per wallet that signed the Wildcat Verification Terms on this network. Details show what the lender shared most recently.",
+      "filters": {
+        "all": "All",
+        "withDetails": "With details"
+      },
+      "exportCsv": "Export CSV",
+      "empty": {
+        "title": "No signed verifications yet",
+        "subtitle": "A row appears here after a lender signs in the verification dialog."
+      },
+      "filteredEmpty": {
+        "title": "No rows match this filter",
+        "subtitle": "Switch to All to see every signed wallet."
+      },
+      "loadError": {
+        "title": "Couldn't load verifications",
+        "subtitle": "The server returned an error. The list keeps retrying in the background.",
+        "storageSubtitle": "Verification storage isn't configured on the server."
+      },
+      "noAccess": {
+        "title": "No access",
+        "subtitle": "This wallet isn't on the ops list for this panel. Ask a Wildcat admin to add it."
+      },
+      "staleData": "Couldn't refresh the list. Showing data from {{time}} UTC. CSV export is off until the list loads again.",
+      "columns": {
+        "wallet": "Wallet address",
+        "firstSigned": "First signed (UTC)",
+        "lastSigned": "Last signed (UTC)",
+        "termsVersion": "Terms version",
+        "name": "Name",
+        "email": "Email",
+        "company": "Company",
+        "lenderType": "Lender type"
+      },
+      "values": {
+        "notProvided": "Not provided",
+        "unreadable": "Can't decrypt"
+      }
     }
   },
   "dashboard": {
@@ -1877,5 +2099,100 @@
     "openTerm": "Open term",
     "fixedTerm": "Fixed term",
     "baseApr": "Base apr"
+  },
+  "borrower": {
+    "kyc": {
+      "usLenders": "US lenders",
+      "nonUsLenders": "Non-US lenders",
+      "accreditationRequired": "Accreditation required",
+      "institutionsOnly": "Institutions only",
+      "retailOnly": "Retail investors only",
+      "anyCountry": "Any country",
+      "anyAudience": "Any country · Any investor type",
+      "bothCountryFlags": "Both US and non-US flags required",
+      "only": "{{group}} only",
+      "excluded": "{{group}} excluded",
+      "additionalRules": "Additional eligibility rules",
+      "deployPending": "Confirm this transaction in your wallet to authorize one KYC slot for the market.",
+      "deployInterrupted": "Market created. KYC authorization pending.",
+      "retryAuthorization": "Retry KYC authorization",
+      "noSlot": "No KYC market slots available ({{used}} in use, {{allowance}} allowed). Ask the administrator to increase your allowance.",
+      "factoryUnavailable": "The selected market factory is not approved for KYC.",
+      "connectBorrower": "Connect the hooks administrator {{address}}.",
+      "policyUnavailable": "A selected policy is no longer available for new markets.",
+      "txFailed": "The transaction failed. Try again.",
+      "policies": "KYC policies",
+      "choosePolicies": "Choose policies",
+      "slotUse": "{{used}} of {{allowance}} slots in use. This market uses one slot. Lenders can qualify through any selected policy.",
+      "qualifyAny": "Lender must meet any one of",
+      "noPolicies": "No policies are available for new attachments.",
+      "removeUnavailable": "Remove unavailable policy {{name}}",
+      "authorize": "Authorize KYC",
+      "reserve": "Reserve KYC slot",
+      "authorizeHelp_one": "Authorize this market’s hooks to issue KYC credentials. This uses one slot.",
+      "authorizeHelp_other": "Cover the markets on these hooks with {{count}} additional KYC slots.",
+      "reserveHelp_one": "Reserve one more KYC slot on these hooks before deploying the next market.",
+      "reserveHelp_other": "Reserve {{count}} more KYC slots to cover the markets on these hooks and the next deployment.",
+      "insufficientSlots_one": "Only one KYC slot is available. Ask the administrator to increase your allowance.",
+      "insufficientSlots_other": "{{count}} KYC slots are available. Ask the administrator to increase your allowance.",
+      "unavailableAuthorization": "The current hooks administrator or factory registration needs review before additional slots can be authorized.",
+      "authorizationChanged": "The KYC slot or administrator changed. Review the current authorization before signing.",
+      "authorized": "KYC is authorized for this market.",
+      "reserved": "A KYC slot is reserved for the next market on these hooks.",
+      "readError": "Could not read the KYC settings.",
+      "selectionRequired": "Choose at least one KYC policy and require credentials for deposits.",
+      "viewMarket": "View market",
+      "policyAddress": "Policy {{address}}",
+      "providers": "Role providers",
+      "policyScope": "Changes apply to every market using this policy. Each attached provider offers a separate way to qualify. Markets created with open deposits do not check credentials.",
+      "provider": "Role provider address",
+      "current": "Attached providers",
+      "attachmentError": "Could not verify the attachment or read isPullProvider() from this contract. Check the address and try again.",
+      "attached": "Attached. Credential lifetime: {{lifetime}}.",
+      "detached": "This provider is not attached.",
+      "ttl": "Credential lifetime (seconds)",
+      "ttlHelp": "Zero makes a pull provider check eligibility on each use. A longer lifetime can keep an approval valid after a wallet leaves the list.",
+      "invalidTtl": "Enter a whole number from 0 to 4,294,967,295.",
+      "updateTtl": "Update lifetime",
+      "attach": "Attach provider",
+      "detach": "Remove provider",
+      "selectProvider": "Choose a provider",
+      "custom": "Custom contract address",
+      "customHelp": "An attached contract can grant lender access across this policy. Only attach a contract you trust.",
+      "noneIndexed": "No attached providers indexed yet.",
+      "noCode": "No contract is deployed at this address on the selected network.",
+      "ttlPlaceholder": "Enter seconds",
+      "pushNotice": "This push provider can grant lender credentials across the policy. With a lifetime of zero, a grant is valid only at its grant timestamp.",
+      "confirmRemove": "Remove {{provider}} from policy {{policy}}? Every market using this policy will stop accepting credentials from this provider on the next access check. Other attached providers can still grant access.",
+      "pullNotice": "This is a pull provider. The policy can ask it for a wallet’s credential when access is checked."
+    }
+  },
+  "common": {
+    "kyc": {
+      "connect": "Connect the administrator wallet to make changes.",
+      "network": "Switch your wallet to the selected network to make changes.",
+      "authorityError": "Could not read the administrator from the contract.",
+      "checkingAuthority": "Checking the administrator…",
+      "adminOnly": "Only {{address}} can make changes here.",
+      "pending": "Waiting for the transaction to execute…",
+      "confirmed": "Transaction confirmed.",
+      "invalidAddress": "Enter a valid, nonzero wallet or contract address.",
+      "checking": "Reading from the contract…",
+      "checkedOnUse": "Checked on use",
+      "openAccess": "Open access",
+      "allowlist": "Access list",
+      "addressPlaceholder": "0x…"
+    },
+    "buttons": {
+      "retry": "Retry",
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "close": "Close"
+    }
+  },
+  "marketParameters": {
+    "roleProviders": {
+      "kycPolicy": "KYC policy"
+    }
   }
 }

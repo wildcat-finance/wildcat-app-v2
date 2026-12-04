@@ -30,6 +30,7 @@ import { Accordion } from "@/components/Accordion"
 import { AddressButtons } from "@/components/Header/HeaderButton/ProfileDialog/style"
 import { useBlockExplorer } from "@/hooks/useBlockExplorer"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
+import { getKycFactoryAddress } from "@/lib/kyc/deployments"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
 import { lh, pxToRem } from "@/theme/units"
@@ -41,6 +42,7 @@ import {
   timestampToDateFormatted,
   trimAddress,
 } from "@/utils/formatters"
+import { isCheckedOnUseCredential } from "@/utils/marketCapabilities"
 
 import { MarketAuthorisedLendersProps } from "./interface"
 import {
@@ -117,18 +119,22 @@ export const MarketAuthorisedLenders = ({
                   : lender.credential !== undefined
                     ? !lender.hasValidCredential &&
                       lender.credentialExpiry !== undefined &&
-                      lender.credentialExpiry < Date.now()
+                      lender.credentialExpiry < Date.now() / 1000
                       ? "Credential Expired"
                       : "Provider Removed"
                     : "Unknown", // @todo
 
-          accessExpiry: lender.credentialExpiry
-            ? formatBlockTimestamp(lender.credentialExpiry, {
-                year: "numeric",
-                hour: undefined,
-                minute: undefined,
-              })
-            : "Never", // @todo
+          accessExpiry:
+            getKycFactoryAddress(market.chainId) &&
+            isCheckedOnUseCredential(lender.credential)
+              ? t("common.kyc.checkedOnUse")
+              : lender.credentialExpiry
+                ? formatBlockTimestamp(lender.credentialExpiry, {
+                    year: "numeric",
+                    hour: undefined,
+                    minute: undefined,
+                  })
+                : "Never", // @todo
           name: (() => {
             const correctLender =
               lendersNames[lender.address.toLowerCase()] || ""

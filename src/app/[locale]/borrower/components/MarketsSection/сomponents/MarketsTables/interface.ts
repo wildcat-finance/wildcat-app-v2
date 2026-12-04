@@ -7,6 +7,8 @@ import { MarketStatus } from "@/utils/marketStatus"
 export type MarketsTablesProps = {
   marketAccounts: MarketAccount[]
   isLoading: boolean
+  isVerifiedOnly: (market: Market) => boolean
+  verifiedOnly: boolean
   filters: {
     nameFilter: string
     assetFilter: SmallFilterSelectItem[]

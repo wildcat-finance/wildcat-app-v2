@@ -1,4 +1,12 @@
-import { type RoleProvider } from "@wildcatfi/wildcat-sdk"
+import {
+  getDeploymentAddress,
+  hasDeploymentAddress,
+  isSupportedChainId,
+  type Market,
+  MarketVersion,
+  type RoleProvider,
+} from "@wildcatfi/wildcat-sdk"
+import { constants } from "ethers"
 
 // The hooks contract stores "this provider holds no slot in the pull list" as
 // the maximum uint24. The on-chain lens surfaces that raw value; the subgraph
@@ -34,6 +42,21 @@ export const hasActivePullRoleProvider = (
       pullProviderIndex !== NULL_PROVIDER_INDEX,
   )
 
+export const isCheckedOnUseCredential = (credential?: {
+  lastProvider?: Pick<
+    RoleProvider,
+    "timeToLive" | "providerAddress" | "isApproved" | "pullProviderIndex"
+  >
+}): boolean => {
+  const provider = credential?.lastProvider
+  return (
+    !!provider &&
+    provider.timeToLive === 0 &&
+    provider.providerAddress !== constants.AddressZero &&
+    hasActivePullRoleProvider([provider])
+  )
+}
+
 /** The hooks data the market lens returns alongside every market. */
 export type LensHooksInstanceData = {
   pullProviders?: readonly { pullProviderIndex: number }[]
@@ -61,3 +84,63 @@ export const isSelfOnboardLensMarket = (
       pullProviderIndex,
     })),
   )
+
+type VerifiedOnlyMarketData = Pick<
+  Market,
+  "chainId" | "version" | "hooksConfig" | "hooksInstance"
+>
+
+export const getActivePullProviderAddresses = (
+  market: Pick<Market, "hooksInstance">,
+): string[] => [
+  ...new Set(
+    (market.hooksInstance?.roleProviders ?? [])
+      .filter((provider) => hasActivePullRoleProvider([provider]))
+      .map(({ providerAddress }) => providerAddress.toLowerCase()),
+  ),
+]
+
+export const getOpenAccessProviderAddress = (chainId: number) =>
+  isSupportedChainId(chainId) &&
+  hasDeploymentAddress(chainId, "OpenAccessRoleProvider")
+    ? getDeploymentAddress(chainId, "OpenAccessRoleProvider").toLowerCase()
+    : undefined
+
+export const hasKycCandidatePullProvider = (
+  chainId: number,
+  market: Pick<Market, "hooksInstance">,
+): boolean => {
+  if (
+    !isSupportedChainId(chainId) ||
+    !hasDeploymentAddress(chainId, "KYCRoleProviderFactory")
+  )
+    return false
+  const openAccess = getOpenAccessProviderAddress(chainId)
+  return getActivePullProviderAddresses(market).some(
+    (provider) => provider !== openAccess,
+  )
+}
+
+export const isVerifiedOnlyMarket = (
+  market: VerifiedOnlyMarketData,
+  verifiedPolicies: ReadonlyMap<string, boolean | null>,
+) => {
+  if (
+    !hasDeploymentAddress(market.chainId, "KYCRoleProviderFactory") ||
+    market.version !== MarketVersion.V2
+  ) {
+    return false
+  }
+
+  const { hooksConfig } = market
+  if (!hooksConfig?.flags.useOnDeposit || !hooksConfig.depositRequiresAccess) {
+    return false
+  }
+
+  const addresses = getActivePullProviderAddresses(market)
+
+  return (
+    addresses.length > 0 &&
+    addresses.every((address) => verifiedPolicies.get(address) === true)
+  )
+}

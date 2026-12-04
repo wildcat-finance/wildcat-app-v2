@@ -28,6 +28,7 @@ export type TerminatedMarketsTableModel = {
   hasTokens?: boolean
   destinationsCount: number
   marketTokenSymbol: string
+  verifiedOnly: boolean
 }
 
 export type TerminatedMarketsTableProps = {
@@ -36,6 +37,7 @@ export type TerminatedMarketsTableProps = {
   isLoading: boolean
   destinations: DestinationsState
   composableOnly: boolean
+  verifiedOnly: boolean
   filters: {
     nameFilter: string
     assetFilter: SmallFilterSelectItem[]

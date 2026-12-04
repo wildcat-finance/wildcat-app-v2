@@ -11,6 +11,9 @@ import { isMarketHealthy } from "@/utils/marketStatus"
 import { TrendingMarketsCarousel } from "."
 import { useTrendingUsdPrices } from "./useTrendingUsdPrices"
 
+jest.mock("@/hooks/useVerifiedOnlyMarkets", () => ({
+  useVerifiedOnlyMarkets: () => () => false,
+}))
 jest.mock("@/app/[locale]/lender/context", () => ({
   useLenderMarketsContext: jest.fn(),
 }))
@@ -19,6 +22,9 @@ jest.mock("viem", () => ({
 }))
 jest.mock("@/app/[locale]/lender/hooks/useRecentDeposits", () => ({
   useRecentDeposits: jest.fn(),
+}))
+jest.mock("@/providers/lenderVerificationContext", () => ({
+  useLenderVerificationStatus: () => undefined,
 }))
 jest.mock("@/hooks/useMobileResolution", () => ({
   useMobileResolution: jest.fn(),

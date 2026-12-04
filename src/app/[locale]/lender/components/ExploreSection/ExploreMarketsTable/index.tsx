@@ -19,7 +19,12 @@ import {
   GridRowsProp,
   GridSortModel,
 } from "@mui/x-data-grid"
-import { DepositStatus, HooksKind, TokenAmount } from "@wildcatfi/wildcat-sdk"
+import {
+  DepositStatus,
+  HooksKind,
+  ReadStateSource,
+  TokenAmount,
+} from "@wildcatfi/wildcat-sdk"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTranslation } from "react-i18next"
@@ -52,10 +57,18 @@ import { MobileMarketsToolbar } from "@/components/Mobile/MobileMarketsToolbar"
 import { MobileSearchButton } from "@/components/Mobile/MobileSearchButton"
 import { RepeatingSkeletons } from "@/components/RepeatingSkeletons"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
+import {
+  isVerificationAction,
+  VerificationActionButton,
+  VerifiedOnlyChip,
+  VerifiedOnlySwitch,
+} from "@/components/VerifiedOnly"
 import { useDestinations } from "@/hooks/destinations/useDestinations"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { marketStatusesMock } from "@/mocks/mocks"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
 import { lh, pxToRem } from "@/theme/units"
@@ -230,6 +243,8 @@ export type LenderOtherMarketsTableModel = {
   capacityLeft: TokenAmount
   destinationsCount: number
   marketTokenSymbol: string
+  verifiedOnly: boolean
+  stateSource: ReadStateSource
 }
 
 // Native 11×9 box — sizing via fontSize puts the arrow in a square em-box,
@@ -301,6 +316,14 @@ export const ExploreMarketsTable = ({
   const [showSelfOnboard, setShowSelfOnboard] = useState(true)
   const [showOnboardByBorrower, setShowOnboardByBorrower] = useState(false)
   const [showComposableOnly, setShowComposableOnly] = useState(false)
+  const [showVerifiedOnly, setShowVerifiedOnly] = useState(false)
+  const verificationState = useLenderVerificationStatus()
+
+  const marketList = useMemo(
+    () => marketAccounts.map((account) => account.market),
+    [marketAccounts],
+  )
+  const isVerifiedOnly = useVerifiedOnlyMarkets(targetChainId, marketList)
 
   const destinations = useDestinations(targetChainId)
   const isLoading =
@@ -323,6 +346,7 @@ export const ExploreMarketsTable = ({
     setShowSelfOnboard(true)
     setShowOnboardByBorrower(true)
     setShowComposableOnly(false)
+    setShowVerifiedOnly(false)
   }
 
   const gridWrapRef = useRef<HTMLDivElement>(null)
@@ -387,9 +411,10 @@ export const ExploreMarketsTable = ({
     return underlyingTokens
   }, [marketAccounts, isTestnet])
 
-  const { rows, composableCount, isFilteredEmpty } = useMemo<{
+  const { rows, composableCount, verifiedCount, isFilteredEmpty } = useMemo<{
     rows: GridRowsProp<LenderOtherMarketsTableModel>
     composableCount: number
+    verifiedCount: number
     isFilteredEmpty: boolean
   }>(() => {
     const penaltyBorrowers = getPenaltyBorrowers(
@@ -440,7 +465,15 @@ export const ExploreMarketsTable = ({
     const composableFiltered = onboardFiltered.filter((account) =>
       composableMarkets.has(account.market.address.toLowerCase()),
     )
-    const candidates = showComposableOnly ? composableFiltered : onboardFiltered
+    const verifiedFiltered = onboardFiltered.filter((account) =>
+      isVerifiedOnly(account.market),
+    )
+    const composableCandidates = showComposableOnly
+      ? composableFiltered
+      : onboardFiltered
+    const candidates = showVerifiedOnly
+      ? composableCandidates.filter((account) => isVerifiedOnly(account.market))
+      : composableCandidates
 
     const compareMarkets = (
       a: (typeof onboardFiltered)[number],
@@ -472,11 +505,12 @@ export const ExploreMarketsTable = ({
     )
 
     let visibleRows = isMobile ? EXPLORE_PAGE_SIZE : paginationModel.pageSize
-    if (showComposableOnly) visibleRows = MAX_GRID_PAGE_SIZE
+    if (showComposableOnly || showVerifiedOnly) visibleRows = MAX_GRID_PAGE_SIZE
     const accountsToMap = sorted.slice(0, visibleRows)
 
     return {
       composableCount: composableFiltered.length,
+      verifiedCount: verifiedFiltered.length,
       isFilteredEmpty: availableMarkets.length > 0 && candidates.length === 0,
       rows: accountsToMap.map((account) => {
         const { market } = account
@@ -526,6 +560,8 @@ export const ExploreMarketsTable = ({
           destinationsCount:
             destinationsByMarket[address.toLowerCase()]?.length ?? 0,
           marketTokenSymbol: market.marketToken.symbol,
+          verifiedOnly: isVerifiedOnly(market),
+          stateSource: account.stateSource,
         }
       }),
     }
@@ -546,7 +582,9 @@ export const ExploreMarketsTable = ({
     composableMarkets,
     destinationsByMarket,
     showComposableOnly,
+    showVerifiedOnly,
     defaults,
+    isVerifiedOnly,
   ])
 
   const gridPaginationModel = useMemo(
@@ -561,6 +599,7 @@ export const ExploreMarketsTable = ({
   )
 
   const showComposableToggle = composableCount > 0 || showComposableOnly
+  const showVerifiedToggle = verifiedCount > 0 || showVerifiedOnly
   const hasAnyDestinations = destinations.showDestinations
 
   // Stable identity: a fresh columns array makes the DataGrid rebuild column
@@ -664,19 +703,27 @@ export const ExploreMarketsTable = ({
           <Box
             sx={{
               ...LinkCell,
-              justifyContent: "flex-start",
+              flexDirection: "column",
+              justifyContent: "center",
+              alignItems: "flex-start",
+              gap: "4px",
               paddingLeft:
                 params.value.kind === HooksKind.OpenTerm ? "6px" : "4px",
-              "& .MuiTypography-root": {
-                fontSize: pxToRem(11),
-                lineHeight: lh(16, 11),
-                color: COLORS.blackRock,
-              },
             }}
           >
-            <Box minWidth="170px">
+            <Box
+              sx={{
+                minWidth: "170px",
+                "& .MuiTypography-root": {
+                  fontSize: pxToRem(11),
+                  lineHeight: lh(16, 11),
+                  color: COLORS.blackRock,
+                },
+              }}
+            >
               <MarketTypeChip type="table" {...params.value} />
             </Box>
+            {params.row.verifiedOnly && <VerifiedOnlyChip />}
           </Box>
         ),
       },
@@ -874,10 +921,18 @@ export const ExploreMarketsTable = ({
           const action = getLenderMarketAction(
             params.row.onboardingMode,
             params.row.depositStatus,
+            {
+              verifiedOnly: params.row.verifiedOnly,
+              state: verificationState,
+              stateSource: params.row.stateSource,
+            },
           )
 
           return (
             <Box sx={{ ...LinkCell, justifyContent: "flex-end" }}>
+              {isVerificationAction(action) && (
+                <VerificationActionButton action={action} />
+              )}
               {action === LenderMarketAction.Deposit && (
                 <Button
                   size="small"
@@ -923,7 +978,7 @@ export const ExploreMarketsTable = ({
         },
       },
     ],
-    [t, hasAnyDestinations],
+    [t, hasAnyDestinations, verificationState],
   )
 
   if (isMobile)
@@ -1008,11 +1063,27 @@ export const ExploreMarketsTable = ({
               <MobileMarketsToolbar
                 variant="embedded"
                 left={
-                  showComposableToggle && (
-                    <ComposableOnlySwitch
-                      checked={showComposableOnly}
-                      onChange={setShowComposableOnly}
-                    />
+                  (showComposableToggle || showVerifiedToggle) && (
+                    <Box
+                      sx={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                      }}
+                    >
+                      {showComposableToggle && (
+                        <ComposableOnlySwitch
+                          checked={showComposableOnly}
+                          onChange={setShowComposableOnly}
+                        />
+                      )}
+                      {showVerifiedToggle && (
+                        <VerifiedOnlySwitch
+                          checked={showVerifiedOnly}
+                          onChange={setShowVerifiedOnly}
+                        />
+                      )}
+                    </Box>
                   )
                 }
                 right={
@@ -1059,9 +1130,11 @@ export const ExploreMarketsTable = ({
             }}
           >
             <Typography variant="mobText3" color={COLORS.santasGrey}>
-              {isFilteredEmpty
-                ? t("dashboard.markets.noMarkets.filteredEmpty")
-                : t("dashboard.markets.noMarkets.explore.title")}
+              {(isFilteredEmpty &&
+                t("dashboard.markets.noMarkets.filteredEmpty")) ||
+                (showVerifiedOnly &&
+                  t("lenderKyc.markets.noVerifiedMarkets")) ||
+                t("dashboard.markets.noMarkets.explore.title")}
             </Typography>
             {isFilteredEmpty && (
               <Button
@@ -1099,11 +1172,21 @@ export const ExploreMarketsTable = ({
           Top Markets
         </Typography>
 
-        {showComposableToggle && (
-          <ComposableOnlySwitch
-            checked={showComposableOnly}
-            onChange={setShowComposableOnly}
-          />
+        {(showComposableToggle || showVerifiedToggle) && (
+          <Box sx={{ display: "flex", alignItems: "center" }}>
+            {showComposableToggle && (
+              <ComposableOnlySwitch
+                checked={showComposableOnly}
+                onChange={setShowComposableOnly}
+              />
+            )}
+            {showVerifiedToggle && (
+              <VerifiedOnlySwitch
+                checked={showVerifiedOnly}
+                onChange={setShowVerifiedOnly}
+              />
+            )}
+          </Box>
         )}
       </Box>
 
@@ -1240,9 +1323,9 @@ export const ExploreMarketsTable = ({
           rowsLength={gridPaginationModel.pageSize}
           isLoading={isLoading}
           noMarketsTitle={
-            showComposableOnly
-              ? t("destinations.noComposableMarkets")
-              : t("dashboard.markets.noMarkets.explore.title")
+            (showVerifiedOnly && t("lenderKyc.markets.noVerifiedMarkets")) ||
+            (showComposableOnly && t("destinations.noComposableMarkets")) ||
+            t("dashboard.markets.noMarkets.explore.title")
           }
           noMarketsSubtitle={t("dashboard.markets.noMarkets.explore.subtitle")}
           isFilteredEmpty={isFilteredEmpty}

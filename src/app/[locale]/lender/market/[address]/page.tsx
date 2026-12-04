@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 
 import {
   Alert,
@@ -12,6 +12,7 @@ import {
   Typography,
   useTheme,
 } from "@mui/material"
+import type { SupportedChainId } from "@wildcatfi/wildcat-sdk"
 import { useSearchParams } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import { useAccount } from "wagmi"
@@ -61,10 +62,12 @@ import { useMarketMla } from "@/hooks/useMarketMla"
 import { useMarketSummary } from "@/hooks/useMarketSummary"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { useWagmiHydrated } from "@/hooks/useWagmiHydrated"
 import { useWrapperBalances } from "@/hooks/wrapper/useWrapperBalances"
 import { useWrapperForMarket } from "@/hooks/wrapper/useWrapperForMarket"
 import { useWrapperLimits } from "@/hooks/wrapper/useWrapperLimits"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { hideDescriptionSection } from "@/store/slices/hideMarketSectionsSlice/hideMarketSectionsSlice"
@@ -72,6 +75,7 @@ import {
   LenderMarketSections,
   setIsLender,
   setIsLoading,
+  setIsVerifiedOnly,
   setDefaultSection,
   resetPageState,
   setSection,
@@ -84,6 +88,7 @@ import {
   WrapDebtTokenTab,
 } from "@/store/slices/wrapDebtTokenFlowSlice/wrapDebtTokenFlowSlice"
 import { COLORS } from "@/theme/colors"
+import { getVerifiedOnlyMarketAction } from "@/utils/marketOnboarding"
 
 import { CapacityBarChart } from "./components/BarCharts/CapacityBarChart"
 import { MarketActions } from "./components/MarketActions"
@@ -221,6 +226,34 @@ export default function LenderMarketDetails({
     authoritativeStatus,
     role: liveAccount ? getEffectiveLenderRole(liveAccount) : undefined,
   })
+  const classifiedMarket = liveAccount?.market ?? market
+  const verifiedMarkets = useMemo(
+    () => (classifiedMarket ? [classifiedMarket] : []),
+    [classifiedMarket],
+  )
+  const isVerifiedOnly = useVerifiedOnlyMarkets(
+    (classifiedMarket?.chainId ?? selectedChainId) as SupportedChainId,
+    verifiedMarkets,
+  )
+  const verifiedOnly = !!classifiedMarket && isVerifiedOnly(classifiedMarket)
+  const verificationStatus = useLenderVerificationStatus()
+  const verificationState = verifiedOnly ? verificationStatus : undefined
+  const canPromptVerification = verifiedOnly && isKnownNotDefaultedForDisplay
+  const verificationAction =
+    canPromptVerification && liveAccount
+      ? getVerifiedOnlyMarketAction(
+          liveAccount.depositAvailability,
+          verificationState,
+          liveAccount.stateSource,
+        )
+      : undefined
+  const isVerificationStateLoading =
+    verifiedOnly &&
+    isConnected &&
+    !isDifferentChain &&
+    accessState === "unauthorized" &&
+    (verificationState === undefined ||
+      isDefaultedForDisplay(market?.address) === undefined)
   const authorizedInMarket =
     isWalletReady &&
     isConnected &&
@@ -258,11 +291,14 @@ export default function LenderMarketDetails({
     isWalletReady &&
     isConnected &&
     !isDifferentChain &&
-    shouldShowLenderTransactions({
+    (shouldShowLenderTransactions({
       accessState,
       hasMarketPosition,
       hasWithdrawalActivity,
-    })
+    }) ||
+      (canPromptVerification &&
+        verificationState !== undefined &&
+        accessState === "unauthorized"))
   const {
     isLoading: isWrapperLimitsLoading,
     isFetched: isWrapperLimitsFetched,
@@ -313,7 +349,9 @@ export default function LenderMarketDetails({
     accessState === "resolving" ||
     accessState === "error"
   const showLenderRequestBanner =
-    bannerState === "request-access" && isKnownNotDefaultedForDisplay
+    bannerState === "request-access" &&
+    isKnownNotDefaultedForDisplay &&
+    !verifiedOnly
   const showLenderActionsRow =
     showLenderTransactions && !!liveAccount && !!marketAccount
   const showStandaloneActions = !isTransactionsLoading && !showLenderActionsRow
@@ -326,7 +364,9 @@ export default function LenderMarketDetails({
 
   // keep the same chart placeholder until access and balances settle.
   const defaultDesktopSection =
-    isTransactionsLoading || isWrapperPositionLoading
+    isTransactionsLoading ||
+    isWrapperPositionLoading ||
+    isVerificationStateLoading
       ? undefined
       : landingSection
   const desktopSection = hasSelectedSection
@@ -339,9 +379,14 @@ export default function LenderMarketDetails({
   }, [dispatch, isLoading])
 
   useEffect(() => {
+    dispatch(setIsVerifiedOnly(verifiedOnly))
+  }, [dispatch, verifiedOnly])
+
+  useEffect(() => {
     dispatch(setIsLender(showLenderTransactions))
     if (
       isAuthorizationPending ||
+      isVerificationStateLoading ||
       (isConnected && !isDifferentChain && isActivityLoading)
     )
       return
@@ -351,6 +396,7 @@ export default function LenderMarketDetails({
     landingSection,
     showLenderTransactions,
     isAuthorizationPending,
+    isVerificationStateLoading,
     isActivityLoading,
     isConnected,
     isDifferentChain,
@@ -725,6 +771,7 @@ export default function LenderMarketDetails({
               setIsMobileWithdrawalOpen={setIsMobileWithdrawalOpen}
               isMLAOpen={isMobileMLAOpen}
               setIsMLAOpen={setIsMobileMLAOpen}
+              verificationAction={verificationAction}
             />
           )}
 
@@ -759,6 +806,7 @@ export default function LenderMarketDetails({
               setIsMobileWithdrawalOpen={setIsMobileWithdrawalOpen}
               isMLAOpen={isMobileMLAOpen}
               setIsMLAOpen={setIsMobileMLAOpen}
+              verificationAction={verificationAction}
             />
           )}
 
@@ -932,6 +980,7 @@ export default function LenderMarketDetails({
                 setIsMobileWithdrawalOpen={setIsMobileWithdrawalOpen}
                 isMLAOpen={isMobileMLAOpen}
                 setIsMLAOpen={setIsMobileMLAOpen}
+                verificationAction={verificationAction}
               />
             )}
         </Box>
@@ -1019,6 +1068,8 @@ export default function LenderMarketDetails({
                         isLiveMarketReady={!isMarketActionsLoading}
                         isMarketDefaulted={isMarketDefaulted}
                         isDefaultStatusUnknown={isDefaultStatusUnknown}
+                        verifiedOnly={verifiedOnly}
+                        verificationAction={verificationAction}
                       />
                     )}
                     <CapacityBarChart

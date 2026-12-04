@@ -10,6 +10,7 @@ import humanizeDuration from "humanize-duration"
 import { useTranslation } from "react-i18next"
 import { useAccount } from "wagmi"
 
+import { LenderKycMarketBanner } from "@/app/[locale]/lender/components/LenderKyc/LenderKycMarketBanner"
 import { useGetSignedMla } from "@/app/[locale]/lender/hooks/useSignMla"
 import { LenderMlaModal } from "@/app/[locale]/lender/market/[address]/components/MarketActions/LenderMlaModal"
 import { TransactionsContainer } from "@/app/[locale]/lender/market/[address]/components/MarketActions/styles"
@@ -21,6 +22,7 @@ import { MarketMoreMenu } from "@/components/MarketMoreMenu"
 import { MarketTelegramButton } from "@/components/MarketTelegramButton"
 import { toastError } from "@/components/Toasts"
 import { TransactionBlock } from "@/components/TransactionBlock"
+import { isVerificationAction } from "@/components/VerifiedOnly"
 import { useMarketMla } from "@/hooks/useMarketMla"
 import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 import { useWrapperLimits } from "@/hooks/wrapper/useWrapperLimits"
@@ -31,6 +33,7 @@ import {
 } from "@/store/slices/lenderMarketRoutingSlice/lenderMarketRoutingSlice"
 import { COLORS } from "@/theme/colors"
 import { formatTokenWithCommas } from "@/utils/formatters"
+import { LenderMarketAction } from "@/utils/marketOnboarding"
 
 import { MarketActionsProps } from "./interface"
 import { useFaucet } from "../../hooks/useFaucet"
@@ -85,6 +88,8 @@ export const MarketActions = ({
   isLiveMarketReady,
   isMarketDefaulted,
   isDefaultStatusUnknown,
+  verifiedOnly = false,
+  verificationAction,
 }: MarketActionsProps) => {
   const { t } = useTranslation()
   const { market } = marketAccount
@@ -137,7 +142,9 @@ export const MarketActions = ({
   const hideDeposit =
     market.isClosed ||
     marketAccount.maximumDeposit.raw.isZero() ||
-    marketAccount.depositAvailability !== DepositStatus.Ready
+    (marketAccount.depositAvailability !== DepositStatus.Ready &&
+      verificationAction !== LenderMarketAction.Deposit &&
+      verificationAction !== LenderMarketAction.DepositUnavailable)
 
   const showFaucet =
     hideDeposit &&
@@ -240,6 +247,14 @@ export const MarketActions = ({
           },
         ]
       : []),
+    ...(verifiedOnly
+      ? [
+          {
+            label: t("lenderKyc.marketPage.depositAccess"),
+            value: t("lenderKyc.marketPage.verifiedLenders"),
+          },
+        ]
+      : []),
   ]
 
   const withdrawRows = [
@@ -277,6 +292,18 @@ export const MarketActions = ({
       <Divider sx={{ margin: "32px 0" }} />
 
       <Box width="100%" display="flex" flexDirection="column">
+        {isVerificationAction(verificationAction) && (
+          <Box sx={{ maxWidth: "940px", marginBottom: "8px" }}>
+            <LenderKycMarketBanner
+              state={
+                verificationAction === LenderMarketAction.GetVerified
+                  ? "notStarted"
+                  : "pending"
+              }
+            />
+          </Box>
+        )}
+
         <Box sx={TransactionsContainer}>
           <TransactionBlock
             title={t("lenderMarketDetails.transactions.deposit.title")}
@@ -299,7 +326,10 @@ export const MarketActions = ({
             {(() => {
               if (!isLiveMarketReady) return <MarketUpdatingStatus />
 
-              if (isMarketDefaulted)
+              if (
+                isMarketDefaulted ||
+                verificationAction === LenderMarketAction.DepositUnavailable
+              )
                 return (
                   <Button
                     variant="contained"
@@ -308,6 +338,22 @@ export const MarketActions = ({
                     disabled
                   >
                     {t("lenderMarketDetails.transactions.deposit.button")}
+                  </Button>
+                )
+
+              if (isVerificationAction(verificationAction))
+                return (
+                  <Button
+                    variant="contained"
+                    size="large"
+                    sx={{ whiteSpace: "nowrap" }}
+                    disabled
+                  >
+                    {t(
+                      verificationAction === LenderMarketAction.GetVerified
+                        ? "lenderKyc.marketPage.verificationRequired"
+                        : "lenderKyc.marketPage.verificationInProgress",
+                    )}
                   </Button>
                 )
 
