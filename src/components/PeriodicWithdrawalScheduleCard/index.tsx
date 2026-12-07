@@ -296,7 +296,7 @@ export const PeriodicWithdrawalScheduleCard = ({
           )}
         </Box>
 
-        {/* Now indicator: pill + vertical stem + high-contrast vertical bar breaking the track */}
+        {/* Now indicator: Figma Opt 3 pointer ("Now" pill + thin stem + dot on the bar, no vertical tick) */}
         {nowSec >= cycleStart && (
           <Box
             sx={{
@@ -313,11 +313,11 @@ export const PeriodicWithdrawalScheduleCard = ({
           >
             <Box
               sx={{
-                padding: "0 5px",
+                padding: "0 6px",
                 borderRadius: "20px",
-                backgroundColor: isNowInOpen ? COLORS.glitter : COLORS.white,
+                backgroundColor: COLORS.white,
                 border: `1px solid ${
-                  isNowInOpen ? COLORS.hawkesBlue : COLORS.iron
+                  isNowInOpen ? COLORS.ultramarineBlue : COLORS.iron
                 }`,
                 lineHeight: "16px",
               }}
@@ -339,7 +339,7 @@ export const PeriodicWithdrawalScheduleCard = ({
             <Box
               sx={{
                 width: "1px",
-                height: compact ? "10px" : "11px",
+                height: compact ? "14px" : "16px",
                 backgroundColor: isNowInOpen
                   ? COLORS.ultramarineBlue
                   : COLORS.manate,
@@ -347,14 +347,14 @@ export const PeriodicWithdrawalScheduleCard = ({
             />
             <Box
               sx={{
-                width: "4px",
-                height: "14px",
-                borderRadius: "2px",
-                backgroundColor: isNowInOpen
-                  ? COLORS.ultramarineBlue
-                  : COLORS.blackRock,
-                outline: `2px solid ${COLORS.white}`,
-                marginTop: "-2px",
+                width: "6px",
+                height: "6px",
+                borderRadius: "50%",
+                boxSizing: "border-box",
+                backgroundColor: COLORS.white,
+                border: `1.5px solid ${
+                  isNowInOpen ? COLORS.ultramarineBlue : COLORS.manate
+                }`,
               }}
             />
           </Box>

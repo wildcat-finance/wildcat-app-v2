@@ -683,7 +683,7 @@ export const MarketHeader = ({
                   }}
                 >
                   <Typography
-                    variant="text3"
+                    variant="text2"
                     sx={{
                       fontWeight: 500,
                       color: COLORS.blackRock,

@@ -12,6 +12,7 @@ import { COLORS } from "@/theme/colors"
 import { CapacityBarChart } from "./CapacityBarChart"
 import { DebtBarChart } from "./DebtBarChart"
 import { BarChartProps } from "./interface"
+import "./styles.css"
 
 export const BarCharts = ({
   marketAccount,

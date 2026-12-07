@@ -144,7 +144,7 @@ export const TransactionBlock = ({
           {rows.map((row) => (
             <Box key={row.label} sx={RowContainer}>
               <Typography
-                variant="text4"
+                variant="text3"
                 sx={{
                   color: COLORS.manate,
                   whiteSpace: "nowrap",
@@ -162,7 +162,7 @@ export const TransactionBlock = ({
                 }}
               >
                 <Typography
-                  variant="text4"
+                  variant="text3"
                   sx={{
                     color: COLORS.blackRock,
                     whiteSpace: "nowrap",

@@ -30,8 +30,20 @@ export const RevolvingAprCurve = ({ market }: { market: Market }) => {
   const maxY = curve ? yPos(curve.maximumAprBips) : PLOT_TOP
   const markerY = curve ? yPos(curve.currentAprBips) : PLOT_BOTTOM
 
-  // Keep the callout pill centered over the current point, clamped inside the plot width.
-  const badgeCenterPct = Math.min(Math.max(utilizationPct, 28), 72)
+  // Position the "now" callout pill right above the dot, aligned left at 0% and right at 100% so it stays inside the chart.
+  const badgeTopPx = Math.max(markerY - 22, 0)
+  const badgeHorizontalSx = (() => {
+    if (utilizationPct <= 15) {
+      return { left: 0 }
+    }
+    if (utilizationPct >= 85) {
+      return { right: 0 }
+    }
+    return {
+      left: `${utilizationPct}%`,
+      transform: "translateX(-50%)",
+    }
+  })()
 
   return (
     <Box
@@ -234,14 +246,13 @@ export const RevolvingAprCurve = ({ market }: { market: Market }) => {
                   }}
                 />
 
-                {/* Display-only current APR callout pill (inline on y=0..18, overlapping top dashed line at y=8) */}
+                {/* Display-only current APR callout pill sitting next to the dot, kept inside plot at 0% / 100% */}
                 <Box
                   aria-hidden
                   sx={{
                     position: "absolute",
-                    top: 0,
-                    left: `${badgeCenterPct}%`,
-                    transform: "translateX(-50%)",
+                    top: `${badgeTopPx}px`,
+                    ...badgeHorizontalSx,
                     height: "18px",
                     boxSizing: "border-box",
                     display: "flex",

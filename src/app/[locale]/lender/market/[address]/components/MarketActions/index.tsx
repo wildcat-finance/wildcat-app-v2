@@ -399,7 +399,9 @@ export const MarketActions = ({
                 : undefined
             }
             status={
-              isPeriodic && withdrawalActionState === "withdrawal-window-closed"
+              isPeriodic &&
+              (withdrawalActionState === "withdrawal-window-closed" ||
+                withdrawalActionState === "no-balance")
                 ? undefined
                 : withdrawalUnavailableText
             }

@@ -22,8 +22,7 @@ const CheckIcon = () => (
     sx={{
       fontSize: "12px",
       color: COLORS.ultramarineBlue,
-      marginLeft: "4px !important",
-      marginRight: "-4px !important",
+      margin: "0 !important",
     }}
   >
     <path
@@ -36,6 +35,23 @@ const CheckIcon = () => (
     />
   </SvgIcon>
 )
+
+const healthyPillSx = {
+  backgroundColor: COLORS.glitter,
+  color: COLORS.ultramarineBlue,
+  borderRadius: "999px",
+  height: "18px",
+  padding: "1px 8px 1px 4px",
+  columnGap: "4px",
+  boxSizing: "border-box",
+  "& .MuiChip-label": {
+    padding: 0,
+    top: 0,
+  },
+  "& .MuiChip-icon": {
+    margin: 0,
+  },
+}
 
 export const HealthyStatusChip = ({
   msLeft,
@@ -60,21 +76,7 @@ export const HealthyStatusChip = ({
         )}`
       : t("common.labels.healthy")
 
-    return (
-      <Chip
-        icon={<CheckIcon />}
-        label={label}
-        sx={{
-          backgroundColor: COLORS.glitter,
-          color: COLORS.ultramarineBlue,
-          borderRadius: "999px",
-          "& .MuiChip-label": {
-            paddingLeft: "6px",
-            paddingRight: "8px",
-          },
-        }}
-      />
-    )
+    return <Chip icon={<CheckIcon />} label={label} sx={healthyPillSx} />
   }
 
   // Urgent maturity (<7 days left): keep separate amber countdown chip.
@@ -83,15 +85,7 @@ export const HealthyStatusChip = ({
       <Chip
         icon={<CheckIcon />}
         label={t("common.labels.healthy")}
-        sx={{
-          backgroundColor: COLORS.glitter,
-          color: COLORS.ultramarineBlue,
-          borderRadius: "999px",
-          "& .MuiChip-label": {
-            paddingLeft: "6px",
-            paddingRight: "8px",
-          },
-        }}
+        sx={healthyPillSx}
       />
 
       <Chip
