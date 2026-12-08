@@ -1,8 +1,11 @@
 "use client"
 
+import { MouseEvent } from "react"
+
 import {
   Box,
   Button,
+  ButtonBase,
   Link as MuiLink,
   SxProps,
   Theme,
@@ -29,6 +32,7 @@ import {
   NotStartedCardSx,
   PendingBackgroundImageSx,
   PendingBackgroundSx,
+  PendingCardButtonSx,
   PendingCardSx,
   PendingIconSx,
   PendingRowSx,
@@ -80,9 +84,29 @@ export const KycSomaText = ({ i18nKey }: { i18nKey: string }) => (
   />
 )
 
-export const KycPendingDescription = () => (
-  <KycSomaText i18nKey="lenderKyc.sidebar.pending.description" />
-)
+export const KycPendingDescription = () => {
+  const { t } = useTranslation()
+  return <>{t("lenderKyc.sidebar.pending.description")}</>
+}
+
+export const KycPendingCardButton = ({ onOpen }: { onOpen?: () => void }) => {
+  const { t } = useTranslation()
+  const openVerificationDialog = useOpenVerificationDialog()
+
+  const handleClick = (event: MouseEvent) => {
+    openVerificationDialog(event)
+    onOpen?.()
+  }
+
+  return (
+    <ButtonBase
+      aria-haspopup="dialog"
+      aria-label={t("lenderKyc.sidebar.pending.action")}
+      onClick={handleClick}
+      sx={PendingCardButtonSx}
+    />
+  )
+}
 
 const NotStartedContent = () => {
   const { t } = useTranslation()
@@ -166,6 +190,7 @@ export const LenderKycSidebarCard = ({
     >
       <CardBackground pending={pending} />
       {pending ? <PendingContent /> : <NotStartedContent />}
+      {pending && <KycPendingCardButton />}
     </Box>
   )
 }

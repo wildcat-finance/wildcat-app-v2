@@ -87,7 +87,8 @@
       "termsUpdated": "The verification terms were updated. Sign again to accept them.",
       "pending": {
         "title": "Verification in progress",
-        "description": "We add your wallet once <somaLink>SOMA.finance</somaLink> confirms."
+        "description": "We add your wallet once SOMA.finance confirms.",
+        "action": "Verification in progress. View or change your details"
       },
       "verified": "Verification completed",
       "verifiedAction": "Verification completed. View or change your details",

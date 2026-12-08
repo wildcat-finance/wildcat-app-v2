@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 
 import {
   KycCardBackground,
+  KycPendingCardButton,
   KycPendingDescription,
 } from "@/app/[locale]/lender/components/LenderKyc/LenderKycSidebarCard"
 import { LenderKycVerificationState } from "@/app/[locale]/lender/hooks/useLenderKyc"
@@ -104,6 +105,7 @@ const PendingBanner = () => {
           <KycPendingDescription />
         </Typography>
       </Box>
+      <KycPendingCardButton />
     </Box>
   )
 }
