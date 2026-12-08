@@ -80,6 +80,7 @@ function AuthorizeButton({
         state.hooksFactory,
         state.hooks,
         state.target,
+        fresh.data.claims,
       ),
       intent: ["kycAuthorize", state.hooks, String(state.target)],
       errorAbi: kycRoleProviderFactoryAbi,
@@ -100,10 +101,15 @@ function AuthorizeButton({
           { count: state.slotsNeeded },
         )}
       </Typography>
+      {state.canAuthorize && state.reusable > 0 && (
+        <Typography variant="text3">
+          {t("borrower.kyc.reuseSlot", { count: state.reusable })}
+        </Typography>
+      )}
       {!state.canAuthorize && (
         <Typography variant="text3" role="status">
           {t(
-            state.slotsNeeded > state.available
+            !state.enoughSlots
               ? "borrower.kyc.insufficientSlots"
               : "borrower.kyc.unavailableAuthorization",
             { count: state.available },

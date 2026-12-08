@@ -280,7 +280,7 @@ export const useDeployV2Market = () => {
     if (sender?.toLowerCase() !== state.borrower.toLowerCase())
       throw new KycCheckError("connectBorrower", { address: state.borrower })
     if (!state.factoryApproved) throw new KycCheckError("factoryUnavailable")
-    if (state.slotsNeeded > state.available)
+    if (!state.enoughSlots)
       throw new KycCheckError("noSlot", {
         used: state.used,
         allowance: state.allowance,
@@ -294,7 +294,13 @@ export const useDeployV2Market = () => {
         submitSafeTransaction: safeTransaction.submitSafeTransaction,
         resumeSafeTransaction: safeTransaction.resumeSafeTransaction,
       },
-      ...buildAuthorizeHooksTx(factory, hooksFactory, state.hooks, 1),
+      ...buildAuthorizeHooksTx(
+        factory,
+        hooksFactory,
+        state.hooks,
+        1,
+        state.claims,
+      ),
       intent: ["kycAuthorize", state.hooks, "1"],
     })
     const authorized = await readKyc(async () => {
