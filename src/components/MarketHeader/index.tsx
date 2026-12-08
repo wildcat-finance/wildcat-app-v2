@@ -146,6 +146,7 @@ export const MarketHeader = ({
         status={marketStatus}
         variant="filled"
         periodLayout="inline"
+        headerPill
       />
       {shouldShowCycleChip && (
         <MarketCycleChip status={marketStatus.status} time={remainingTime} />
@@ -551,6 +552,7 @@ export const MarketHeader = ({
                   status={marketStatus}
                   variant="filled"
                   withPeriod={!isStatusDefaulted}
+                  headerPill
                 />
                 {isStatusDefaulted && penaltyDays >= 1 && (
                   <Typography

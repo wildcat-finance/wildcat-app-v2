@@ -9,6 +9,7 @@ import {
   ButtonBase,
   FormControlLabel,
   Skeleton,
+  SvgIcon,
   Typography,
 } from "@mui/material"
 import {
@@ -28,6 +29,7 @@ import { TypeSafeColDef } from "@/app/[locale]/borrower/components/MarketsSectio
 import { LinkCell } from "@/app/[locale]/borrower/components/MarketsTables/style"
 import { useLenderMarketsContext } from "@/app/[locale]/lender/context"
 import { useRecentDeposits } from "@/app/[locale]/lender/hooks/useRecentDeposits"
+import Clock from "@/assets/icons/clock_icon.svg"
 import ExtendedCheckbox from "@/components/@extended/ExtendedСheckbox"
 import { MarketStatusChip } from "@/components/@extended/MarketStatusChip"
 import { MarketTypeChip } from "@/components/@extended/MarketTypeChip"
@@ -74,7 +76,10 @@ import {
   formatTokenWithCommas,
   trimAddress,
 } from "@/utils/formatters"
-import { getDisplayLenderAprBips } from "@/utils/marketApr"
+import {
+  getDisplayLenderAprBips,
+  isRevolvingAprMarket,
+} from "@/utils/marketApr"
 import {
   acceptsKycForDeposit,
   hasBorrowerAccessPath,
@@ -99,6 +104,10 @@ import {
   MarketStatus,
 } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
+import {
+  formatWindowCountdown,
+  getPeriodicWindowTiming,
+} from "@/utils/periodicWithdrawalWindow"
 
 import { rankMarketsByActivity } from "./activityRanking"
 
@@ -232,6 +241,13 @@ export type LenderOtherMarketsTableModel = {
   debt: TokenAmount | undefined
   capacity: TokenAmount
   apr: number
+  isRevolving?: boolean
+  maxAprBips?: number
+  periodicWindowCountdown?: string
+  periodicSchedule?: {
+    withdrawalWindowDuration: number
+    periodDuration: number
+  }
   withdrawalBatchDuration: number
   onboardingMode: MarketOnboardingMode | undefined
   depositStatus: DepositStatus
@@ -514,6 +530,49 @@ export const ExploreMarketsTable = ({
           ? borrower.alias || borrower.name
           : trimAddress(borrowerAddress)
 
+        const isRevolving = isRevolvingAprMarket(market)
+        const nowSec = Math.floor(Date.now() / 1000)
+        const periodicTiming = getPeriodicWindowTiming(market, nowSec)
+        let periodicWindowCountdown: string | undefined
+        if (periodicTiming && !periodicTiming.isTermClosed) {
+          if (
+            periodicTiming.isOpen &&
+            periodicTiming.currentWindowEnd !== undefined &&
+            periodicTiming.currentWindowEnd > nowSec
+          ) {
+            periodicWindowCountdown = t(
+              "marketList.lender.explore.periodicClosesIn",
+              {
+                countdown: formatWindowCountdown(
+                  periodicTiming.currentWindowEnd - nowSec,
+                ),
+              },
+            )
+          } else if (
+            !periodicTiming.isOpen &&
+            periodicTiming.nextWindowStart > nowSec
+          ) {
+            periodicWindowCountdown = t(
+              "marketList.lender.explore.periodicOpensIn",
+              {
+                countdown: formatWindowCountdown(
+                  periodicTiming.nextWindowStart - nowSec,
+                ),
+              },
+            )
+          }
+        }
+        const periodicConfig = market.periodicHooksConfig
+        const periodicSchedule =
+          periodicConfig?.periodDuration &&
+          periodicConfig?.withdrawalWindowDuration
+            ? {
+                withdrawalWindowDuration:
+                  periodicConfig.withdrawalWindowDuration,
+                periodDuration: periodicConfig.periodDuration,
+              }
+            : undefined
+
         return {
           id: address,
           status: getMarketStatusChip(
@@ -526,6 +585,10 @@ export const ExploreMarketsTable = ({
           borrowerAddress,
           asset: underlyingToken.symbol,
           apr: getDisplayLenderAprBips(market),
+          isRevolving,
+          maxAprBips: isRevolving ? annualInterestBips : undefined,
+          periodicWindowCountdown,
+          periodicSchedule,
           withdrawalBatchDuration,
           debt: getMarketTotalDebt(market),
           capacity: maxTotalSupply,
@@ -667,7 +730,7 @@ export const ExploreMarketsTable = ({
             }}
           >
             <Box width="120px">
-              <MarketStatusChip status={params.value} />
+              <MarketStatusChip status={params.value} withPeriod={false} />
             </Box>
           </Box>
         ),
@@ -694,9 +757,42 @@ export const ExploreMarketsTable = ({
               },
             }}
           >
-            <Box minWidth="170px">
-              <MarketTypeChip type="table" {...params.value} />
-            </Box>
+            {params.value.kind === HooksKind.PeriodicTerm &&
+            params.row.periodicWindowCountdown ? (
+              <Box
+                sx={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "flex-start",
+                  gap: "2px",
+                  minWidth: "130px",
+                }}
+              >
+                <Typography variant="text4" color={COLORS.blackRock}>
+                  {t("marketParameters.marketTypeChip.PeriodicTerm")}
+                </Typography>
+                <Box sx={{ display: "flex", alignItems: "center", gap: "4px" }}>
+                  <SvgIcon
+                    sx={{
+                      fontSize: "12px",
+                      "& path": { fill: COLORS.manate },
+                    }}
+                  >
+                    <Clock />
+                  </SvgIcon>
+                  <Typography
+                    variant="text4"
+                    sx={{ color: COLORS.blackRock, whiteSpace: "nowrap" }}
+                  >
+                    {params.row.periodicWindowCountdown}
+                  </Typography>
+                </Box>
+              </Box>
+            ) : (
+              <Box minWidth="170px">
+                <MarketTypeChip type="table" {...params.value} />
+              </Box>
+            )}
           </Box>
         ),
       },
@@ -717,6 +813,55 @@ export const ExploreMarketsTable = ({
             params.row.chainId,
             params.row.id,
           )
+
+          if (
+            params.row.isRevolving &&
+            params.row.maxAprBips !== undefined &&
+            !adsCellProps
+          ) {
+            return (
+              <Box
+                sx={{
+                  ...LinkCell,
+                  justifyContent: "flex-end",
+                }}
+              >
+                <Box
+                  sx={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-end",
+                    gap: "1px",
+                  }}
+                >
+                  <Typography
+                    variant="text4"
+                    sx={{
+                      color: "#18AC64",
+                      fontWeight: 500,
+                      fontVariantNumeric: "tabular-nums",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {`▴ ${formatBps(params.value)}%`}
+                  </Typography>
+                  <Typography
+                    variant="text4"
+                    sx={{
+                      color: COLORS.manate,
+                      fontWeight: 500,
+                      fontVariantNumeric: "tabular-nums",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {t("marketList.lender.explore.upTo", {
+                      apr: formatBps(params.row.maxAprBips),
+                    })}
+                  </Typography>
+                </Box>
+              </Box>
+            )
+          }
 
           return (
             <Box

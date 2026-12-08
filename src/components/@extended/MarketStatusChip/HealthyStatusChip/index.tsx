@@ -56,6 +56,7 @@ const healthyPillSx = {
 export const HealthyStatusChip = ({
   msLeft,
   withPeriod = true,
+  headerPill = false,
 }: HealthyStatusChipProps) => {
   const { t } = useTranslation()
 
@@ -68,38 +69,84 @@ export const HealthyStatusChip = ({
 
   const hasPeriod = Boolean(msLeft && msLeft > 0 && withPeriod)
 
-  // Standard healthy state (>7 days left or no maturity): single unified pill "✓ Healthy · till DD/MM/YYYY"
-  if (!hasPeriod || daysLeft > 7) {
-    const label = hasPeriod
-      ? `${t("common.labels.healthy")} · till ${remainingMillisecondsToDate(
-          msLeft || 0,
-        )}`
-      : t("common.labels.healthy")
+  if (headerPill) {
+    // MarketHeader healthy pill (>7 days left or no maturity): single unified pill "✓ Healthy · till DD/MM/YYYY"
+    if (!hasPeriod || daysLeft > 7) {
+      const label = hasPeriod
+        ? `${t("common.labels.healthy")} · till ${remainingMillisecondsToDate(
+            msLeft || 0,
+          )}`
+        : t("common.labels.healthy")
 
-    return <Chip icon={<CheckIcon />} label={label} sx={healthyPillSx} />
+      return <Chip icon={<CheckIcon />} label={label} sx={healthyPillSx} />
+    }
+
+    // Urgent maturity (<7 days left): keep separate amber countdown chip.
+    return (
+      <Box sx={{ display: "flex", gap: "4px 2px", flexWrap: "wrap" }}>
+        <Chip
+          icon={<CheckIcon />}
+          label={t("common.labels.healthy")}
+          sx={healthyPillSx}
+        />
+
+        <Chip
+          label={`${humanizeDuration(msLeft || 0, {
+            round: true,
+            largest: 1,
+          })} left`}
+          icon={<ClockIcon />}
+          sx={{
+            backgroundColor: COLORS.oasis,
+            color: COLORS.butteredRum,
+            columnGap: "4px",
+          }}
+        />
+      </Box>
+    )
   }
 
-  // Urgent maturity (<7 days left): keep separate amber countdown chip.
+  let additionalChipConfig
+
+  if (daysLeft > 7) {
+    additionalChipConfig = {
+      label: `Till ${remainingMillisecondsToDate(msLeft || 0)}`,
+      backgroundColor: COLORS.whiteSmoke,
+      color: COLORS.santasGrey,
+    }
+  } else {
+    additionalChipConfig = {
+      label: `${humanizeDuration(msLeft || 0, {
+        round: true,
+        largest: 1,
+      })} left`,
+      icon: <ClockIcon />,
+      backgroundColor: COLORS.oasis,
+      color: COLORS.butteredRum,
+    }
+  }
+
   return (
     <Box sx={{ display: "flex", gap: "4px 2px", flexWrap: "wrap" }}>
       <Chip
-        icon={<CheckIcon />}
         label={t("common.labels.healthy")}
-        sx={healthyPillSx}
-      />
-
-      <Chip
-        label={`${humanizeDuration(msLeft || 0, {
-          round: true,
-          largest: 1,
-        })} left`}
-        icon={<ClockIcon />}
         sx={{
-          backgroundColor: COLORS.oasis,
-          color: COLORS.butteredRum,
-          columnGap: "4px",
+          backgroundColor: COLORS.glitter,
+          color: COLORS.ultramarineBlue,
         }}
       />
+
+      {hasPeriod && (
+        <Chip
+          label={additionalChipConfig.label}
+          icon={additionalChipConfig.icon}
+          sx={{
+            backgroundColor: additionalChipConfig.backgroundColor,
+            color: additionalChipConfig.color,
+            columnGap: "4px",
+          }}
+        />
+      )}
     </Box>
   )
 }

@@ -108,6 +108,8 @@ type TrendingMarketCardProps = {
   borrowerAddress: string
   asset: string
   apr: number
+  isRevolving?: boolean
+  maxAprBips?: number
   supplied: string
   capacity: string
   suppliedPct: number
@@ -135,6 +137,8 @@ export const TrendingMarketCard = ({
   borrowerAddress,
   asset,
   apr,
+  isRevolving = false,
+  maxAprBips,
   supplied,
   capacity,
   suppliedPct,
@@ -345,6 +349,8 @@ export const TrendingMarketCard = ({
           status={status}
           termLabel={termLabel}
           isMobile={isMobile}
+          isRevolving={isRevolving}
+          currentAprBips={apr}
         />
 
         <Box
@@ -365,8 +371,13 @@ export const TrendingMarketCard = ({
                 whiteSpace: "nowrap",
               }}
             >
-              {t("marketList.lender.explore.earn")} {formatBps(apr)}
-              {t("marketList.lender.explore.apr")}
+              {isRevolving && maxAprBips !== undefined
+                ? t("marketList.lender.explore.earnUpTo", {
+                    apr: formatBps(maxAprBips),
+                  })
+                : `${t("marketList.lender.explore.earn")} ${formatBps(apr)}${t(
+                    "marketList.lender.explore.apr",
+                  )}`}
             </Typography>
             <Typography
               variant="text4Highlighted"

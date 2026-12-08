@@ -16,6 +16,7 @@ import { MarketStatusChipProps } from "./type"
 export const MarketStatusChip = ({
   variant = "filled",
   withPeriod = true,
+  headerPill = false,
   periodLayout,
   status,
 }: MarketStatusChipProps) => {
@@ -92,6 +93,7 @@ export const MarketStatusChip = ({
     return (
       <HealthyStatusChip
         withPeriod={withPeriod}
+        headerPill={headerPill}
         msLeft={status.healthyPeriod}
       />
     )

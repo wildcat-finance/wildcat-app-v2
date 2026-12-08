@@ -24,7 +24,10 @@ import { isStale } from "@/lib/destinations/freshness"
 import { toHuman } from "@/lib/protocol-stats/format"
 import { COLORS } from "@/theme/colors"
 import { formatBps, formatCompactNumber, trimAddress } from "@/utils/formatters"
-import { getDisplayLenderAprBips } from "@/utils/marketApr"
+import {
+  getDisplayLenderAprBips,
+  isRevolvingAprMarket,
+} from "@/utils/marketApr"
 import { compareByCurrentAprBestInMarket } from "@/utils/marketSort"
 import {
   getMarketStatusChip,
@@ -33,6 +36,7 @@ import {
   isMarketHealthy,
 } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
+import { formatCompactDuration } from "@/utils/periodicWithdrawalWindow"
 
 import { getActivityEligibleMarkets } from "./activitySelection"
 import {
@@ -143,7 +147,16 @@ const formatWithdrawalCycle = (seconds: number) => {
 export const getTrendingMarketTermLabel = (market: Market): string => {
   const term = getMarketTypeChip(market)
 
-  if (term.kind === HooksKind.PeriodicTerm) return "Periodic Term"
+  if (term.kind === HooksKind.PeriodicTerm) {
+    const config = market.periodicHooksConfig
+    if (config?.periodDuration && config?.withdrawalWindowDuration) {
+      return `Withdrawal ${formatCompactDuration(
+        config.withdrawalWindowDuration,
+        1,
+      )} every ${formatCompactDuration(config.periodDuration, 1)}`
+    }
+    return "Periodic Term"
+  }
   if (term.kind === HooksKind.FixedTerm) {
     return `Fixed Term • ${formatMaturityDate(term.fixedPeriod ?? 0)}`
   }
@@ -664,6 +677,9 @@ export const TrendingMarketsCarousel = () => {
         ? Number((suppliedRaw * BigInt(10000)) / capacityRaw) / 100
         : 0
     const termLabel = getTrendingMarketTermLabel(market)
+    const isRevolving = isRevolvingAprMarket(market)
+    const displayApr = getDisplayLenderAprBips(market)
+    const maxAprBips = isRevolving ? market.annualInterestBips : undefined
 
     return (
       <TrendingMarketCard
@@ -677,7 +693,9 @@ export const TrendingMarketsCarousel = () => {
         borrowerName={borrowerName}
         borrowerAddress={market.borrower}
         asset={market.underlyingToken.symbol}
-        apr={getDisplayLenderAprBips(market)}
+        apr={displayApr}
+        isRevolving={isRevolving}
+        maxAprBips={maxAprBips}
         supplied={formatTokenCompact(suppliedRaw, decimals)}
         capacity={formatTokenCompact(capacityRaw, decimals)}
         suppliedPct={suppliedPct}

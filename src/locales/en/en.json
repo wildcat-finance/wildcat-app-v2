@@ -1800,15 +1800,22 @@
     "lender": {
       "explore": {
         "apr": "% APR",
+        "aprNow": "▴ {{apr}}% APR now",
         "earn": "Earn",
+        "earnUpTo": "Earn up to {{apr}}% APR",
         "goAllMarkets": "Go to All Markets",
         "noMarkets": {
           "subtitle": "There are no markets to display at the moment.",
           "title": "No Markets Available"
         },
+        "now": "{{apr}}% now",
+        "periodicClosesIn": "Closes in {{countdown}}",
+        "periodicOpensIn": "Opens in {{countdown}}",
         "topMarkets": "Top Markets",
         "trendingMarketPosition": "Trending market position",
-        "trendingMarkets": "Trending Markets"
+        "trendingMarkets": "Trending Markets",
+        "upTo": "Up to {{apr}}%",
+        "upToLower": "up to {{apr}}%"
       }
     },
     "shared": {

@@ -41,6 +41,12 @@ export type LenderMobileMarketItem = {
   borrowerDefaultedCount?: number
   asset: string
   apr: number
+  isRevolving?: boolean
+  maxAprBips?: number
+  periodicSchedule?: {
+    withdrawalWindowDuration: number
+    periodDuration: number
+  }
   withdrawalBatchDuration: number
   debt?: TokenAmount
   deposited?: TokenAmount
@@ -363,7 +369,12 @@ export const MarketDirectoryCard = ({
             termLabel={termLabel}
             size="small"
           />
-          <WithdrawalCycleText seconds={marketItem.withdrawalBatchDuration} />
+          {!(
+            marketItem.term.kind === HooksKind.PeriodicTerm &&
+            marketItem.periodicSchedule
+          ) && (
+            <WithdrawalCycleText seconds={marketItem.withdrawalBatchDuration} />
+          )}
         </Box>
 
         <Box
@@ -377,7 +388,7 @@ export const MarketDirectoryCard = ({
           <Box
             sx={{
               display: "flex",
-              alignItems: "baseline",
+              alignItems: "flex-start",
               justifyContent: "space-between",
               gap: "12px",
             }}
@@ -395,20 +406,52 @@ export const MarketDirectoryCard = ({
               {marketItem.name}
             </Typography>
             <Box
-              sx={{ display: "flex", alignItems: "baseline", flexShrink: 0 }}
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "flex-end",
+                flexShrink: 0,
+              }}
             >
-              <Typography
-                variant="mobText2SemiBold"
-                sx={{ color: COLORS.blackRock }}
+              <Box
+                sx={{ display: "flex", alignItems: "baseline", flexShrink: 0 }}
               >
-                {formatBps(marketItem.apr)}%
-              </Typography>
-              <Typography
-                variant="mobText4"
-                sx={{ color: COLORS.matteSilver, marginLeft: "4px" }}
-              >
-                APR
-              </Typography>
+                <Typography
+                  variant="mobText2SemiBold"
+                  sx={{
+                    color: COLORS.blackRock,
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {marketItem.isRevolving && marketItem.maxAprBips !== undefined
+                    ? t("marketList.lender.explore.upToLower", {
+                        apr: formatBps(marketItem.maxAprBips),
+                      })
+                    : `${formatBps(marketItem.apr)}%`}
+                </Typography>
+                <Typography
+                  variant="mobText4"
+                  sx={{ color: COLORS.matteSilver, marginLeft: "4px" }}
+                >
+                  APR
+                </Typography>
+              </Box>
+              {marketItem.isRevolving &&
+                marketItem.maxAprBips !== undefined && (
+                  <Typography
+                    variant="mobText3"
+                    sx={{
+                      color: COLORS.blackRock,
+                      fontSize: "12px",
+                      lineHeight: "16px",
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                  >
+                    {t("marketList.lender.explore.now", {
+                      apr: formatBps(marketItem.apr),
+                    })}
+                  </Typography>
+                )}
             </Box>
           </Box>
 
