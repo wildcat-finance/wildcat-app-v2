@@ -12,6 +12,7 @@ import {
 } from "@/lib/kyc/deployments"
 
 import { AdminSectionSwitcher } from "./components/AdminSectionSwitcher"
+import { BorrowerAllowancesSection } from "./components/BorrowerAllowancesSection"
 import { BorrowerInvitesTable } from "./components/BorrowerInvitesTable"
 import { BorrowersTable } from "./components/BorrowersTable"
 import { KycAdminSection } from "./components/KycAdminSection"
@@ -30,7 +31,7 @@ const AdminPage = () => {
   const kycRegistry = getKycRegistryAddress(chainId)
   const [section, setActiveSection] = useState("invitations")
   const activeSection =
-    (section === "kyc" && !kycFactory) ||
+    ((section === "kyc" || section === "allowances") && !kycFactory) ||
     (section === "registry" && !kycRegistry)
       ? "invitations"
       : section
@@ -48,6 +49,13 @@ const AdminPage = () => {
         {activeSection === "borrowers" && <BorrowersTable />}
         {activeSection === "kyc" && kycFactory && (
           <KycAdminSection
+            key={chainId}
+            chainId={chainId}
+            factory={kycFactory}
+          />
+        )}
+        {activeSection === "allowances" && kycFactory && (
+          <BorrowerAllowancesSection
             key={chainId}
             chainId={chainId}
             factory={kycFactory}

@@ -186,6 +186,9 @@ export function useHooksTransaction({
         queryKey: QueryKeys.Kyc.GET_KYC_CAPACITY(chainId),
       })
       client.invalidateQueries({
+        queryKey: QueryKeys.Kyc.GET_KYC_BORROWER_ALLOWANCE(chainId),
+      })
+      client.invalidateQueries({
         queryKey: QueryKeys.Kyc.GET_ATTACHABLE_KYC_POLICIES(chainId),
       })
       client.invalidateQueries({

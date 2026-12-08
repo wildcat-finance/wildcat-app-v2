@@ -195,6 +195,25 @@ const KYC_QUERY_KEYS = {
     k(["kyc", "GET_KYC_HOOKS_AUTHORITY", chainId, hooks?.toLowerCase()]),
   GET_KYC_CAPACITY: (chainId: number, borrower?: string) =>
     k(["kyc", "GET_KYC_CAPACITY", chainId, borrower?.toLowerCase()]),
+  GET_KYC_BORROWER_ALLOWANCE: (
+    chainId: number,
+    factory?: string,
+    borrower?: string,
+  ) =>
+    k([
+      "kyc",
+      "GET_KYC_BORROWER_ALLOWANCE",
+      chainId,
+      factory?.toLowerCase(),
+      borrower?.toLowerCase(),
+    ]),
+  GET_KYC_REGISTERED_BORROWERS: (chainId: number, controller?: string) =>
+    k([
+      "kyc",
+      "GET_KYC_REGISTERED_BORROWERS",
+      chainId,
+      controller?.toLowerCase(),
+    ]),
   GET_ATTACHABLE_KYC_POLICIES: (chainId: number) =>
     k(["kyc", "GET_ATTACHABLE_KYC_POLICIES", chainId]),
   GET_KYC_HOOKS_AUTHORIZATION: (

@@ -78,6 +78,15 @@ export const AdminSectionSwitcher = ({
         />
       )}
 
+      {showKyc && (
+        <SwitcherButton
+          label={t("admin.allowances.title")}
+          section="allowances"
+          activeSection={activeSection}
+          onSetSection={setActiveSection}
+        />
+      )}
+
       {showRegistry && (
         <SwitcherButton
           label={t("admin.registry.title")}

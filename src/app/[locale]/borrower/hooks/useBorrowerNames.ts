@@ -23,7 +23,7 @@ export const useBorrowerNames = () => {
     }
     return (await response.json()) as BorrowerWithName[]
   }
-  const { data } = useQuery({
+  return useQuery({
     enabled: isSelectedNetworkRehydrated,
     queryKey: QueryKeys.User.GET_BORROWER_NAMES(chainId),
     queryFn: getBorrowers,
@@ -31,9 +31,6 @@ export const useBorrowerNames = () => {
     staleTime: 60_000,
     refetchInterval: 60_000,
   })
-  return {
-    data,
-  }
 }
 
 export const useBorrowerNameOrAddress = (address: string): string => {
