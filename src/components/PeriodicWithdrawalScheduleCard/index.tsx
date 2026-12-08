@@ -186,12 +186,12 @@ export const PeriodicWithdrawalScheduleCard = ({
         </Typography>
       </Box>
 
-      {/* Track block: Opt 3 time position (Open + date stacked below track) + Opt 2/3 Now pill & vertical bar breaking the track */}
+      {/* Track block: exact Figma Opt 3 geometry (282:79884 desktop, 282:79908 mobile) */}
       <Box
         sx={{
           position: "relative",
           width: "100%",
-          height: compact ? "74px" : "80px",
+          height: compact ? "72px" : "80px",
         }}
       >
         {/* Closed segment labels above track */}
@@ -201,7 +201,7 @@ export const PeriodicWithdrawalScheduleCard = ({
               position: "absolute",
               left: `${firstClosedCenterPct}%`,
               transform: "translateX(-50%)",
-              top: "12px",
+              top: compact ? "11px" : "12px",
               fontSize: compact ? "10px" : "11px",
               lineHeight: "16px",
               fontWeight: 500,
@@ -231,13 +231,13 @@ export const PeriodicWithdrawalScheduleCard = ({
           </Typography>
         )}
 
-        {/* 6px segmented pill track */}
+        {/* 6px segmented pill track (y=34 desktop, y=30 mobile) */}
         <Box
           sx={{
             position: "absolute",
             left: 0,
             right: 0,
-            top: compact ? "32px" : "34px",
+            top: compact ? "30px" : "34px",
             height: "6px",
             display: "flex",
             gap: "2px",
@@ -296,13 +296,13 @@ export const PeriodicWithdrawalScheduleCard = ({
           )}
         </Box>
 
-        {/* Now indicator: Figma Opt 3 pointer ("Now" pill + thin stem + dot on the bar, no vertical tick) */}
+        {/* Now indicator: exact Figma Opt 3 geometry (18px pill -> 10px stem -> 2px gap -> 7px/5px dot centered on 6px bar) */}
         {nowSec >= cycleStart && (
           <Box
             sx={{
               position: "absolute",
               left: `${nowLeftPct}%`,
-              top: 0,
+              top: compact ? "0px" : "4px",
               transform: "translateX(-50%)",
               display: "flex",
               flexDirection: "column",
@@ -313,13 +313,16 @@ export const PeriodicWithdrawalScheduleCard = ({
           >
             <Box
               sx={{
-                padding: "0 6px",
+                height: "18px",
+                boxSizing: "border-box",
+                display: "flex",
+                alignItems: "center",
+                padding: "0 4px",
                 borderRadius: "20px",
                 backgroundColor: COLORS.white,
                 border: `1px solid ${
-                  isNowInOpen ? COLORS.ultramarineBlue : COLORS.iron
+                  isNowInOpen ? COLORS.cornflowerBlue : COLORS.santasGrey
                 }`,
-                lineHeight: "16px",
               }}
             >
               <Typography
@@ -339,33 +342,34 @@ export const PeriodicWithdrawalScheduleCard = ({
             <Box
               sx={{
                 width: "1px",
-                height: compact ? "14px" : "16px",
+                height: "10px",
                 backgroundColor: isNowInOpen
-                  ? COLORS.ultramarineBlue
-                  : COLORS.manate,
+                  ? COLORS.cornflowerBlue
+                  : COLORS.santasGrey,
               }}
             />
             <Box
               sx={{
-                width: "6px",
-                height: "6px",
+                width: "5px",
+                height: "5px",
+                boxSizing: "content-box",
                 borderRadius: "50%",
-                boxSizing: "border-box",
                 backgroundColor: COLORS.white,
-                border: `1.5px solid ${
-                  isNowInOpen ? COLORS.ultramarineBlue : COLORS.manate
+                border: `1px solid ${
+                  isNowInOpen ? COLORS.cornflowerBlue : COLORS.santasGrey
                 }`,
+                marginTop: "1.5px",
               }}
             />
           </Box>
         )}
 
-        {/* Option 3 stacked Open + timestamp labels directly under each open segment */}
+        {/* Option 3 stacked Open + timestamp labels directly under each open segment (y=46 desktop, y=42 mobile) */}
         <Box
           sx={{
             position: "absolute",
             left: 0,
-            top: compact ? "44px" : "46px",
+            top: compact ? "42px" : "46px",
             display: "flex",
             flexDirection: "column",
           }}
@@ -400,7 +404,7 @@ export const PeriodicWithdrawalScheduleCard = ({
             ...(cycleCount === 2
               ? { left: "50%" }
               : { right: 0, textAlign: "right" }),
-            top: compact ? "44px" : "46px",
+            top: compact ? "42px" : "46px",
             display: "flex",
             flexDirection: "column",
           }}
