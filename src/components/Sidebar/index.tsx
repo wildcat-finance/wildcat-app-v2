@@ -5,7 +5,10 @@ import { usePathname } from "next/navigation"
 
 import { LenderKycSidebarCard } from "@/app/[locale]/lender/components/LenderKyc/LenderKycSidebarCard"
 import { LenderKycVerifiedBadge } from "@/app/[locale]/lender/components/LenderKyc/LenderKycVerifiedBadge"
-import { useLenderKycTermsOutdated } from "@/app/[locale]/lender/hooks/useLenderKyc"
+import {
+  useLenderKycConnectEntry,
+  useLenderKycTermsOutdated,
+} from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { Footer } from "@/components/Footer"
 import { BorrowerDashboardSidebar } from "@/components/Sidebar/BorrowerDashboardSidebar"
 import { BorrowerSidebar } from "@/components/Sidebar/BorrowerSidebar"
@@ -34,9 +37,12 @@ export const Sidebar = () => {
   const isVerifiedOnlyMarket = useAppSelector(
     (state) => state.lenderMarketRouting.isVerifiedOnly,
   )
+  const connectEntry = useLenderKycConnectEntry()
+  const kycCardState =
+    verificationState ?? (connectEntry ? "notStarted" : undefined)
   const showKycCard =
-    !!verificationState &&
-    verificationState !== "verified" &&
+    !!kycCardState &&
+    kycCardState !== "verified" &&
     !(pathname.includes(ROUTES.lender.market) && isVerifiedOnlyMarket)
 
   if (isAgreementPath) return null
@@ -86,7 +92,7 @@ export const Sidebar = () => {
           <TelegramBanner />
           {showKycCard && (
             <Box sx={{ width: "232px", mx: "auto" }}>
-              <LenderKycSidebarCard state={verificationState} />
+              <LenderKycSidebarCard state={kycCardState} />
             </Box>
           )}
           {verificationState === "pending" && termsOutdated && (
@@ -102,7 +108,7 @@ export const Sidebar = () => {
           )}
         </Box>
 
-        {verificationState && (
+        {kycCardState && (
           <Divider
             sx={{
               width: "232px",

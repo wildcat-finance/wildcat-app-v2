@@ -1,6 +1,7 @@
 import { useCallback } from "react"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { usePathname } from "next/navigation"
 import { useAccount } from "wagmi"
 
 import {
@@ -10,6 +11,7 @@ import {
 import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersSigner } from "@/hooks/useEthersSigner"
+import { isLenderPath } from "@/hooks/useNetworkGate"
 import { useSafeMessageSigning } from "@/hooks/useSafeMessageSigning"
 import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 import { useWagmiHydrated } from "@/hooks/useWagmiHydrated"
@@ -30,6 +32,7 @@ import {
   LenderKycMessageKind,
   normalizeLenderKycDetails,
 } from "@/utils/lenderKycMessage"
+import { isServiceAgreementPath } from "@/utils/serviceAgreementParty"
 
 let serverClockOffsetMs = 0
 
@@ -152,6 +155,21 @@ export const useLenderKycEntryAvailable = () => {
     !!address &&
     !isWrongNetwork
   )
+}
+
+export const useLenderKycConnectEntry = () => {
+  const pathname = usePathname()
+  const { chainId } = useSelectedNetwork()
+  const wallet = useAccount()
+  const isWalletHydrated = useWagmiHydrated()
+  if (
+    !isWalletHydrated ||
+    !isLenderPath(pathname) ||
+    isServiceAgreementPath(pathname)
+  )
+    return false
+  if (wallet.status === "disconnected") return true
+  return wallet.status === "connected" && wallet.chainId !== chainId
 }
 
 export const useLenderKycWalletStatus = (

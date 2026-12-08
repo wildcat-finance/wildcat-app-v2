@@ -15,9 +15,8 @@ import LoaderIcon from "@/assets/icons/verificationLoader_icon.svg?url"
 import ShieldIcon from "@/assets/icons/verificationShield_icon.svg"
 import NotStartedBackground from "@/assets/pictures/verificationCard_bg.png"
 import PendingBackground from "@/assets/pictures/verificationPendingCard_bg.png"
+import { useOpenVerificationDialog } from "@/components/VerifiedOnly"
 import { EXTERNAL_LINKS } from "@/constants/external-links"
-import { useAppDispatch } from "@/store/hooks"
-import { setLenderKycDialogOpen } from "@/store/slices/lenderKycDialogSlice/lenderKycDialogSlice"
 import { COLORS } from "@/theme/colors"
 
 import {
@@ -87,7 +86,7 @@ export const KycPendingDescription = () => (
 
 const NotStartedContent = () => {
   const { t } = useTranslation()
-  const dispatch = useAppDispatch()
+  const openVerificationDialog = useOpenVerificationDialog()
 
   return (
     <>
@@ -111,7 +110,7 @@ const NotStartedContent = () => {
         size="small"
         fullWidth
         aria-haspopup="dialog"
-        onClick={() => dispatch(setLenderKycDialogOpen(true))}
+        onClick={openVerificationDialog}
         sx={{ ...ContentSx, ...ButtonSx }}
       >
         <Typography variant="text4Highlighted" color={COLORS.bunker}>

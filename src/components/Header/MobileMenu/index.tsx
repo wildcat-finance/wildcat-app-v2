@@ -23,7 +23,10 @@ import { useAccount, useDisconnect } from "wagmi"
 import { useGetBorrowerProfile } from "@/app/[locale]/borrower/profile/hooks/useGetBorrowerProfile"
 import { LenderKycMobileCard } from "@/app/[locale]/lender/components/LenderKyc/LenderKycMobileCard"
 import { LenderKycVerifiedBadge } from "@/app/[locale]/lender/components/LenderKyc/LenderKycVerifiedBadge"
-import { useLenderKycTermsOutdated } from "@/app/[locale]/lender/hooks/useLenderKyc"
+import {
+  useLenderKycConnectEntry,
+  useLenderKycTermsOutdated,
+} from "@/app/[locale]/lender/hooks/useLenderKyc"
 import Avatar from "@/assets/icons/avatar_icon.svg"
 import BackArrow from "@/assets/icons/backArrow_icon.svg"
 import Menu from "@/assets/icons/burgerMenu_icon.svg"
@@ -99,6 +102,7 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
   }
 
   const kycState = useLenderVerificationStatus()
+  const kycConnectEntry = useLenderKycConnectEntry()
   const kycTermsOutdated = useLenderKycTermsOutdated(true)
   const showKycModule = !!address && !isServiceAgreementPath(pathname)
 
@@ -401,14 +405,15 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
                 </Button>
               )}
 
-              {showKycModule &&
-                (kycState === "notStarted" || kycState === "pending") && (
-                  <LenderKycMobileCard
-                    state={kycState}
-                    placement="menu"
-                    onOpenDialog={handleToggleModal}
-                  />
-                )}
+              {((showKycModule &&
+                (kycState === "notStarted" || kycState === "pending")) ||
+                (!kycState && kycConnectEntry)) && (
+                <LenderKycMobileCard
+                  state={kycState ?? "notStarted"}
+                  placement="menu"
+                  onOpenDialog={handleToggleModal}
+                />
+              )}
 
               {showKycModule && kycState === "pending" && kycTermsOutdated && (
                 <Box sx={{ marginTop: "8px" }}>

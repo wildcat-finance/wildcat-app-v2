@@ -5,9 +5,13 @@ import { MouseEvent } from "react"
 import { Box, Button, Typography } from "@mui/material"
 import { useTranslation } from "react-i18next"
 
+import { useLenderKycEntryAvailable } from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { FilterSwitch } from "@/components/FilterSwitch"
 import { useAppDispatch } from "@/store/hooks"
-import { setLenderKycDialogOpen } from "@/store/slices/lenderKycDialogSlice/lenderKycDialogSlice"
+import {
+  setLenderKycConnectRequested,
+  setLenderKycDialogOpen,
+} from "@/store/slices/lenderKycDialogSlice/lenderKycDialogSlice"
 import { COLORS } from "@/theme/colors"
 import { LenderMarketAction } from "@/utils/marketOnboarding"
 
@@ -87,11 +91,16 @@ export const VerifiedOnlyMarker = ({
 
 export const useOpenVerificationDialog = () => {
   const dispatch = useAppDispatch()
+  const isAvailable = useLenderKycEntryAvailable()
 
   return (event?: MouseEvent) => {
     event?.preventDefault()
     event?.stopPropagation()
-    dispatch(setLenderKycDialogOpen(true))
+    dispatch(
+      isAvailable
+        ? setLenderKycDialogOpen(true)
+        : setLenderKycConnectRequested(true),
+    )
   }
 }
 
