@@ -1,10 +1,10 @@
 import { useCallback } from "react"
 
-import { isSupportedChainId, SupportedChainId } from "@wildcatfi/wildcat-sdk"
+import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
 import { useSwitchChain } from "wagmi"
 
 import { toastError } from "@/components/Toasts"
-import { NETWORKS_BY_ID } from "@/config/network"
+import { isAppSupportedChainId, NETWORKS_BY_ID } from "@/config/network"
 import { useActiveWalletNetwork } from "@/hooks/useOptionalSafeAppsSDK"
 import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 import { useAppDispatch } from "@/store/hooks"
@@ -30,7 +30,7 @@ const isUserRejectedSwitchError = (error: unknown): boolean => {
 }
 
 const getSafeNetworkLabel = (chainId?: number): string => {
-  if (typeof chainId === "number" && isSupportedChainId(chainId)) {
+  if (typeof chainId === "number" && isAppSupportedChainId(chainId)) {
     return NETWORKS_BY_ID[chainId].name
   }
   return typeof chainId === "number" ? `chain ${chainId}` : "another network"
@@ -49,7 +49,7 @@ export const useSwitchTargetNetwork = () => {
       options?: { silent?: boolean },
     ): Promise<boolean> => {
       const targetChainId = requestedChainId ?? selectedChainId
-      if (!isSupportedChainId(targetChainId)) {
+      if (!isAppSupportedChainId(targetChainId)) {
         return false
       }
 
@@ -122,7 +122,7 @@ export const useSwitchTargetNetwork = () => {
 
   const selectAppNetwork = useCallback(
     (chainId: SupportedChainId, options?: { silent?: boolean }): boolean => {
-      if (!isSupportedChainId(chainId)) return false
+      if (!isAppSupportedChainId(chainId)) return false
 
       if (isSafeConnected && safeChainId !== chainId) {
         if (!options?.silent) {

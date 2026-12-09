@@ -1,9 +1,13 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit"
-import { isSupportedChainId, SupportedChainId } from "@wildcatfi/wildcat-sdk"
+import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
 import { persistReducer } from "redux-persist"
 import storage from "redux-persist/lib/storage"
 
-import { NETWORKS, NETWORKS_BY_ID } from "@/config/network"
+import {
+  isAppSupportedChainId,
+  NETWORKS,
+  NETWORKS_BY_ID,
+} from "@/config/network"
 
 export type SelectedChainType = {
   chainId: SupportedChainId
@@ -19,7 +23,7 @@ const reconcileSelectedNetwork = (
   originalState: SelectedChainType,
 ): SelectedChainType => {
   const chainId = inboundState?.chainId
-  if (typeof chainId === "number" && isSupportedChainId(chainId)) {
+  if (typeof chainId === "number" && isAppSupportedChainId(chainId)) {
     return { ...NETWORKS_BY_ID[chainId] }
   }
   return originalState
@@ -50,7 +54,7 @@ const selectedNetworkSlice = createSlice({
   initialState,
   reducers: {
     setSelectedNetwork: (state, action: PayloadAction<SupportedChainId>) => {
-      if (isSupportedChainId(action.payload)) {
+      if (isAppSupportedChainId(action.payload)) {
         const network = NETWORKS_BY_ID[action.payload]
         state.chainId = network.chainId
         state.stringID = network.stringID
