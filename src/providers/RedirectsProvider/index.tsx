@@ -9,21 +9,20 @@ import {
 } from "next/navigation"
 
 import { useNetworkGate } from "@/hooks/useNetworkGate"
+import { useIsSelectedNetworkRehydrated } from "@/hooks/useSelectedNetwork"
 import { GenericProviderProps } from "@/providers/interface"
 import { ROUTES } from "@/routes"
 
 export const RedirectsProvider = ({ children }: GenericProviderProps) => {
   const router = useRouter()
   const pathname = usePathname()
-  const { redirectPath, isRedirectLoading, selectedChainId, walletChainId } =
+  const { redirectPath, isRedirectLoading, selectedChainId, isSafeConnected } =
     useNetworkGate({ pathname })
+  const isNetworkRehydrated = useIsSelectedNetworkRehydrated()
   const segments = useSelectedLayoutSegments()
 
   const previousPathname = useRef(pathname)
-  const previousNetworkRef = useRef({
-    selectedChainId,
-    walletChainId,
-  })
+  const previousNetworkRef = useRef<number | undefined>(undefined)
 
   const [role, secondSegment] = segments
 
@@ -49,17 +48,18 @@ export const RedirectsProvider = ({ children }: GenericProviderProps) => {
   }, [router, redirectPath, isRedirectLoading])
 
   useEffect(() => {
+    if (!isNetworkRehydrated) return
     const prev = previousNetworkRef.current
 
-    // detect whether the target and connected networks
-    // actually changed eg (not initial render or disconnect)
-    const networkChanged =
-      (prev.selectedChainId &&
-        selectedChainId &&
-        prev.selectedChainId !== selectedChainId) ||
-      (prev.walletChainId &&
-        walletChainId &&
-        prev.walletChainId !== walletChainId)
+    // Only redirect off borrower policy routes when the app's selected network
+    // changes (a policy on chain A does not exist on chain B). External wallet
+    // chain changes are handled in-place by the mismatch gate without losing
+    // route state.
+    const selectedNetworkChanged =
+      !isSafeConnected &&
+      prev !== undefined &&
+      selectedChainId !== undefined &&
+      prev !== selectedChainId
 
     const isBorrowerPolicyRoute =
       role === "borrower" &&
@@ -67,12 +67,19 @@ export const RedirectsProvider = ({ children }: GenericProviderProps) => {
         secondSegment === "edit-policy" ||
         secondSegment === "create-policy")
 
-    if (networkChanged && isBorrowerPolicyRoute) {
+    if (selectedNetworkChanged && isBorrowerPolicyRoute) {
       router.replace(ROUTES.borrower.root)
     }
 
-    previousNetworkRef.current = { selectedChainId, walletChainId }
-  }, [role, secondSegment, router, selectedChainId, walletChainId])
+    previousNetworkRef.current = selectedChainId
+  }, [
+    role,
+    secondSegment,
+    router,
+    selectedChainId,
+    isSafeConnected,
+    isNetworkRehydrated,
+  ])
 
   return children
 }

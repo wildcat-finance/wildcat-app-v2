@@ -35,6 +35,7 @@ import Cross from "@/assets/icons/cross_icon.svg"
 import Docs from "@/assets/icons/docs_icon.svg"
 import { Loader } from "@/components/Loader"
 import { toastError } from "@/components/Toasts"
+import { NetworkMismatchGate } from "@/components/WrongNetworkAlert"
 import { DECLINE_MLA_ASSIGNMENT_MESSAGE } from "@/config/mla-rejection"
 import { NETWORKS_BY_ID } from "@/config/network"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
@@ -126,6 +127,7 @@ export default function CreateMarketPage() {
   const { isTestnet } = useCurrentNetwork()
   // ToU re-acceptance lockout (staleExpired / declined): no new markets.
   const {
+    isWrongNetwork,
     touGateState,
     touState,
     isAgreementFetching,
@@ -805,7 +807,7 @@ export default function CreateMarketPage() {
     dispatch(setInitialCreateState())
   }, [])
 
-  if (touGateState === "unknown") {
+  if (!isWrongNetwork && touGateState === "unknown") {
     return (
       <Box
         sx={{
@@ -841,7 +843,7 @@ export default function CreateMarketPage() {
     )
   }
 
-  if (touGateState === "blocked") {
+  if (!isWrongNetwork && touGateState === "blocked") {
     return (
       <Box sx={{ ...PageContainer, overflowY: "auto" }}>
         <Box
@@ -909,7 +911,10 @@ export default function CreateMarketPage() {
   }
 
   return (
-    <Box sx={PageContainer}>
+    <NetworkMismatchGate
+      alertContainerSx={{ width: "100%", padding: "40px 44px 0" }}
+      contentSx={PageContainer}
+    >
       <Box sx={StepContainer}>
         <Box sx={StepHeader}>
           <Box sx={StepHeaderBar}>
@@ -1150,6 +1155,6 @@ export default function CreateMarketPage() {
       <Box sx={GlossaryColumn}>
         <GlossarySidebar step={currentStep} hideGlossary={!currentNumber} />
       </Box>
-    </Box>
+    </NetworkMismatchGate>
   )
 }

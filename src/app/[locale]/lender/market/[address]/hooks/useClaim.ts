@@ -7,6 +7,8 @@ import { useAccount, usePublicClient } from "wagmi"
 
 import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
+import { useEthersSigner } from "@/hooks/useEthersSigner"
+import { assertSigningNetwork } from "@/utils/assertSigningNetwork"
 import { invalidateMarketListQueries } from "@/utils/marketListQueries"
 
 import {
@@ -22,19 +24,20 @@ export const useClaim = (
   const client = useQueryClient()
   const { address } = useAccount()
   const { targetChainId } = useCurrentNetwork()
+  const signer = useEthersSigner({ chainId: market.chainId })
   const publicClient = usePublicClient({ chainId: market.chainId })
 
-  const { connected: safeConnected, sdk } = useSafeAppsSDK()
+  const { connected: safeConnected, sdk, safe } = useSafeAppsSDK()
 
   return useMutation({
     mutationFn: async () => {
-      if (market.chainId !== targetChainId) {
-        throw Error(
-          `Market chainId does not match target chainId:` +
-            ` Market ${market.chainId},` +
-            ` Target ${targetChainId}`,
-        )
-      }
+      assertSigningNetwork({
+        targetChainId,
+        expectedChainId: market.chainId,
+        signer,
+        safeConnected,
+        safeChainId: safe?.chainId,
+      })
       const claimableWithdrawals = withdrawals.filter((w) =>
         w.availableWithdrawalAmount.gt(0),
       )

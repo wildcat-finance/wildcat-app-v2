@@ -11,6 +11,7 @@ import {
   getLoginSignatureMessage,
   LOGIN_SIGNATURE_MAX_AGE_SECONDS,
 } from "@/config/api"
+import { NETWORKS_BY_ID } from "@/config/network"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import {
   getApiTokenKey,
@@ -125,17 +126,28 @@ export const useAuthToken = (chainIdOverride?: number) => {
   return token
 }
 
-export const useLogin = () => {
+export const useLogin = (chainIdOverride?: number) => {
   const dispatch = useAppDispatch()
   const selectedNetwork = useSelectedNetwork()
-  const signer = useEthersSigner()
+  const targetChainId = chainIdOverride ?? selectedNetwork.chainId
+  const targetNetworkName =
+    NETWORKS_BY_ID[targetChainId as keyof typeof NETWORKS_BY_ID]?.name ??
+    selectedNetwork.name
+  const signer = useEthersSigner({ chainId: targetChainId })
   const safeSigning = useSafeMessageSigning()
 
   return useMutation({
     mutationFn: async (address: string) => {
-      if (!signer) throw Error(`No signer`)
-      if (!address) throw Error(`No address`)
-      if (signer.chainId !== selectedNetwork.chainId) {
+      if (!address) {
+        toastError("Connect your wallet to log in.")
+        throw Error(`No address`)
+      }
+      if (!signer) {
+        toastError(`Switch your wallet to ${targetNetworkName} to log in.`)
+        throw Error(`No signer`)
+      }
+      if (signer.chainId !== targetChainId) {
+        toastError(`Switch your wallet to ${targetNetworkName} to log in.`)
         throw Error(`Wallet network does not match selected network`)
       }
       address = address.toLowerCase()
@@ -147,7 +159,7 @@ export const useLogin = () => {
         .signMessage({
           flow: "login",
           address,
-          chainId: selectedNetwork.chainId,
+          chainId: targetChainId,
           timeSigned,
           // The server rejects login messages older than an hour, so a
           // pending Safe login proposal is worthless past that - expire it
@@ -157,7 +169,7 @@ export const useLogin = () => {
             getLoginSignatureMessage(
               address,
               effectiveTimeSigned,
-              selectedNetwork.chainId,
+              targetChainId,
             ),
         })
         .then((result) => {
@@ -188,14 +200,14 @@ export const useLogin = () => {
             signature: signed.signature,
             timeSigned: signed.timeSigned,
             address,
-            chainId: selectedNetwork.chainId,
+            chainId: targetChainId,
           }),
         })
         if (response.status !== 200) {
           throw Error(`Failed to log in! ${response.statusText}`)
         }
         const token = (await response.json()) as ApiToken
-        if (token.chainId !== selectedNetwork.chainId) {
+        if (token.chainId !== targetChainId) {
           throw Error(`Login returned token for wrong chain`)
         }
         return token
