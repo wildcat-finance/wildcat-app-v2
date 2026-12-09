@@ -119,7 +119,7 @@ export function useEmbedMarkets() {
     markets.isPending ||
     borrowers.isPending ||
     (tokenAddresses.length > 0 && prices.isPending) ||
-    !defaults.hasStatus
+    defaults.isLoading
 
   return {
     accounts: markets.data?.accounts ?? [],
@@ -128,6 +128,6 @@ export function useEmbedMarkets() {
     usdPrices: prices.data,
     defaults,
     isLoading,
-    isError: markets.isError && !markets.data,
+    isError: (markets.isError && !markets.data) || defaults.isError,
   }
 }

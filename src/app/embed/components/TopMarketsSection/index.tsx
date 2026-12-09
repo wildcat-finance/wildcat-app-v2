@@ -12,7 +12,6 @@ import { rankMarketsByActivity } from "@/app/[locale]/lender/components/ExploreS
 import { LenderMarketsDefaults } from "@/app/[locale]/lender/context"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { COLORS } from "@/theme/colors"
-import { tokenAmountComparator } from "@/utils/comparators"
 import {
   buildMarketHref,
   formatBps,
@@ -28,6 +27,7 @@ import {
 } from "@/utils/marketOnboarding"
 import {
   compareByHighestYield,
+  compareByMostFunded,
   compareByShortestCycle,
 } from "@/utils/marketSort"
 import { getPenaltyBorrowers, isExploreVisible } from "@/utils/marketStatus"
@@ -314,11 +314,13 @@ type TopMarketsSectionProps = {
   isError: boolean
 }
 
-const compareMarkets = (sortMode: SortOption) => {
+const compareMarkets = (
+  sortMode: SortOption,
+  usdPrices: Record<string, number> | undefined,
+) => {
   if (sortMode === "Highest Yield") return compareByHighestYield
   if (sortMode === "Shortest Cycle") return compareByShortestCycle
-  return (a: MarketAccount, b: MarketAccount) =>
-    tokenAmountComparator(b.market.totalSupply, a.market.totalSupply)
+  return compareByMostFunded(usdPrices)
 }
 
 export const TopMarketsSection = ({
@@ -353,7 +355,7 @@ export const TopMarketsSection = ({
       eligible,
       false,
       Math.floor(Date.now() / 1000),
-      compareMarkets(sortMode),
+      compareMarkets(sortMode, usdPrices),
     )
 
     return sorted.slice(0, 3).map((account, index): MarketCardData => {
