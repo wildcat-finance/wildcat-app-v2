@@ -126,22 +126,39 @@ export const TrendingMarketDetails = ({
           >
             {marketName}
           </Typography>
-          {isRevolving && currentAprBips !== undefined && (
-            <Typography
-              sx={{
-                fontSize: "11px",
-                lineHeight: "16px",
-                fontWeight: 500,
-                color: "#18AC64",
-                fontVariantNumeric: "tabular-nums",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {t("marketList.lender.explore.aprNow", {
-                apr: formatBps(currentAprBips),
-              })}
-            </Typography>
-          )}
+          {currentAprBips !== undefined &&
+            (isRevolving ? (
+              <Typography
+                sx={{
+                  fontSize: "11px",
+                  lineHeight: "16px",
+                  fontWeight: 500,
+                  color: "#18AC64",
+                  fontVariantNumeric: "tabular-nums",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {t("marketList.lender.explore.aprNow", {
+                  apr: formatBps(currentAprBips),
+                })}
+              </Typography>
+            ) : (
+              <Typography
+                sx={{
+                  fontSize: "11px",
+                  lineHeight: "16px",
+                  fontWeight: 500,
+                  color: COLORS.blackRock,
+                  opacity: 0.8,
+                  fontVariantNumeric: "tabular-nums",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {t("marketList.lender.explore.aprShort", {
+                  apr: formatBps(currentAprBips),
+                })}
+              </Typography>
+            ))}
         </Box>
         <Box
           sx={{

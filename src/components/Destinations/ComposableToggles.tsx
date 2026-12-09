@@ -168,16 +168,22 @@ export const ComposableCardFooter = ({
       ) : (
         <Box
           component="span"
-          aria-hidden
+          aria-hidden={pending || undefined}
           sx={{
             display: "inline-flex",
             alignItems: "center",
+            justifyContent: "center",
             gap: "3px",
             padding: { xs: "8px 0", md: "10px 0 0" },
-            visibility: "hidden",
+            fontSize: { xs: "10px", md: "11px" },
+            lineHeight: "16px",
+            fontWeight: 600,
+            color: COLORS.santasGrey,
+            whiteSpace: "nowrap",
+            visibility: pending ? "hidden" : "visible",
           }}
         >
-          {content}
+          {pending ? content : t("marketDetails.destinations.onlyInWildcat")}
         </Box>
       )}
     </Box>

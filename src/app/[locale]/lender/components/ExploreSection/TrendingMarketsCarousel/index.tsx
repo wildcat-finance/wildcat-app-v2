@@ -4,7 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import * as React from "react"
 
 import { Box, Collapse, Fade, Skeleton, Typography } from "@mui/material"
-import { HooksKind, Market, MarketAccount } from "@wildcatfi/wildcat-sdk"
+import {
+  DepositStatus,
+  HooksKind,
+  Market,
+  MarketAccount,
+} from "@wildcatfi/wildcat-sdk"
 import { useTranslation } from "react-i18next"
 import { formatUnits } from "viem"
 
@@ -28,6 +33,7 @@ import {
   getDisplayLenderAprBips,
   isRevolvingAprMarket,
 } from "@/utils/marketApr"
+import { acceptsKycForDeposit } from "@/utils/marketCapabilities"
 import { compareByCurrentAprBestInMarket } from "@/utils/marketSort"
 import {
   getMarketStatusChip,
@@ -680,6 +686,10 @@ export const TrendingMarketsCarousel = () => {
     const isRevolving = isRevolvingAprMarket(market)
     const displayApr = getDisplayLenderAprBips(market)
     const maxAprBips = isRevolving ? market.annualInterestBips : undefined
+    const requiresVerification = acceptsKycForDeposit(market)
+    const needsVerification =
+      requiresVerification &&
+      slot.account.depositAvailability !== DepositStatus.Ready
 
     return (
       <TrendingMarketCard
@@ -696,6 +706,8 @@ export const TrendingMarketsCarousel = () => {
         apr={displayApr}
         isRevolving={isRevolving}
         maxAprBips={maxAprBips}
+        requiresVerification={requiresVerification}
+        needsVerification={needsVerification}
         supplied={formatTokenCompact(suppliedRaw, decimals)}
         capacity={formatTokenCompact(capacityRaw, decimals)}
         suppliedPct={suppliedPct}

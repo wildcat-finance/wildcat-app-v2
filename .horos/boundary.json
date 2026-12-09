@@ -4,7 +4,7 @@
     "bytes_generated": 9015991,
     "bytes_lockfile": 1800844,
     "files_skipped_unreadable": 0,
-    "files_walked": 1588
+    "files_walked": 1589
   },
   "entries": [
     {
@@ -137,5 +137,5 @@
   ],
   "schema": 2,
   "tool": "horos",
-  "universe": "tracked"
+  "universe": "filesystem"
 }

@@ -1691,6 +1691,7 @@
       "chip_one": "{{count}} integration",
       "chip_other": "{{count}} integrations",
       "column": "Composability",
+      "onlyInWildcat": "Only in Wildcat",
       "columns": {
         "borrowApr": "Borrow APR",
         "borrowAprTooltip": "Borrow APY: {{apy}}. APR is the same rate without compounding, so you can compare it with the market APR.",
@@ -1801,8 +1802,10 @@
       "explore": {
         "apr": "% APR",
         "aprNow": "▴ {{apr}}% APR now",
+        "aprShort": "{{apr}}% APR",
         "earn": "Earn",
         "earnUpTo": "Earn up to {{apr}}% APR",
+        "getVerified": "Get verified",
         "goAllMarkets": "Go to All Markets",
         "noMarkets": {
           "subtitle": "There are no markets to display at the moment.",
@@ -1815,7 +1818,8 @@
         "trendingMarketPosition": "Trending market position",
         "trendingMarkets": "Trending Markets",
         "upTo": "Up to {{apr}}%",
-        "upToLower": "up to {{apr}}%"
+        "upToLower": "up to {{apr}}%",
+        "verifiedOnly": "Verified only"
       }
     },
     "shared": {

@@ -9,6 +9,7 @@ import { TrendingMarketDetails } from "@/app/[locale]/lender/components/ExploreS
 import HotRateIcon from "@/assets/icons/hotRateCard_icon.svg"
 import PopularIcon from "@/assets/icons/popularCard_icon.svg"
 import ProvenIcon from "@/assets/icons/provenCard_icon.svg"
+import ShieldIcon from "@/assets/icons/shield_icon.svg"
 import TopFundedIcon from "@/assets/icons/topFundedCard_icon.svg"
 import TrendingIcon from "@/assets/icons/trendingCard_icon.svg"
 import { ComposableCardFooter } from "@/components/Destinations"
@@ -110,6 +111,8 @@ type TrendingMarketCardProps = {
   apr: number
   isRevolving?: boolean
   maxAprBips?: number
+  requiresVerification?: boolean
+  needsVerification?: boolean
   supplied: string
   capacity: string
   suppliedPct: number
@@ -139,6 +142,8 @@ export const TrendingMarketCard = ({
   apr,
   isRevolving = false,
   maxAprBips,
+  requiresVerification = false,
+  needsVerification = false,
   supplied,
   capacity,
   suppliedPct,
@@ -354,18 +359,68 @@ export const TrendingMarketCard = ({
         />
 
         <Box
-          component={Link}
-          href={buildMarketHref(marketAddress, chainId)}
           sx={{
-            ...MarketContainerStyle,
-            justifyContent: "space-between",
+            display: "flex",
+            flexDirection: "column",
+            marginTop: "auto",
+            marginLeft: { xs: "2px", md: "-8px" },
+            marginRight: { xs: "2px", md: "-8px" },
           }}
         >
-          <>
+          {requiresVerification ? (
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "3px",
+                width: "100%",
+                boxSizing: "border-box",
+                border: `1px solid ${COLORS.hawkesBlue}`,
+                borderRadius: "8px",
+                padding: "2px 4px 26px 2px",
+                marginBottom: "-24px",
+              }}
+            >
+              <SvgIcon
+                viewBox="0 0 8 8"
+                aria-hidden
+                sx={{ width: "10px", height: "10px", flexShrink: 0 }}
+              >
+                <ShieldIcon />
+              </SvgIcon>
+              <Typography
+                sx={{
+                  fontSize: "9px",
+                  lineHeight: "12px",
+                  fontWeight: 500,
+                  color: COLORS.ultramarineBlue,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {t("marketList.lender.explore.verifiedOnly")}
+              </Typography>
+            </Box>
+          ) : (
+            <Box sx={{ height: "16px", flexShrink: 0 }} />
+          )}
+
+          <Box
+            component={Link}
+            href={buildMarketHref(marketAddress, chainId)}
+            sx={{
+              ...MarketContainerStyle,
+              position: "relative",
+              zIndex: 1,
+              marginTop: 0,
+              justifyContent: "space-between",
+            }}
+          >
             <Typography
               variant="text4"
               sx={{
                 color: COLORS.white,
+                opacity: 0.8,
                 fontSize: "11px",
                 lineHeight: "16px",
                 whiteSpace: "nowrap",
@@ -383,14 +438,16 @@ export const TrendingMarketCard = ({
               variant="text4Highlighted"
               sx={{
                 color: COLORS.white,
-                fontSize: { xs: "13px", md: "11px" },
-                lineHeight: { xs: "20px", md: "16px" },
+                fontSize: "11px",
+                lineHeight: "16px",
                 whiteSpace: "nowrap",
               }}
             >
-              {t("common.labels.deposit")}
+              {needsVerification
+                ? t("marketList.lender.explore.getVerified")
+                : t("common.labels.deposit")}
             </Typography>
-          </>
+          </Box>
         </Box>
 
         {showComposableFooter && (
