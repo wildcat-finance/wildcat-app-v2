@@ -5,8 +5,8 @@ import { useEffect } from "react"
 import GlobalSafeProvider, {
   useSafeAppsSDK,
 } from "@safe-global/safe-apps-react-sdk"
-import { isSupportedChainId } from "@wildcatfi/wildcat-sdk"
 
+import { isAppSupportedChainId } from "@/config/network"
 import {
   useIsSelectedNetworkRehydrated,
   useSelectedNetwork,
@@ -28,7 +28,7 @@ export const SafeNetworkSync = () => {
     const safeChainId = safe?.chainId
     if (
       typeof safeChainId === "number" &&
-      isSupportedChainId(safeChainId) &&
+      isAppSupportedChainId(safeChainId) &&
       selectedChainId !== safeChainId
     ) {
       dispatch(setSelectedNetwork(safeChainId))

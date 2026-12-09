@@ -8,6 +8,7 @@ import {
   useSelectedLayoutSegments,
 } from "next/navigation"
 
+import { useTrackInAppHistory } from "@/hooks/useHistoryBack"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
 import { useIsSelectedNetworkRehydrated } from "@/hooks/useSelectedNetwork"
 import { GenericProviderProps } from "@/providers/interface"
@@ -20,6 +21,7 @@ export const RedirectsProvider = ({ children }: GenericProviderProps) => {
     useNetworkGate({ pathname })
   const isNetworkRehydrated = useIsSelectedNetworkRehydrated()
   const segments = useSelectedLayoutSegments()
+  useTrackInAppHistory()
 
   const previousPathname = useRef(pathname)
   const previousNetworkRef = useRef<number | undefined>(undefined)

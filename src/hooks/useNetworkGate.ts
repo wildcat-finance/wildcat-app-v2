@@ -8,7 +8,7 @@ import {
   ServiceAgreementGateResponse,
   ServiceAgreementPartyInput,
 } from "@/app/api/service-agreement/interface"
-import { NETWORKS_BY_ID } from "@/config/network"
+import { isAppSupportedChainId, NETWORKS_BY_ID } from "@/config/network"
 import { useActiveWalletNetwork } from "@/hooks/useOptionalSafeAppsSDK"
 import { ROUTES } from "@/routes"
 import {
@@ -51,6 +51,7 @@ const WALLET_ONLY_PATHS = [
   ROUTES.borrower.policy,
   ROUTES.borrower.notifications,
   ROUTES.borrower.profile,
+  ROUTES.lender.profile,
 ]
 
 const isNotPublicPath = (pathname: string) => {
@@ -106,7 +107,7 @@ export const useNetworkGate = ({
   const isWrongNetwork = Boolean(isWalletMismatch)
 
   const isWalletChainSupported =
-    typeof walletChainId === "number" && isSupportedChainId(walletChainId)
+    typeof walletChainId === "number" && isAppSupportedChainId(walletChainId)
 
   const walletNetworkName = isWalletChainSupported
     ? NETWORKS_BY_ID[walletChainId].name
