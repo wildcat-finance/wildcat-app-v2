@@ -38,6 +38,7 @@ export const MobileMoreButton = ({ market }: { market: Market }) => {
 
   const { handleAddToken, isAddingToken, canAddToken } = useAddToken(
     market.marketToken,
+    market.chainId,
   )
 
   return (

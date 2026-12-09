@@ -9,6 +9,7 @@ import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersSigner } from "@/hooks/useEthersSigner"
 import { useSafeTransaction } from "@/hooks/useSafeTransaction"
+import { assertSigningNetwork } from "@/utils/assertSigningNetwork"
 import { isUSDTLikeToken } from "@/utils/constants"
 import { invalidateMarketListQueries } from "@/utils/marketListQueries"
 
@@ -23,6 +24,7 @@ export const useRepay = (
   const client = useQueryClient()
   const {
     connected: safeConnected,
+    safe,
     resumeSafeTransaction,
     submitSafeTransaction,
   } = useSafeTransaction()
@@ -30,16 +32,16 @@ export const useRepay = (
 
   return useMutation({
     mutationFn: async (amount: TokenAmount) => {
-      if (!marketAccount || !signer) {
-        return
+      if (!marketAccount) {
+        throw new Error("Market account is unavailable")
       }
-      if (marketAccount.market.chainId !== targetChainId) {
-        throw Error(
-          `Market chainId does not match target chainId:` +
-            ` Market ${marketAccount.market.chainId},` +
-            ` Target ${targetChainId}`,
-        )
-      }
+      assertSigningNetwork({
+        targetChainId,
+        expectedChainId: marketAccount.market.chainId,
+        signer,
+        safeConnected,
+        safeChainId: safe?.chainId,
+      })
 
       const intent = [marketAccount.market.address, amount.raw.toString()]
       if (safeConnected) {

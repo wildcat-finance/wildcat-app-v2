@@ -704,7 +704,7 @@ describe("useRepay", () => {
     fixture.marketAccount.market.chainId = 11155111
 
     await expect(fixture.repay(4_000_000)).rejects.toThrow(
-      "chainId does not match",
+      "This action requires Sepolia",
     )
 
     expect(fixture.contractRepay).not.toHaveBeenCalled()

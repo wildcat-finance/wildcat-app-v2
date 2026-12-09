@@ -44,11 +44,7 @@ export const BarCharts = ({
         borderRadius: isMobile ? "14px" : 0,
       }}
     >
-      <CapacityBarChart
-        marketAccount={marketAccount}
-        legendType={isLender ? "small" : "big"}
-        isLender={isLender}
-      />
+      <CapacityBarChart marketAccount={marketAccount} isLender={isLender} />
       {isLender && isSectionOpen && (
         <DebtBarChart marketAccount={marketAccount} />
       )}

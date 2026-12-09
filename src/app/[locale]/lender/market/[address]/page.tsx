@@ -329,9 +329,17 @@ export default function LenderMarketDetails({
     isTransactionsLoading || isWrapperPositionLoading
       ? undefined
       : landingSection
-  const desktopSection = hasSelectedSection
+  const rawDesktopSection = hasSelectedSection
     ? currentSection
     : defaultDesktopSection
+  const isLenderOnlySection =
+    rawDesktopSection === LenderMarketSections.TRANSACTIONS ||
+    rawDesktopSection === LenderMarketSections.REQUESTS ||
+    rawDesktopSection === LenderMarketSections.WRAP_DEBT_TOKEN
+  const desktopSection =
+    isDifferentChain && isLenderOnlySection
+      ? LenderMarketSections.STATUS
+      : rawDesktopSection
   const isStatusSection = desktopSection === LenderMarketSections.STATUS
 
   useEffect(() => {
@@ -576,6 +584,13 @@ export default function LenderMarketDetails({
       </Box>
     )
 
+  const showMobileMarketActions =
+    !!marketAccount &&
+    (!!liveAccount || isDifferentChain) &&
+    !isWithdrawalsLoading &&
+    (showLenderTransactions ||
+      (isWalletReady && isConnected && isDifferentChain))
+
   if (isLoading && isMobile)
     return (
       <Box
@@ -706,27 +721,23 @@ export default function LenderMarketDetails({
           setIsMobileDescriptionOpen={setIsMobileDescriptionOpen}
         />
 
-        {marketAccount &&
-          (liveAccount || isDifferentChain) &&
-          !isWithdrawalsLoading &&
-          (showLenderTransactions ||
-            (isWalletReady && isConnected && isDifferentChain)) && (
-            <MobileMarketActions
-              marketAccount={marketAccount}
-              withdrawals={withdrawals}
-              wrapper={wrapper}
-              hasWrapper={hasWrapper}
-              isLiveMarketReady={!isMarketActionsLoading}
-              isMarketDefaulted={isMarketDefaulted}
-              isDefaultStatusUnknown={isDefaultStatusUnknown}
-              isMobileWithdrawalOpen={isMobileWithdrawalOpen}
-              setIsMobileDepositOpen={setIsMobileDepositOpen}
-              setIsMobileAckOpen={setIsMobileAckOpen}
-              setIsMobileWithdrawalOpen={setIsMobileWithdrawalOpen}
-              isMLAOpen={isMobileMLAOpen}
-              setIsMLAOpen={setIsMobileMLAOpen}
-            />
-          )}
+        {showMobileMarketActions && (
+          <MobileMarketActions
+            marketAccount={marketAccount}
+            withdrawals={withdrawals}
+            wrapper={wrapper}
+            hasWrapper={hasWrapper}
+            isLiveMarketReady={!isMarketActionsLoading}
+            isMarketDefaulted={isMarketDefaulted}
+            isDefaultStatusUnknown={isDefaultStatusUnknown}
+            isMobileWithdrawalOpen={isMobileWithdrawalOpen}
+            setIsMobileDepositOpen={setIsMobileDepositOpen}
+            setIsMobileAckOpen={setIsMobileAckOpen}
+            setIsMobileWithdrawalOpen={setIsMobileWithdrawalOpen}
+            isMLAOpen={isMobileMLAOpen}
+            setIsMLAOpen={setIsMobileMLAOpen}
+          />
+        )}
 
         <Footer showFooter={false} />
       </Box>
@@ -740,27 +751,23 @@ export default function LenderMarketDetails({
           setIsMobileHistoryOpen={setIsMobileHistoryOpen}
         />
 
-        {marketAccount &&
-          (liveAccount || isDifferentChain) &&
-          !isWithdrawalsLoading &&
-          (showLenderTransactions ||
-            (isWalletReady && isConnected && isDifferentChain)) && (
-            <MobileMarketActions
-              marketAccount={marketAccount}
-              withdrawals={withdrawals}
-              wrapper={wrapper}
-              hasWrapper={hasWrapper}
-              isLiveMarketReady={!isMarketActionsLoading}
-              isMarketDefaulted={isMarketDefaulted}
-              isDefaultStatusUnknown={isDefaultStatusUnknown}
-              isMobileWithdrawalOpen={isMobileWithdrawalOpen}
-              setIsMobileDepositOpen={setIsMobileDepositOpen}
-              setIsMobileAckOpen={setIsMobileAckOpen}
-              setIsMobileWithdrawalOpen={setIsMobileWithdrawalOpen}
-              isMLAOpen={isMobileMLAOpen}
-              setIsMLAOpen={setIsMobileMLAOpen}
-            />
-          )}
+        {showMobileMarketActions && (
+          <MobileMarketActions
+            marketAccount={marketAccount}
+            withdrawals={withdrawals}
+            wrapper={wrapper}
+            hasWrapper={hasWrapper}
+            isLiveMarketReady={!isMarketActionsLoading}
+            isMarketDefaulted={isMarketDefaulted}
+            isDefaultStatusUnknown={isDefaultStatusUnknown}
+            isMobileWithdrawalOpen={isMobileWithdrawalOpen}
+            setIsMobileDepositOpen={setIsMobileDepositOpen}
+            setIsMobileAckOpen={setIsMobileAckOpen}
+            setIsMobileWithdrawalOpen={setIsMobileWithdrawalOpen}
+            isMLAOpen={isMobileMLAOpen}
+            setIsMLAOpen={setIsMobileMLAOpen}
+          />
+        )}
 
         <Footer showFooter={false} />
       </Box>
@@ -913,27 +920,38 @@ export default function LenderMarketDetails({
             />
           )}
 
-          {marketAccount &&
-            (liveAccount || isDifferentChain) &&
-            !isWithdrawalsLoading &&
-            (showLenderTransactions ||
-              (isWalletReady && isConnected && isDifferentChain)) && (
-              <MobileMarketActions
-                marketAccount={marketAccount}
-                withdrawals={withdrawals}
-                wrapper={wrapper}
-                hasWrapper={hasWrapper}
-                isLiveMarketReady={!isMarketActionsLoading}
-                isMarketDefaulted={isMarketDefaulted}
-                isDefaultStatusUnknown={isDefaultStatusUnknown}
-                isMobileWithdrawalOpen={isMobileWithdrawalOpen}
-                setIsMobileDepositOpen={setIsMobileDepositOpen}
-                setIsMobileAckOpen={setIsMobileAckOpen}
-                setIsMobileWithdrawalOpen={setIsMobileWithdrawalOpen}
-                isMLAOpen={isMobileMLAOpen}
-                setIsMLAOpen={setIsMobileMLAOpen}
-              />
-            )}
+          {isDifferentChain && !showMobileMarketActions && (
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                padding: "12px",
+                backgroundColor: COLORS.bunker,
+                borderRadius: "14px",
+                width: "100%",
+              }}
+            >
+              <SwitchChainAlert desiredChainId={market.chainId} />
+            </Box>
+          )}
+
+          {showMobileMarketActions && (
+            <MobileMarketActions
+              marketAccount={marketAccount}
+              withdrawals={withdrawals}
+              wrapper={wrapper}
+              hasWrapper={hasWrapper}
+              isLiveMarketReady={!isMarketActionsLoading}
+              isMarketDefaulted={isMarketDefaulted}
+              isDefaultStatusUnknown={isDefaultStatusUnknown}
+              isMobileWithdrawalOpen={isMobileWithdrawalOpen}
+              setIsMobileDepositOpen={setIsMobileDepositOpen}
+              setIsMobileAckOpen={setIsMobileAckOpen}
+              setIsMobileWithdrawalOpen={setIsMobileWithdrawalOpen}
+              isMLAOpen={isMobileMLAOpen}
+              setIsMLAOpen={setIsMobileMLAOpen}
+            />
+          )}
         </Box>
 
         <Footer showFooter={false} />
@@ -1023,7 +1041,6 @@ export default function LenderMarketDetails({
                     )}
                     <CapacityBarChart
                       marketAccount={marketAccount}
-                      legendType="big"
                       isLender={showLenderTransactions}
                     />
                   </>

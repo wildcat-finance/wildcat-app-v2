@@ -8,6 +8,7 @@ import { ToUReacceptanceModal } from "."
 
 const mockPush = jest.fn()
 const mockDispatch = jest.fn()
+let mockForcedOpen = true
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
   usePathname: () => "/lender",
@@ -30,7 +31,7 @@ jest.mock("@/store/hooks", () => ({
   useAppDispatch: () => mockDispatch,
   useAppSelector: (select: (state: unknown) => unknown) =>
     select({
-      touModal: { forcedOpen: true },
+      touModal: { forcedOpen: mockForcedOpen },
       pendingSafeMessages: { records: {} },
     }),
 }))
@@ -52,6 +53,7 @@ const current = {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockForcedOpen = true
   sessionStorage.clear()
 })
 
@@ -96,4 +98,42 @@ it("the up-to-date status row opens the exact accepted version", () => {
   expect(mockPush).toHaveBeenCalledWith(
     `/lender/agreement?version=${current.version}`,
   )
+})
+
+it("does not auto-open during a network mismatch even when staleExpired", () => {
+  mockForcedOpen = false
+  jest.mocked(useNetworkGate).mockReturnValue({
+    touState: "staleExpired",
+    touCurrentVersion: current,
+    touAcceptedVersion: accepted,
+    touParty: "Lender",
+    selectedChainId: 1,
+    isWrongNetwork: true,
+    walletNetworkName: "Plasma",
+  } as unknown as ReturnType<typeof useNetworkGate>)
+  const { container } = render(<ToUReacceptanceModal />)
+  expect(container.innerHTML).toBe("")
+})
+
+it("shows a Switch Wallet action when manually opened during a network mismatch", () => {
+  const requestSwitchNetwork = jest.fn()
+  jest.mocked(useNetworkGate).mockReturnValue({
+    touState: "staleExpired",
+    touCurrentVersion: current,
+    touAcceptedVersion: accepted,
+    touParty: "Lender",
+    selectedChainId: 1,
+    isWrongNetwork: true,
+    walletNetworkName: "Plasma",
+    isSafeConnected: false,
+    requestSwitchNetwork,
+    isSwitching: false,
+  } as unknown as ReturnType<typeof useNetworkGate>)
+  render(<ToUReacceptanceModal />)
+  const switchButton = screen.getByRole("button", {
+    name: "Switch Wallet to Ethereum Mainnet",
+  })
+  fireEvent.click(switchButton)
+  expect(requestSwitchNetwork).toHaveBeenCalled()
+  expect(screen.queryByRole("button", { name: "Sign Terms of Use" })).toBeNull()
 })

@@ -20,6 +20,9 @@ jest.mock("wagmi", () => ({
   useAccount: () => ({ address: mockAddress }),
   useSwitchChain: () => ({}),
 }))
+jest.mock("@safe-global/safe-apps-react-sdk", () => ({
+  useSafeAppsSDK: () => ({ connected: false, safe: undefined }),
+}))
 jest.mock("@/store/hooks", () => ({ useAppDispatch: () => jest.fn() }))
 jest.mock("@/store/slices/selectedNetworkSlice/selectedNetworkSlice", () => ({
   setSelectedNetwork: jest.fn(),
@@ -27,6 +30,7 @@ jest.mock("@/store/slices/selectedNetworkSlice/selectedNetworkSlice", () => ({
 jest.mock("@/config/query-keys", () => ({ QueryKeys: {} }))
 jest.mock("@/hooks/useSelectedNetwork", () => ({
   useSelectedNetwork: () => ({ chainId: 1 }),
+  useIsSelectedNetworkRehydrated: () => true,
 }))
 jest.mock("@tanstack/react-query", () => ({
   useQuery: () => ({ isSuccess: true, data: { isSigned: true } }),
