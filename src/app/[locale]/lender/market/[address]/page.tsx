@@ -1041,7 +1041,6 @@ export default function LenderMarketDetails({
                     )}
                     <CapacityBarChart
                       marketAccount={marketAccount}
-                      legendType="big"
                       isLender={showLenderTransactions}
                     />
                   </>
