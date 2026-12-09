@@ -3,6 +3,7 @@ import React, { ChangeEvent } from "react"
 import {
   Box,
   Button,
+  Link,
   SvgIcon,
   Tabs,
   Tab,
@@ -33,10 +34,11 @@ import { toastRequest } from "@/components/Toasts"
 import { TooltipButton } from "@/components/TooltipButton"
 import { WrapperSuccessBanner } from "@/components/WrapDebtToken/mobile/WrapperSuccessBanner"
 import { QueryKeys } from "@/config/query-keys"
+import { useBlockExplorer } from "@/hooks/useBlockExplorer"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersProvider } from "@/hooks/useEthersSigner"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
-import { useScreenedSafeAppsSDK as useSafeAppsSDK } from "@/hooks/useScreenedSafeAppsSDK"
+import { useSafeTransaction } from "@/hooks/useSafeTransaction"
 import { useWrapperAllowance } from "@/hooks/wrapper/useWrapperAllowance"
 import { useWrapperBalances } from "@/hooks/wrapper/useWrapperBalances"
 import { useWrapperLimits } from "@/hooks/wrapper/useWrapperLimits"
@@ -48,9 +50,16 @@ import {
 } from "@/store/slices/wrapDebtTokenFlowSlice/wrapDebtTokenFlowSlice"
 import { COLORS } from "@/theme/colors"
 import { lh, pxToRem } from "@/theme/units"
+import { assertSigningNetwork } from "@/utils/assertSigningNetwork"
 import { isUSDTLikeToken } from "@/utils/constants"
 import { formatTokenWithCommas } from "@/utils/formatters"
 import { invalidateMarketListQueries } from "@/utils/marketListQueries"
+import {
+  approveToken,
+  isApprovalAllowanceMismatchError,
+  isApprovalConfirmationTimeoutError,
+  isSafeExecutionTimeoutError,
+} from "@/utils/transactions"
 
 import { getWrapperTransactionMethod } from "./transaction"
 import { ErrorWrapperAlert } from "../ErrorWrapperAlert"
@@ -68,6 +77,8 @@ const TabStyle = {
   width: "50%",
   borderColor: COLORS.athensGrey,
 }
+
+const SAFE_SIGNATURE_NOTICE_MS = 30_000
 
 enum AmountUnit {
   ASSETS = "assets",
@@ -113,11 +124,17 @@ export const WrapperSection = ({
   const isLender = usePathname().includes("lender")
   const theme = useTheme()
   const client = useQueryClient()
+  const { getTxUrl } = useBlockExplorer({ chainId: market?.chainId })
   const { targetChainId } = useCurrentNetwork()
   const { signer, address } = useEthersProvider({
     chainId: market?.chainId,
   })
-  const { connected: safeConnected, sdk } = useSafeAppsSDK()
+  const {
+    connected: safeConnected,
+    sdk,
+    safe,
+    submitSafeTransaction,
+  } = useSafeTransaction()
   const dispatch = useAppDispatch()
   const tab = useAppSelector((state) => state.wrapDebtTokenFlow.activeTab)
 
@@ -128,6 +145,8 @@ export const WrapperSection = ({
   const [showSuccess, setShowSuccess] = React.useState(false)
   const [showError, setShowError] = React.useState(false)
   const [txHash, setTxHash] = React.useState<string | undefined>()
+  const [awaitingSafeSignatures, setAwaitingSafeSignatures] =
+    React.useState(false)
   const [isSubmitTransitioning, setIsSubmitTransitioning] =
     React.useState(false)
   const [successSnapshot, setSuccessSnapshot] =
@@ -149,12 +168,12 @@ export const WrapperSection = ({
     canAddToken: canAddMarketToken,
     handleAddToken: addMarketToken,
     isAddingToken: isAddingMarketToken,
-  } = useAddToken(wrapper.marketToken)
+  } = useAddToken(wrapper.marketToken, market?.chainId)
   const {
     canAddToken: canAddWrappedToken,
     handleAddToken: addWrappedToken,
     isAddingToken: isAddingWrappedToken,
-  } = useAddToken(wrapper.shareToken)
+  } = useAddToken(wrapper.shareToken, market?.chainId)
 
   const isWrapTab = tab === WrapDebtTokenTab.WRAP
   const isAssetsInput = unit === AmountUnit.ASSETS
@@ -361,7 +380,12 @@ export const WrapperSection = ({
 
   const needsApproval = approvalRequired && !isApproved
 
+  const approvePendingLabel = awaitingSafeSignatures
+    ? "Awaiting Safe signatures"
+    : "Approving"
+
   const isApproveButtonDisabled =
+    !isAuthorizedLender ||
     !approvalRequired ||
     isApproved ||
     isDifferentChain ||
@@ -445,24 +469,11 @@ export const WrapperSection = ({
     setSuccessSnapshot(null)
   }
 
-  const waitForSafeTransaction = async (safeTxHash: string) => {
-    if (!sdk) throw new Error("No Safe SDK")
-    const resolvedTxHash = await new Promise<string>((resolve) => {
-      const check = async () => {
-        const transactionBySafeHash = await sdk.txs.getBySafeTxHash(safeTxHash)
-        if (transactionBySafeHash?.txHash) {
-          resolve(transactionBySafeHash.txHash)
-        } else {
-          setTimeout(check, 1000)
-        }
-      }
-      check()
-    })
-    await sdk.eth.getTransactionReceipt([resolvedTxHash])
-    return resolvedTxHash
-  }
-
   const approveMutation = useMutation({
+    onMutate: () => {
+      setTxHash(undefined)
+      setAwaitingSafeSignatures(false)
+    },
     mutationFn: async () => {
       if (!approvalAmount || !address || !signer) {
         throw new Error("Missing approval params")
@@ -470,63 +481,30 @@ export const WrapperSection = ({
       if (Signer.isSigner(signer)) {
         wrapper.provider = signer
       }
-      if (market?.chainId !== targetChainId) {
-        throw new Error(
-          `Market chainId does not match target chainId:` +
-            ` Market ${market?.chainId},` +
-            ` Target ${targetChainId}`,
-        )
-      }
+      assertSigningNetwork({
+        targetChainId,
+        expectedChainId: market?.chainId,
+        signer,
+        safeConnected,
+        safeChainId: safe?.chainId,
+      })
 
-      if (safeConnected) {
-        if (!sdk) throw new Error("No Safe SDK")
-        const txs: BaseTransaction[] = []
-        if (
-          allowance &&
-          allowance.gt(0) &&
-          isUSDTLikeToken(wrapper.marketToken.address)
-        ) {
-          txs.push({
-            to: wrapper.marketToken.address,
-            data: wrapper.marketToken.contract.interface.encodeFunctionData(
-              "approve",
-              [wrapper.address, BigNumber.from(0)],
-            ),
-            value: "0",
-          })
-        }
-        txs.push({
-          to: wrapper.marketToken.address,
-          data: wrapper.marketToken.contract.interface.encodeFunctionData(
-            "approve",
-            [wrapper.address, approvalAmount.raw],
-          ),
-          value: "0",
-        })
-        const { safeTxHash } = await sdk.txs.send({ txs })
-        const hash = await waitForSafeTransaction(safeTxHash)
-        setTxHash(hash)
-        return hash
-      }
-
-      if (
-        allowance &&
-        allowance.gt(0) &&
-        isUSDTLikeToken(wrapper.marketToken.address)
-      ) {
-        const resetTx = await wrapper.marketToken.contract.approve(
-          wrapper.address,
-          0,
-        )
-        await resetTx.wait()
-      }
-      const tx = await wrapper.marketToken.contract.approve(
-        wrapper.address,
-        approvalAmount.raw,
-      )
-      setTxHash(tx.hash)
-      await tx.wait()
-      return tx.hash
+      if (safeConnected && !sdk) throw new Error("No Safe SDK")
+      return approveToken({
+        signer,
+        token: wrapper.marketToken,
+        owner: address,
+        spender: wrapper.address,
+        amount: approvalAmount,
+        resetFirst:
+          !!allowance?.gt(0) && isUSDTLikeToken(wrapper.marketToken.address),
+        safeSdk: safeConnected ? sdk : undefined,
+        onTransactionHash: setTxHash,
+        onWaitingForSafeExecution: (elapsedMs) => {
+          if (elapsedMs >= SAFE_SIGNATURE_NOTICE_MS)
+            setAwaitingSafeSignatures(true)
+        },
+      })
     },
     onSuccess: () => {
       client.invalidateQueries({
@@ -539,8 +517,29 @@ export const WrapperSection = ({
     },
   })
 
+  const proposalTimeout = isSafeExecutionTimeoutError(approveMutation.error)
+    ? approveMutation.error
+    : undefined
+  const { data: safeChain } = useQuery({
+    queryKey: ["safeChainInfo", market?.chainId],
+    queryFn: () => sdk.safe.getChainInfo(),
+    enabled: safeConnected && !!proposalTimeout,
+    staleTime: Infinity,
+  })
+  let approvalUrl = txHash && getTxUrl(txHash)
+  if (proposalTimeout && safeChain && address) {
+    const params = new URLSearchParams({
+      safe: `${safeChain.shortName}:${address}`,
+    })
+    if (proposalTimeout.txId) params.set("id", proposalTimeout.txId)
+    approvalUrl = `https://app.safe.global/transactions/${
+      proposalTimeout.txId ? "tx" : "queue"
+    }?${params}`
+  }
+
   const submitMutation = useMutation({
     onMutate: () => {
+      approveMutation.reset()
       setIsSubmitTransitioning(true)
       setSuccessSnapshot({
         initialAmount: inputAmount ? formatTokenWithCommas(inputAmount) : "0",
@@ -558,13 +557,13 @@ export const WrapperSection = ({
       if (Signer.isSigner(signer)) {
         wrapper.provider = signer
       }
-      if (market.chainId !== targetChainId) {
-        throw new Error(
-          `Market chainId does not match target chainId:` +
-            ` Market ${market.chainId},` +
-            ` Target ${targetChainId}`,
-        )
-      }
+      assertSigningNetwork({
+        targetChainId,
+        expectedChainId: market.chainId,
+        signer,
+        safeConnected,
+        safeChainId: safe?.chainId,
+      })
       if (!inputAmount) throw new Error("No input amount")
       if (isMaxAssetUnwrap && !maxRedeemAmount) {
         throw new Error("No max redeem amount")
@@ -617,10 +616,13 @@ export const WrapperSection = ({
           txs.push(wrapper.populateRedeem(transactionAmount, address, address)) // share → market
         }
 
-        const { safeTxHash } = await sdk.txs.send({ txs })
-        const hash = await waitForSafeTransaction(safeTxHash)
-        setTxHash(hash)
-        return hash
+        const intent = [
+          wrapper.address,
+          transactionMethod,
+          inputAmount.raw.toString(),
+          isMaxAssetUnwrap ? "max" : "exact",
+        ]
+        return submitSafeTransaction(intent, txs, setTxHash)
       }
 
       if (transactionMethod === "deposit") {
@@ -969,11 +971,26 @@ export const WrapperSection = ({
                   onClick={() =>
                     toastRequest(approveMutation.mutateAsync(), {
                       pending: "Approving...",
-                      success: "Approved",
-                      error: "Approval failed",
-                    })
+                      success: (confirmation) =>
+                        confirmation.confirmedBy === "allowance"
+                          ? "Allowance ready"
+                          : "Approved",
+                      getErrorMessage: (error) => {
+                        if (isApprovalAllowanceMismatchError(error))
+                          return "Approved allowance is smaller than requested"
+                        if (isApprovalConfirmationTimeoutError(error))
+                          return "Approval not confirmed yet. Check the transaction and try again"
+                        if (isSafeExecutionTimeoutError(error))
+                          return "Approval is still awaiting execution. Check the proposal in Safe."
+                        return "Approval failed"
+                      },
+                    }).catch(() => undefined)
                   }
-                  disabled={isApproveButtonDisabled}
+                  disabled={
+                    isApproveButtonDisabled ||
+                    approveMutation.isPending ||
+                    submitMutation.isPending
+                  }
                   sx={{ display: "flex", alignItems: "center", gap: "3px" }}
                 >
                   {isApproved && !isInputZero && (
@@ -994,7 +1011,7 @@ export const WrapperSection = ({
 
                   {/* eslint-disable-next-line no-nested-ternary */}
                   {approveMutation.isPending
-                    ? "Approving"
+                    ? approvePendingLabel
                     : isApproved && !isInputZero
                       ? "Approved"
                       : "Approve"}
@@ -1010,15 +1027,26 @@ export const WrapperSection = ({
                     pending: isWrapTab ? "Wrapping..." : "Unwrapping...",
                     success: isWrapTab ? "Wrapped" : "Unwrapped",
                     error: "Transaction failed",
-                  })
+                  }).catch(() => undefined)
                 }
-                disabled={shouldDisableSubmit}
+                disabled={shouldDisableSubmit || approveMutation.isPending}
                 sx={{ display: "flex", alignItems: "center", gap: "10px" }}
               >
                 {submitMutation.isPending && <MiniLoader />}
                 {submitButtonText}
               </Button>
             </Box>
+          )}
+
+          {isWrapTab && approveMutation.isError && approvalUrl && (
+            <Link
+              href={approvalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="text4"
+            >
+              {proposalTimeout ? "View in Safe" : "View approval transaction"}
+            </Link>
           )}
 
           {showError && (

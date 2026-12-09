@@ -19,6 +19,7 @@ import { TxModalFooter } from "@/components/TxModalComponents/TxModalFooter"
 import { TxModalHeader } from "@/components/TxModalComponents/TxModalHeader"
 import { useBlockExplorer } from "@/hooks/useBlockExplorer"
 import { COLORS } from "@/theme/colors"
+import { isUSDTLikeToken } from "@/utils/constants"
 import { formatTokenWithCommas } from "@/utils/formatters"
 
 import { RepayAndTerminateFlowProps } from "./interface"
@@ -52,12 +53,15 @@ export const RepayAndTerminateFlow = ({
 
   const { market } = marketAccount
   const { data: withdrawals } = useGetWithdrawals(market)
+  const resetFirst =
+    marketAccount.underlyingApproval.gt(0) &&
+    isUSDTLikeToken(market.underlyingToken.address)
 
   const {
     mutateAsync: approve,
     isPending: isApproving,
     isError: isApproveError,
-  } = useApprove(market.underlyingToken, market, setApproveTxHash)
+  } = useApprove(market.underlyingToken, market, setApproveTxHash, resetFirst)
 
   const {
     mutateAsync: repayAndProcess,

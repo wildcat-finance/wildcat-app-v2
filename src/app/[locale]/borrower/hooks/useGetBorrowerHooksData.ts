@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import {
   getLensV2Contract,
+  isSupportedChainId,
   SignerOrProvider,
   SupportedChainId,
   GetAllHooksDataForBorrowerResult,
@@ -37,10 +38,15 @@ export function useGetBorrowerHooksDataQuery({
   const { address } = useAccount()
 
   async function getBorrowerHooksData(): Promise<GetAllHooksDataForBorrowerResult> {
-    const chain = chainId! as SupportedChainId
+    if (!chainId || !isSupportedChainId(chainId)) {
+      throw new Error(`Unsupported chain id: ${chainId}`)
+    }
+    if (!address) {
+      throw new Error("Wallet address is required")
+    }
+    const chain = chainId as SupportedChainId
     const signerOrProvider = provider! as SignerOrProvider
-    const supportsV1 =
-      NETWORKS_BY_ID[chainId as SupportedChainId].hasV1Deployment
+    const supportsV1 = NETWORKS_BY_ID[chain]?.hasV1Deployment ?? false
     const borrower = address as string
     const lens = getLensV2Contract(chain, signerOrProvider)
     const [{ isRegisteredBorrower, ...result }, controller] = await Promise.all(
@@ -93,7 +99,9 @@ export function useGetBorrowerHooksDataQuery({
     queryKey: [GET_BORROWER_HOOKS_DATA, address, chainId],
     queryFn: getBorrowerHooksData,
     refetchInterval: POLLING_INTERVAL,
-    enabled,
+    enabled: Boolean(
+      address && chainId && isSupportedChainId(chainId) && enabled,
+    ),
     refetchOnMount: false,
   })
 }
@@ -131,7 +139,9 @@ export function useGetBorrowerHooksDataWithSubgraphQuery({
   return useQuery({
     queryKey: [GET_BORROWER_HOOKS_DATA_WITH_SUBGRAPH, address, chainId],
     queryFn: getBorrowerHooksData,
-    enabled: !!address && !!chainId && enabled,
+    enabled: Boolean(
+      address && chainId && isSupportedChainId(chainId) && enabled,
+    ),
     refetchInterval: POLLING_INTERVAL,
     refetchOnMount: false,
   })

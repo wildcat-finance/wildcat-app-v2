@@ -5,11 +5,6 @@ import storage from "redux-persist/lib/storage"
 
 import { NETWORKS, NETWORKS_BY_ID } from "@/config/network"
 
-const persistConfig = {
-  key: "selectedNetwork",
-  storage,
-}
-
 export type SelectedChainType = {
   chainId: SupportedChainId
   stringID: string
@@ -17,6 +12,23 @@ export type SelectedChainType = {
   blockExplorerUrl: string
   isTestnet: boolean
   hasV1Deployment: boolean
+}
+
+const reconcileSelectedNetwork = (
+  inboundState: Partial<SelectedChainType> | undefined,
+  originalState: SelectedChainType,
+): SelectedChainType => {
+  const chainId = inboundState?.chainId
+  if (typeof chainId === "number" && isSupportedChainId(chainId)) {
+    return { ...NETWORKS_BY_ID[chainId] }
+  }
+  return originalState
+}
+
+const persistConfig = {
+  key: "selectedNetwork",
+  storage,
+  stateReconciler: reconcileSelectedNetwork,
 }
 
 const isValidNetwork = (network: string): network is keyof typeof NETWORKS =>
@@ -45,6 +57,7 @@ const selectedNetworkSlice = createSlice({
         state.name = network.name
         state.blockExplorerUrl = network.blockExplorerUrl
         state.isTestnet = network.isTestnet
+        state.hasV1Deployment = network.hasV1Deployment
       }
     },
     resetSelectedNetwork: () => initialState,

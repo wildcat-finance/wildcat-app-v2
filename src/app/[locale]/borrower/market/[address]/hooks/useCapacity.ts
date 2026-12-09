@@ -7,6 +7,7 @@ import { parseUnits } from "ethers/lib/utils"
 
 import { QueryKeys } from "@/config/query-keys"
 import { useEthersProvider } from "@/hooks/useEthersSigner"
+import { assertSigningNetwork } from "@/utils/assertSigningNetwork"
 import { invalidateMarketListQueries } from "@/utils/marketListQueries"
 
 export const useSetMaxTotalSupply = (
@@ -15,20 +16,20 @@ export const useSetMaxTotalSupply = (
 ) => {
   const { signer, targetChainId } = useEthersProvider()
   const client = useQueryClient()
-  const { connected: safeConnected, sdk } = useSafeAppsSDK()
+  const { connected: safeConnected, sdk, safe } = useSafeAppsSDK()
 
   return useMutation({
     mutationFn: async (newMaxTotalSupply: string) => {
-      if (!marketAccount || !signer) {
-        return
+      if (!marketAccount) {
+        throw new Error("Market account is unavailable")
       }
-      if (marketAccount.market.chainId !== targetChainId) {
-        throw Error(
-          `Signer chainId does not match market or target chainId:` +
-            ` Market ${marketAccount.market.chainId},` +
-            ` Target ${targetChainId}`,
-        )
-      }
+      assertSigningNetwork({
+        targetChainId,
+        expectedChainId: marketAccount.market.chainId,
+        signer,
+        safeConnected,
+        safeChainId: safe?.chainId,
+      })
 
       const supplyTokenAmount = new TokenAmount(
         parseUnits(
@@ -64,6 +65,12 @@ export const useSetMaxTotalSupply = (
     onSuccess() {
       client.invalidateQueries({
         queryKey: QueryKeys.Markets.GET_MARKET(
+          marketAccount.market.chainId,
+          marketAccount.market.address,
+        ),
+      })
+      client.invalidateQueries({
+        queryKey: QueryKeys.Markets.GET_MARKET_RECORDS(
           marketAccount.market.chainId,
           marketAccount.market.address,
         ),

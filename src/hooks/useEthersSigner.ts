@@ -11,9 +11,10 @@ import type {
   WalletClient,
   PublicClient,
 } from "viem"
-import { useWalletClient, usePublicClient } from "wagmi"
+import { usePublicClient, useWalletClient } from "wagmi"
 
 import { NetworkInfo, NETWORKS_BY_ID } from "@/config/network"
+import { useActiveWalletNetwork } from "@/hooks/useOptionalSafeAppsSDK"
 import { useAppSelector } from "@/store/hooks"
 import { guardWalletTransport } from "@/utils/sanctionsAccess"
 
@@ -40,11 +41,31 @@ export function clientToSigner(
   return signer as JsonRpcSignerWithChainId
 }
 
-/** Hook to convert a Viem Client to an ethers.js Signer. */
+/**
+ * Hook to convert a Viem Client to an ethers.js Signer bound strictly to the
+ * target chain (defaults to the app's selected network). Returns `undefined`
+ * whenever the connected wallet/Safe is on a different chain.
+ */
 export function useEthersSigner({ chainId }: { chainId?: number } = {}) {
-  const { data: client } = useWalletClient({ chainId })
+  const { chainId: targetChainId } = useAppSelector(
+    (state) => state.selectedNetwork,
+  )
+  const effectiveChainId = chainId ?? targetChainId
+  const { isConnected, walletChainId } = useActiveWalletNetwork()
 
-  return useMemo(() => (client ? clientToSigner(client) : undefined), [client])
+  const { data: client } = useWalletClient({ chainId: effectiveChainId })
+
+  return useMemo(() => {
+    if (!isConnected || !client?.chain) return undefined
+    if (
+      typeof effectiveChainId === "number" &&
+      (walletChainId !== effectiveChainId ||
+        client.chain.id !== effectiveChainId)
+    ) {
+      return undefined
+    }
+    return clientToSigner(client)
+  }, [client, effectiveChainId, isConnected, walletChainId])
 }
 
 export function clientToWalletInfo(
@@ -118,6 +139,14 @@ export function useEthersProvider({
   )
 
   const effectiveChainId = chainId || targetChainId
+  const { isConnected, walletChainId } = useActiveWalletNetwork()
+
+  const isWrongNetwork = Boolean(
+    isConnected &&
+      typeof effectiveChainId === "number" &&
+      typeof walletChainId === "number" &&
+      walletChainId !== effectiveChainId,
+  )
 
   const { data: walletClient } = useWalletClient({
     chainId: effectiveChainId,
@@ -127,6 +156,7 @@ export function useEthersProvider({
   })
 
   const walletClientForChain =
+    !isWrongNetwork &&
     walletClient?.chain &&
     (typeof effectiveChainId !== "number" ||
       walletClient.chain.id === effectiveChainId)
@@ -135,11 +165,18 @@ export function useEthersProvider({
 
   const client = walletClientForChain ?? publicClient
 
-  return useMemo(
-    () =>
-      client?.chain
-        ? clientToWalletInfo(client, effectiveChainId)
-        : { targetChainId: effectiveChainId },
-    [client, effectiveChainId],
-  )
+  return useMemo(() => {
+    if (!client?.chain) {
+      return {
+        targetChainId: effectiveChainId,
+        isWrongNetwork,
+      }
+    }
+    const walletInfo = clientToWalletInfo(client, effectiveChainId)
+    return {
+      ...walletInfo,
+      signer: isWrongNetwork ? undefined : walletInfo.signer,
+      isWrongNetwork,
+    }
+  }, [client, effectiveChainId, isWrongNetwork])
 }

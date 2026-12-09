@@ -5,7 +5,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { MarketAccount } from "@wildcatfi/wildcat-sdk"
 
 import { QueryKeys } from "@/config/query-keys"
+import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersSigner } from "@/hooks/useEthersSigner"
+import { assertSigningNetwork } from "@/utils/assertSigningNetwork"
 import { invalidateMarketListQueries } from "@/utils/marketListQueries"
 
 export const useSetFixedTermEndTime = (
@@ -14,13 +16,21 @@ export const useSetFixedTermEndTime = (
 ) => {
   const signer = useEthersSigner()
   const client = useQueryClient()
-  const { connected: safeConnected, sdk } = useSafeAppsSDK()
+  const { targetChainId } = useCurrentNetwork()
+  const { connected: safeConnected, sdk, safe } = useSafeAppsSDK()
 
   return useMutation({
     mutationFn: async (newFixedTermEndTime: number) => {
-      if (!marketAccount || !signer) {
-        return
+      if (!marketAccount) {
+        throw new Error("Market account is unavailable")
       }
+      assertSigningNetwork({
+        targetChainId,
+        expectedChainId: marketAccount.market.chainId,
+        signer,
+        safeConnected,
+        safeChainId: safe?.chainId,
+      })
 
       const setFixedTermEndTime = async () => {
         const tx = await marketAccount.setFixedTermEndTime(newFixedTermEndTime)
@@ -48,6 +58,12 @@ export const useSetFixedTermEndTime = (
     onSuccess() {
       client.invalidateQueries({
         queryKey: QueryKeys.Markets.GET_MARKET(
+          marketAccount.market.chainId,
+          marketAccount.market.address,
+        ),
+      })
+      client.invalidateQueries({
+        queryKey: QueryKeys.Markets.GET_MARKET_RECORDS(
           marketAccount.market.chainId,
           marketAccount.market.address,
         ),
