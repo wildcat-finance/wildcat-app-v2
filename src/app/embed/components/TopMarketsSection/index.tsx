@@ -433,6 +433,7 @@ export const TopMarketsSection = ({
                 px: "16px",
                 py: isMobile ? "6px" : "8px",
                 border: "none",
+                font: "inherit",
                 borderRadius: "20px",
                 bgcolor: sortMode === option ? "#4971FF" : "transparent",
                 cursor: "pointer",
