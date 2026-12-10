@@ -119,10 +119,7 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
               display: "flex",
               alignItems: "center",
               minWidth: 0,
-              backgroundColor: isWrongNetwork ? COLORS.remy : COLORS.whiteSmoke,
-              border: isWrongNetwork
-                ? `1px solid ${COLORS.dullRed}`
-                : "1px solid transparent",
+              backgroundColor: COLORS.whiteSmoke,
               borderRadius: "20px",
               padding: "2px 6px 2px 2px",
               gap: "4px",
@@ -144,8 +141,6 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
             <Typography
               variant="text3"
               sx={{
-                color: isWrongNetwork ? COLORS.dullRed : COLORS.blackRock,
-                fontWeight: isWrongNetwork ? 600 : undefined,
                 overflow: "hidden",
                 textOverflow: "ellipsis",
                 whiteSpace: "nowrap",
@@ -159,9 +154,7 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
               sx={{
                 fontSize: "16px",
                 flexShrink: 0,
-                "& path": {
-                  fill: isWrongNetwork ? COLORS.dullRed : COLORS.santasGrey,
-                },
+                "& path": { fill: COLORS.santasGrey },
               }}
             >
               <UpArrow />
@@ -351,13 +344,13 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
                     gap: "8px",
                     padding: "12px",
                     borderRadius: "12px",
-                    backgroundColor: COLORS.remy,
+                    backgroundColor: COLORS.whiteSmoke,
                     marginBottom: "12px",
                   }}
                 >
                   <Typography
                     variant="text3"
-                    sx={{ color: COLORS.dullRed, fontWeight: 600 }}
+                    sx={{ color: COLORS.blackRock, fontWeight: 600 }}
                   >
                     {t("header.button.wrongNetwork")}
                   </Typography>

@@ -109,6 +109,7 @@ export const ActiveMarketsTables = ({
     },
     hasPosition,
     getLoan,
+    hasUnavailableWrappedPositions,
   } = useLenderMarketsContext()
   const isDefaultedTab = tab === LenderMyMarketsTab.DEFAULTED
 
@@ -180,7 +181,9 @@ export const ActiveMarketsTables = ({
   )
 
   const depositedMarkets = rows.filter((market) => market.hasPosition)
-  const nonDepositedMarkets = rows.filter((market) => !market.hasPosition)
+  const nonDepositedMarkets = rows.filter(
+    (market) => market.hasPosition === false,
+  )
 
   let tabRows = depositedMarkets
   let tabLabel = t("dashboard.markets.tables.borrower.active.deposited")
@@ -399,7 +402,7 @@ export const ActiveMarketsTables = ({
                 fractionDigits: 2,
                 compact: true,
               })
-            : "0"}
+            : "—"}
         </Box>
       ),
     },
@@ -503,6 +506,10 @@ export const ActiveMarketsTables = ({
   ) : (
     mobileHeader
   )
+
+  if (!isLoading && hasUnavailableWrappedPositions && !tabRows.length) {
+    return isMobile ? mobileListHeader ?? null : null
+  }
 
   if (isMobile)
     return (

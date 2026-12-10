@@ -131,6 +131,7 @@ describe("lender market navigation loading", () => {
         defaultedMarketsOfBorrower: () => [],
       },
       isWrappedPositionsLoading: false,
+      hasUnavailableWrappedPositions: false,
       hasPosition: (account) => account.hasEverInteracted,
       getLoan: (account) => account.marketBalance,
     })
@@ -186,6 +187,29 @@ describe("lender market navigation loading", () => {
       "false",
     )
   })
+
+  it.each([
+    [AllMarketsSection, "all-markets-table"],
+    [MyMarketsSection, "my-markets-table"],
+  ])(
+    "keeps known markets visible and flags incomplete balances in %p",
+    (Section, tableId) => {
+      const context = jest
+        .mocked(useLenderMarketsContext)
+        .getMockImplementation()!()
+      jest.mocked(useLenderMarketsContext).mockReturnValue({
+        ...context,
+        hasUnavailableWrappedPositions: true,
+      })
+      render(<Section />)
+      expect(screen.getByTestId(tableId).getAttribute("data-loading")).toBe(
+        "false",
+      )
+      expect(screen.getByRole("status").textContent).toBe(
+        "dashboard.markets.wrapperBalancesUnavailable",
+      )
+    },
+  )
 
   it("waits for policy grants before showing an empty My Markets table", () => {
     const context = jest

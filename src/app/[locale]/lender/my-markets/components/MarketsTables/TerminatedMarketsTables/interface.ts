@@ -23,7 +23,7 @@ export type TerminatedMarketsTableModel = {
   loan: TokenAmount | undefined
   apr: number
   withdrawalBatchDuration: number
-  hasPosition: boolean
+  hasPosition: boolean | undefined
   button?: string
   hasTokens?: boolean
   destinationsCount: number

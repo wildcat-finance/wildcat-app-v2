@@ -8,13 +8,14 @@ import {
   SupportedChainId,
   TokenAmount,
   TokenWrapper,
+  WrappedMarket,
 } from "@wildcatfi/wildcat-sdk"
 
 import { QueryKeys } from "@/config/query-keys"
 import { useEthersProvider } from "@/hooks/useEthersSigner"
 
-/** Market-token value of a lender's wrapper shares, by lowercase market address. */
-export type WrappedPositions = Record<string, TokenAmount>
+/** Indexed wrapper balances by market. Null means the balance has never been read. */
+export type WrappedPositions = Partial<Record<string, TokenAmount | null>>
 
 const NO_POSITIONS: WrappedPositions = {}
 
@@ -38,10 +39,11 @@ export const useLenderWrappedPositions = (
     )
 
   const queryKey = QueryKeys.Wrapper.GET_LENDER_POSITIONS(chainId ?? 0, account)
+  const needsBalances = hasFactory && !!account
 
   const query = useQuery({
     queryKey,
-    enabled: hasFactory && !!account && !!provider,
+    enabled: needsBalances && !!provider,
     refetchInterval: REFRESH_INTERVAL,
     staleTime: REFRESH_INTERVAL,
     retry: 1,
@@ -54,56 +56,56 @@ export const useLenderWrappedPositions = (
         "Wildcat4626WrapperFactory",
       ).toLowerCase()
 
-      const wrappers: { market: string; wrapper: TokenWrapper }[] = []
+      const wrappers: WrappedMarket[] = []
       let after: GetWrappedMarketsPageOptions["after"]
       do {
         // eslint-disable-next-line no-await-in-loop
         const page = await getWrappedMarketsPage(subgraphClient, { after })
-        page.items.forEach(({ id, tokenWrapper }) => {
-          // Only wrappers deployed by this chain's Wildcat factory count.
-          if (tokenWrapper.factory.address.toLowerCase() !== factory) return
-          const wrapper = (() => {
-            try {
-              return TokenWrapper.fromSubgraphData(
-                supportedChainId,
-                provider,
-                tokenWrapper,
-              )
-            } catch {
-              return undefined
-            }
-          })()
-          if (wrapper) wrappers.push({ market: id.toLowerCase(), wrapper })
-        })
+        // Only wrappers deployed by this chain's Wildcat factory count.
+        wrappers.push(
+          ...page.items.filter(
+            ({ tokenWrapper }) =>
+              tokenWrapper.factory.address.toLowerCase() === factory,
+          ),
+        )
         after = page.pageInfo.nextCursor
       } while (after)
 
       const previous = queryClient.getQueryData<WrappedPositions>(queryKey)
-
-      const results = await Promise.allSettled(
-        wrappers.map(async ({ wrapper }) => {
-          const shares = wrapper.shareToken.getAmount(
-            await wrapper.shareToken.contract.balanceOf(account),
-          )
-          if (shares.raw.isZero()) return undefined
-          const assets = await wrapper.convertToAssets(shares)
-          if (assets.lt(wrapper.marketToken.parseAmount(DUST_AMOUNT))) {
-            return undefined
+      const positions: WrappedPositions = {}
+      await Promise.all(
+        wrappers.map(async ({ id, tokenWrapper }) => {
+          const market = id.toLowerCase()
+          try {
+            positions[market] = await queryClient.fetchQuery({
+              queryKey: [...queryKey, tokenWrapper.address.toLowerCase()],
+              staleTime: 0,
+              retry: 1,
+              queryFn: async () => {
+                const wrapper = TokenWrapper.fromSubgraphData(
+                  supportedChainId,
+                  provider,
+                  tokenWrapper,
+                )
+                const shares = wrapper.shareToken.getAmount(
+                  await wrapper.shareToken.contract.balanceOf(account),
+                )
+                if (!shares.raw.isZero()) {
+                  const assets = await wrapper.convertToAssets(shares)
+                  if (
+                    assets.gte(wrapper.marketToken.parseAmount(DUST_AMOUNT))
+                  ) {
+                    return assets
+                  }
+                }
+                return wrapper.marketToken.getAmount(0)
+              },
+            })
+          } catch {
+            positions[market] = previous?.[market] ?? null
           }
-          return assets
         }),
       )
-
-      const positions: WrappedPositions = {}
-      results.forEach((result, index) => {
-        const { market } = wrappers[index]
-        if (result.status === "fulfilled") {
-          if (result.value) positions[market] = result.value
-          return
-        }
-        const known = previous?.[market]
-        if (known) positions[market] = known
-      })
       return positions
     },
     refetchOnMount: false,
@@ -111,7 +113,10 @@ export const useLenderWrappedPositions = (
   })
 
   return {
-    positions: query.data ?? NO_POSITIONS,
-    isLoading: query.isLoading,
+    positions: needsBalances ? query.data : NO_POSITIONS,
+    isLoading: needsBalances && (!provider || query.isLoading),
+    hasUnavailablePositions:
+      needsBalances &&
+      (query.data ? Object.values(query.data).includes(null) : query.isError),
   }
 }

@@ -69,6 +69,7 @@ export const MyMarketsSection = () => {
     isPolicyMarketsLoading,
     defaults,
     isWrappedPositionsLoading,
+    hasUnavailableWrappedPositions,
     hasPosition,
   } = useLenderMarketsContext()
 
@@ -372,7 +373,7 @@ export const MyMarketsSection = () => {
             <MarketsTabs
               value={myMarketsTab}
               onChange={(tab) => dispatch(setMyMarketsTab(tab))}
-              hideCounts={isLoading}
+              hideCounts={isLoading || hasUnavailableWrappedPositions}
               items={[
                 {
                   value: LenderMyMarketsTab.DEPOSITED,
@@ -456,6 +457,11 @@ export const MyMarketsSection = () => {
         </Box>
       )}
       {isWrongNetwork && <WrongNetworkAlert />}
+      {hasUnavailableWrappedPositions && (
+        <Typography role="status" variant="text3">
+          {t("dashboard.markets.wrapperBalancesUnavailable")}
+        </Typography>
+      )}
       {!isWrongNetwork && showActiveTables && (
         <ActiveMarketsTables
           tab={myMarketsTab}

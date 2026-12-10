@@ -13,7 +13,10 @@ import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
 import { useEthersProvider } from "@/hooks/useEthersSigner"
 import { useLenderWrappedPositions } from "@/hooks/wrapper/useLenderWrappedPositions"
 import { useAppDispatch } from "@/store/hooks"
-import { setLendersSectionAmount } from "@/store/slices/lenderDashboardAmountSlice/lenderDashboardAmountsSlice"
+import {
+  setLendersSectionAmount,
+  setHasCompleteWrapperBalances,
+} from "@/store/slices/lenderDashboardAmountSlice/lenderDashboardAmountsSlice"
 import { EXCLUDED_MARKETS } from "@/utils/constants"
 import { getLenderLoan, hasLenderPosition } from "@/utils/lenderPositions"
 
@@ -44,11 +47,14 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
   const { policyMarkets, isPolicyMarketsLoading } =
     useLenderPolicyMarkets(marketAccounts)
 
-  const { positions: wrappedPositions, isLoading: isWrappedPositionsLoading } =
-    useLenderWrappedPositions(
-      isWrongNetwork ? undefined : targetChainId,
-      address,
-    )
+  const {
+    positions: wrappedPositions,
+    isLoading: isWrappedPositionsLoading,
+    hasUnavailablePositions: hasUnavailableWrappedPositions,
+  } = useLenderWrappedPositions(
+    isWrongNetwork ? undefined : targetChainId,
+    address,
+  )
 
   const hasPosition = useCallback(
     (account: MarketAccount) => hasLenderPosition(account, wrappedPositions),
@@ -82,7 +88,7 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
             account.isAuthorizedOnController ||
             account.role !== LenderRole.Null,
         )
-        .filter((account) => !hasPosition(account)),
+        .filter((account) => hasPosition(account) === false),
     [marketAccounts, hasPosition],
   )
 
@@ -149,6 +155,11 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
   )
 
   useEffect(() => {
+    dispatch(
+      setHasCompleteWrapperBalances(
+        !isWrappedPositionsLoading && !hasUnavailableWrappedPositions,
+      ),
+    )
     if (isWrappedPositionsLoading) return
     dispatch(
       setLendersSectionAmount({
@@ -227,6 +238,7 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
     defaultedOtherAmount,
     isWrongNetwork,
     isWrappedPositionsLoading,
+    hasUnavailableWrappedPositions,
     dispatch,
   ])
 
@@ -261,6 +273,7 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
       isPolicyMarketsLoading,
       defaults,
       isWrappedPositionsLoading,
+      hasUnavailableWrappedPositions,
       hasPosition,
       getLoan,
     }),
@@ -275,6 +288,7 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
       isPolicyMarketsLoading,
       defaults,
       isWrappedPositionsLoading,
+      hasUnavailableWrappedPositions,
       hasPosition,
       getLoan,
     ],

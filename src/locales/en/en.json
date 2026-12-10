@@ -123,6 +123,7 @@
   },
   "dashboard": {
     "markets": {
+      "wrapperBalancesUnavailable": "Some wrapper balances are unavailable. Positions and loan amounts may be incomplete.",
       "title": "Markets",
       "allMarketsTitle": "All Markets",
       "borrowerTitleButton": "+ Create New Market",

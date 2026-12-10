@@ -67,13 +67,14 @@ export const useGenerateCapacityBarData = (
     }
   }
 
-  // Always display "my loan" and "other loans" if either is non-zero
-  setBarData("myLoan", myLoan, market.totalSupply.gt(0))
-  setBarData(
-    "otherLoans",
-    market.totalSupply.sub(myLoan),
-    market.totalSupply.gt(0),
-  )
+  if (myLoan) {
+    setBarData("myLoan", myLoan, market.totalSupply.gt(0))
+    setBarData(
+      "otherLoans",
+      market.totalSupply.sub(myLoan),
+      market.totalSupply.gt(0),
+    )
+  }
   setBarData("availableToLend", market.maximumDeposit, true)
   setBarData("loaned", market.totalSupply, market.totalSupply.gt(0))
 

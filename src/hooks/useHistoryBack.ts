@@ -1,44 +1,49 @@
-import { useCallback, useEffect, useRef } from "react"
+import { useCallback, useEffect } from "react"
 
-import { usePathname, useRouter } from "next/navigation"
+import { useRouter } from "next/navigation"
 
 const IN_APP_HISTORY_KEY = "reachedInApp"
 
-let hasNavigatedInApp = false
+const getNavigation = () =>
+  (window as Window & { navigation?: { canGoBack: boolean } }).navigation
 
 export const useTrackInAppHistory = () => {
-  const pathname = usePathname()
-  const entryRef = useRef<{ reachedInApp: boolean; length: number } | null>(
-    null,
-  )
-
   useEffect(() => {
+    if (getNavigation()) return undefined
+
+    // Older wallet browsers don't expose the current history index. A push
+    // after Back can discard a forward entry without changing history.length.
     const { history } = window
-    const stored = history.state?.[IN_APP_HISTORY_KEY]
-    const previous = entryRef.current
-    let reachedInApp: boolean
-    if (typeof stored === "boolean") {
-      reachedInApp = stored
-    } else {
-      const isPush = !!previous && history.length > previous.length
-      reachedInApp = isPush || (previous?.reachedInApp ?? false)
-      if (isPush) hasNavigatedInApp = true
-      history.replaceState(
-        { ...history.state, [IN_APP_HISTORY_KEY]: reachedInApp },
-        "",
+    const push = history.pushState
+    const replace = history.replaceState
+    const pushState: History["pushState"] = (state, title, url) =>
+      push.call(history, { ...state, [IN_APP_HISTORY_KEY]: true }, title, url)
+    const replaceState: History["replaceState"] = (state, title, url) =>
+      replace.call(
+        history,
+        {
+          ...state,
+          [IN_APP_HISTORY_KEY]: history.state?.[IN_APP_HISTORY_KEY] === true,
+        },
+        title,
+        url,
       )
+
+    history.pushState = pushState
+    history.replaceState = replaceState
+    return () => {
+      if (history.pushState === pushState) history.pushState = push
+      if (history.replaceState === replaceState) history.replaceState = replace
     }
-    entryRef.current = { reachedInApp, length: history.length }
-  }, [pathname])
+  }, [])
 }
 
 export const useHistoryBack = (fallback: string) => {
   const router = useRouter()
 
   return useCallback(() => {
-    const reachedInApp = window.history.state?.[IN_APP_HISTORY_KEY]
     const canGoBack =
-      typeof reachedInApp === "boolean" ? reachedInApp : hasNavigatedInApp
+      getNavigation()?.canGoBack ?? window.history.state?.[IN_APP_HISTORY_KEY]
     if (canGoBack) {
       router.back()
     } else {
