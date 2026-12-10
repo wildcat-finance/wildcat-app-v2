@@ -24,7 +24,7 @@ export type ActiveMarketsTableModel = {
   apr: number
   withdrawalBatchDuration: number
   capacityLeft: TokenAmount
-  hasPosition: boolean
+  hasPosition: boolean | undefined
   chainId: number
   destinationsCount: number
   marketTokenSymbol: string

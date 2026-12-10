@@ -92,6 +92,7 @@ export const TerminatedMarketsTables = ({
     defaults: { isDefaulted, defaultedMarketsOfBorrower },
     hasPosition,
     getLoan,
+    hasUnavailableWrappedPositions,
   } = useLenderMarketsContext()
 
   const [paginationModel, setPaginationModel] = React.useState({
@@ -159,7 +160,7 @@ export const TerminatedMarketsTables = ({
   )
 
   const prevActive = rows.filter((market) => market.hasPosition)
-  const neverActive = rows.filter((market) => !market.hasPosition)
+  const neverActive = rows.filter((market) => market.hasPosition === false)
 
   const terminatedRows = [...prevActive, ...neverActive]
 
@@ -183,10 +184,10 @@ export const TerminatedMarketsTables = ({
             alignItems: "flex-start",
             gap: "6px",
             minWidth: 0,
-            borderLeft: params.row.loan.gt(0)
+            borderLeft: params.row.loan?.gt(0)
               ? `2px solid ${COLORS.carminePink}`
               : "none",
-            paddingLeft: params.row.loan.gt(0) ? "10px" : 0,
+            paddingLeft: params.row.loan?.gt(0) ? "10px" : 0,
           }}
         >
           <Typography
@@ -294,7 +295,7 @@ export const TerminatedMarketsTables = ({
                 fractionDigits: 2,
                 compact: true,
               })
-            : "0"}
+            : "—"}
         </Box>
       ),
     },
@@ -357,6 +358,10 @@ export const TerminatedMarketsTables = ({
   ]
 
   const gridMinWidth = getGridMinWidth(columns, 2 * DATA_GRID_SIDE_PADDING)
+
+  if (!isLoading && hasUnavailableWrappedPositions && !terminatedRows.length) {
+    return isMobile ? mobileHeader ?? null : null
+  }
 
   if (isMobile)
     return (

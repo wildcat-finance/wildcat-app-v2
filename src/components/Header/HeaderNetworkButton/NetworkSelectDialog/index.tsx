@@ -72,9 +72,7 @@ export const NetworkSelectDialog = ({
           ...NetworkButton,
           backgroundColor: COLORS.whiteSmoke,
           border: isSelected
-            ? `1px solid ${
-                isWrongNetwork ? COLORS.dullRed : COLORS.cornflowerBlue
-              }`
+            ? `1px solid ${COLORS.cornflowerBlue}`
             : "1px solid transparent",
           opacity: isSafeLockedOut ? "0.5 !important" : "1 !important",
 
@@ -104,8 +102,8 @@ export const NetworkSelectDialog = ({
             label="Wallet"
             variant="filled"
             sx={{
-              backgroundColor: COLORS.remy,
-              color: COLORS.dullRed,
+              backgroundColor: COLORS.white,
+              color: COLORS.blackRock,
               height: "auto",
             }}
           />
@@ -155,7 +153,7 @@ export const NetworkSelectDialog = ({
         {!isSafeConnected && isWrongNetwork && (
           <Typography
             variant="text4"
-            sx={{ color: COLORS.dullRed, width: "100%" }}
+            sx={{ color: COLORS.santasGrey, width: "100%" }}
           >
             Wallet is on {walletNetworkName ?? "an unsupported network"}. Select
             a network below to switch your wallet.

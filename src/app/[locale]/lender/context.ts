@@ -30,10 +30,11 @@ export type LenderMarketsContextType = {
   isPolicyMarketsLoading: boolean
   defaults: LenderMarketsDefaults
   isWrappedPositionsLoading: boolean
+  hasUnavailableWrappedPositions: boolean
   // Direct use of the market or a holding of its wrapper shares
-  hasPosition: (account: MarketAccount) => boolean
+  hasPosition: (account: MarketAccount) => boolean | undefined
   // Direct market tokens plus the value of wrapper shares
-  getLoan: (account: MarketAccount) => TokenAmount
+  getLoan: (account: MarketAccount) => TokenAmount | undefined
 }
 
 const defaultContext: LenderMarketsContextType = {
@@ -54,6 +55,7 @@ const defaultContext: LenderMarketsContextType = {
     defaultedMarketsOfBorrower: () => [],
   },
   isWrappedPositionsLoading: false,
+  hasUnavailableWrappedPositions: false,
   hasPosition: (account) => account.hasEverInteracted,
   getLoan: (account) => account.marketBalance,
 }

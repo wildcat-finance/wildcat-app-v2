@@ -38,14 +38,14 @@ describe("lender positions", () => {
     const positions = { [MARKET.toLowerCase()]: marketToken.parseAmount("5") }
 
     expect(hasLenderPosition(account, positions)).toBe(true)
-    expect(getLenderLoan(account, positions).format()).toBe("5")
+    expect(getLenderLoan(account, positions)?.format()).toBe("5")
   })
 
   it("adds wrapped shares to the direct balance", () => {
     const account = makeAccount({ direct: "2.5", hasEverInteracted: true })
     const positions = { [MARKET.toLowerCase()]: marketToken.parseAmount("1") }
 
-    expect(getLenderLoan(account, positions).format()).toBe("3.5")
+    expect(getLenderLoan(account, positions)?.format()).toBe("3.5")
   })
 
   it("keeps direct-only positions unchanged", () => {
@@ -59,5 +59,18 @@ describe("lender positions", () => {
     const account = makeAccount({ direct: "0", hasEverInteracted: false })
 
     expect(hasLenderPosition(account, {})).toBe(false)
+    const zero = { [MARKET.toLowerCase()]: marketToken.getAmount(0) }
+    expect(hasLenderPosition(account, zero)).toBe(false)
+    expect(getLenderLoan(account, zero)).toBe(account.marketBalance)
+  })
+
+  it("keeps an unread wrapper balance unknown, even when direct holdings are known", () => {
+    const account = makeAccount({ direct: "0", hasEverInteracted: false })
+    const unread = { [MARKET.toLowerCase()]: null }
+    expect(hasLenderPosition(account, unread)).toBeUndefined()
+    expect(hasLenderPosition(account, undefined)).toBeUndefined()
+    const direct = makeAccount({ direct: "2", hasEverInteracted: true })
+    expect(hasLenderPosition(direct, unread)).toBe(true)
+    expect(getLenderLoan(direct, unread)).toBeUndefined()
   })
 })

@@ -66,6 +66,7 @@ export const AllMarketsSection = () => {
     borrowers,
     defaults,
     isWrappedPositionsLoading,
+    hasUnavailableWrappedPositions,
     hasPosition,
   } = useLenderMarketsContext()
 
@@ -198,7 +199,7 @@ export const AllMarketsSection = () => {
       marketAccounts.filter(
         (account) =>
           !EXCLUDED_MARKETS.includes(account.market.address.toLowerCase()) &&
-          !hasPosition(account),
+          hasPosition(account) === false,
       ),
     [marketAccounts, hasPosition],
   )
@@ -336,7 +337,7 @@ export const AllMarketsSection = () => {
             <MarketsTabs
               value={allMarketsTab}
               onChange={(tab) => dispatch(setAllMarketsTab(tab))}
-              hideCounts={isLoading}
+              hideCounts={isLoading || hasUnavailableWrappedPositions}
               items={[
                 {
                   value: LenderAllMarketsTab.SELF_ONBOARD,
@@ -414,6 +415,11 @@ export const AllMarketsSection = () => {
       )}
 
       {isWrongNetwork && <WrongNetworkAlert />}
+      {hasUnavailableWrappedPositions && (
+        <Typography role="status" variant="text3">
+          {t("dashboard.markets.wrapperBalancesUnavailable")}
+        </Typography>
+      )}
 
       {!isWrongNetwork && (
         <OtherMarketsTable

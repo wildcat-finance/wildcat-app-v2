@@ -18,10 +18,11 @@ export const CapacityBarChart = ({
 
   const barRawData = useGenerateCapacityBarData(marketAccount)
 
-  const barOrders = isLender
+  const showLenderBreakdown = isLender && barRawData.myLoan !== undefined
+  const barOrders = showLenderBreakdown
     ? MARKET_BAR_ORDER.healthyBarchartOrder
     : MARKET_BAR_ORDER.otherBarchartOrder
-  const legendItemsOrder = isLender
+  const legendItemsOrder = showLenderBreakdown
     ? MARKET_BAR_ORDER.healthyLegendOrder
     : MARKET_BAR_ORDER.otherLegendOrder
 
