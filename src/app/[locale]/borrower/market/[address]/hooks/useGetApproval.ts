@@ -72,6 +72,20 @@ export const useApprove = (
         ),
       })
     },
+    onError() {
+      // If a two-step USDT reset+approve succeeded on approve(0) and failed on
+      // approve(amount), refresh cached allowance so an immediate retry does
+      // not prompt a redundant approve(0).
+      if (resetFirst) {
+        client.invalidateQueries({
+          queryKey: QueryKeys.Markets.GET_MARKET_ACCOUNT.PREFIX(
+            market.chainId,
+            market.address,
+            address,
+          ),
+        })
+      }
+    },
   })
 
   const approveWithToast = async (tokenAmount: TokenAmount) => {

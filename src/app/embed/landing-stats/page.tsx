@@ -73,7 +73,7 @@ function StatCard({ label, value, delta, subtitle, chart }: Cell) {
         },
       }}
     >
-      <Stack spacing={0}>
+      <Stack spacing={0} sx={{ position: "relative", zIndex: 1 }}>
         <Typography
           sx={{
             fontWeight: 500,
@@ -107,7 +107,12 @@ function StatCard({ label, value, delta, subtitle, chart }: Cell) {
           </Typography>
         ) : null}
       </Stack>
-      <Stack direction="row" spacing="12px" alignItems="center">
+      <Stack
+        direction="row"
+        spacing="12px"
+        alignItems="center"
+        sx={{ position: "relative", zIndex: 1 }}
+      >
         <Typography
           sx={{
             fontWeight: 700,

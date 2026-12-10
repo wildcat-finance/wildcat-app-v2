@@ -63,4 +63,26 @@ describe("assertSigningNetwork", () => {
       }),
     ).not.toThrow()
   })
+
+  it("throws when Safe chainId is missing", () => {
+    expect(() =>
+      assertSigningNetwork({
+        targetChainId: 9745,
+        expectedChainId: 9745,
+        safeConnected: true,
+        safeChainId: undefined,
+        requireSigner: false,
+      }),
+    ).toThrow(/Open Wildcat from a Safe on Plasma/i)
+  })
+
+  it("throws when EOA signer chainId is missing", () => {
+    expect(() =>
+      assertSigningNetwork({
+        targetChainId: 9745,
+        expectedChainId: 9745,
+        signer: {},
+      }),
+    ).toThrow(/Switch your wallet to Plasma/i)
+  })
 })

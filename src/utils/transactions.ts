@@ -103,7 +103,7 @@ const waitUpTo = async <T>(
 }
 
 type TimedRead<T> =
-  | { status: "value"; value: T }
+  | { status: "value"; value: T; startedAt: number }
   | { status: "error"; error: unknown }
   | { status: "timeout" }
 
@@ -122,6 +122,7 @@ const createPolledRead = <T>(start: () => Promise<T>, retryAfterMs: number) => {
     ) {
       requestCount += 1
       const id = requestCount
+      const startedAt = Date.now()
       const finish = (result: TimedRead<T>) => {
         // A retry can still be in flight when the earlier read comes back.
         if (id > lastCompleted) {
@@ -133,10 +134,10 @@ const createPolledRead = <T>(start: () => Promise<T>, retryAfterMs: number) => {
       const done = Promise.resolve()
         .then(start)
         .then(
-          (value) => finish({ status: "value", value }),
+          (value) => finish({ status: "value", value, startedAt }),
           (error) => finish({ status: "error", error }),
         )
-      current = { id, startedAt: Date.now(), done }
+      current = { id, startedAt, done }
     }
     if (!settled && current) await waitUpTo(current.done, timeoutMs)
     const result: TimedRead<T> = settled ?? { status: "timeout" }
@@ -373,7 +374,7 @@ export const waitForApproval = async ({
   let successfulReceipt: unknown
   let receiptConfirmedAt: number | undefined
   let allowanceReadyAt: number | undefined
-  let allowanceObserved: boolean | undefined
+  let allowanceObservedAfterReceipt: boolean | undefined
   let safeOutcomeConfirmed = !safeConnected
   let safeTxId: string | undefined
   let safeOutcomeGraceStartedAt: number | undefined
@@ -382,14 +383,38 @@ export const waitForApproval = async ({
   let lastReceiptError: unknown
   let lastAllowanceError: unknown
 
+  const createReceiptReader = (hashToRead: string) =>
+    createPolledRead(
+      () =>
+        provider.request({
+          method: "eth_getTransactionReceipt",
+          params: [hashToRead],
+        }),
+      APPROVAL_READ_RETRY_MS,
+    )
+  let readReceipt = transactionHash
+    ? createReceiptReader(transactionHash)
+    : undefined
+
+  const setActiveTransactionHash = (nextHash: string, knownAt: number) => {
+    if (nextHash === transactionHash) return
+    transactionHash = nextHash
+    transactionKnownAt ??= knownAt
+    successfulReceipt = undefined
+    receiptConfirmedAt = undefined
+    allowanceObservedAfterReceipt = undefined
+    lastReceiptError = undefined
+    readReceipt = createReceiptReader(nextHash)
+    onTransactionHash?.(nextHash)
+  }
+
   if (transactionHash) onTransactionHash?.(transactionHash)
 
   let cancellation: { error: unknown } | undefined
   replacement?.then(
     (replacementHash) => {
       if (replacementHash) {
-        transactionHash = replacementHash
-        onTransactionHash?.(replacementHash)
+        setActiveTransactionHash(replacementHash, Date.now())
       }
     },
     (error) => {
@@ -401,20 +426,12 @@ export const waitForApproval = async ({
     if (!safeSdk) throw Error("No Safe SDK")
     return safeSdk.txs.getBySafeTxHash(submittedHash)
   }, APPROVAL_READ_RETRY_MS)
-  const readReceipt = createPolledRead(() => {
-    const hashToRead = transactionHash
-    if (!hashToRead) throw Error("No transaction hash")
-    return provider.request({
-      method: "eth_getTransactionReceipt",
-      params: [hashToRead],
-    })
-  }, APPROVAL_READ_RETRY_MS)
   const readAllowance = createPolledRead(
     isAllowanceSufficient,
     APPROVAL_READ_RETRY_MS,
   )
   const allowanceFailure = () =>
-    allowanceObserved === false
+    allowanceObservedAfterReceipt === false
       ? createApprovalAllowanceMismatchError(transactionHash ?? submittedHash)
       : createApprovalConfirmationTimeoutError(
           transactionHash ?? submittedHash,
@@ -423,13 +440,18 @@ export const waitForApproval = async ({
 
   /* eslint-disable no-await-in-loop */
   for (;;) {
+    const hadReceiptBeforePoll = receiptConfirmedAt !== undefined
+    const receiptPollHash = transactionHash
+    const receiptReader = readReceipt
     const readTimeoutMs = Math.max(1, pollingIntervalMs)
     const [allowanceRead, safeRead, receiptRead] = await Promise.all([
       readAllowance(readTimeoutMs),
       safeConnected && safeSdk && !safeOutcomeConfirmed
         ? readSafe(readTimeoutMs)
         : Promise.resolve(undefined),
-      transactionHash ? readReceipt(readTimeoutMs) : Promise.resolve(undefined),
+      receiptPollHash && receiptReader
+        ? receiptReader(readTimeoutMs)
+        : Promise.resolve(undefined),
     ])
     const observedAt = Date.now()
     if (cancellation) throw cancellation.error
@@ -449,10 +471,8 @@ export const waitForApproval = async ({
           if (error.transactionHash) onTransactionHash?.(error.transactionHash)
           throw error
         }
-        if (resolution.status === "executed" && !transactionHash) {
-          transactionHash = resolution.transactionHash
-          transactionKnownAt = observedAt
-          onTransactionHash?.(transactionHash)
+        if (resolution.status === "executed") {
+          setActiveTransactionHash(resolution.transactionHash, observedAt)
         }
         safeOutcomeConfirmed =
           resolution.status === "executed" &&
@@ -466,19 +486,27 @@ export const waitForApproval = async ({
       }
     }
 
-    if (receiptRead?.status === "value") {
-      lastReceiptError = undefined
-      if (receiptRead.value) {
-        assertTransactionSucceeded(receiptRead.value, transactionHash)
-        successfulReceipt = receiptRead.value
-        receiptConfirmedAt ??= observedAt
+    if (receiptPollHash === transactionHash) {
+      if (receiptRead?.status === "value") {
+        lastReceiptError = undefined
+        if (receiptRead.value) {
+          assertTransactionSucceeded(receiptRead.value, transactionHash)
+          successfulReceipt = receiptRead.value
+          receiptConfirmedAt ??= observedAt
+        }
+      } else if (receiptRead?.status === "error") {
+        lastReceiptError = receiptRead.error
       }
-    } else if (receiptRead?.status === "error") {
-      lastReceiptError = receiptRead.error
     }
 
     if (allowanceRead.status === "value") {
-      allowanceObserved = allowanceRead.value
+      if (
+        hadReceiptBeforePoll &&
+        receiptConfirmedAt !== undefined &&
+        allowanceRead.startedAt >= receiptConfirmedAt
+      ) {
+        allowanceObservedAfterReceipt = allowanceRead.value
+      }
       lastAllowanceError = undefined
       if (allowanceRead.value) allowanceReadyAt ??= observedAt
       else allowanceReadyAt = undefined
@@ -587,10 +615,14 @@ const watchApprovalReplacement = async (
   signal: AbortSignal,
 ) => {
   const deadline = Date.now() + APPROVAL_CONFIRMATION_TIMEOUT_MS
-  try {
-    const startBlock = await provider.getBlockNumber()
-    /* eslint-disable no-await-in-loop */
-    while (!signal.aborted && Date.now() < deadline) {
+  let startBlock: number | undefined
+  /* eslint-disable no-await-in-loop */
+  while (!signal.aborted && Date.now() < deadline) {
+    try {
+      if (startBlock === undefined) {
+        startBlock = await provider.getBlockNumber()
+        if (signal.aborted) return undefined
+      }
       const tx = await provider.getTransaction(hash)
       if (signal.aborted) return undefined
       if (tx?.to) {
@@ -612,22 +644,25 @@ const watchApprovalReplacement = async (
         )
         return undefined
       }
-      await delay(provider.pollingInterval)
-    }
-    /* eslint-enable no-await-in-loop */
-  } catch (error) {
-    const replacement = error as {
-      code?: string
-      cancelled?: boolean
-      receipt?: { transactionHash?: string }
-    } | null
-    if (!signal.aborted && replacement?.code === "TRANSACTION_REPLACED") {
-      if (replacement.cancelled) throw error
-      if (typeof replacement.receipt?.transactionHash === "string") {
-        return replacement.receipt.transactionHash
+    } catch (error) {
+      const replacement = error as {
+        code?: string
+        cancelled?: boolean
+        receipt?: { transactionHash?: string }
+      } | null
+      if (!signal.aborted && replacement?.code === "TRANSACTION_REPLACED") {
+        if (replacement.cancelled) throw error
+        if (typeof replacement.receipt?.transactionHash === "string") {
+          return replacement.receipt.transactionHash
+        }
+        return undefined
       }
     }
+    if (!signal.aborted && Date.now() < deadline) {
+      await delay(provider.pollingInterval)
+    }
   }
+  /* eslint-enable no-await-in-loop */
   return undefined
 }
 

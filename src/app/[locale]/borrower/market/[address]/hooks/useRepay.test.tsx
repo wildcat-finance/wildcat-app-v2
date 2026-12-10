@@ -237,7 +237,11 @@ function setup({ safe = false, approvalRequired = false } = {}) {
   } as ReturnType<typeof useCurrentNetwork>)
   jest
     .mocked(useEthersSigner)
-    .mockReturnValue(signer as unknown as ReturnType<typeof useEthersSigner>)
+    .mockReturnValue(
+      Object.assign(signer, { chainId: 1 }) as unknown as ReturnType<
+        typeof useEthersSigner
+      >,
+    )
   const client = new QueryClient({
     defaultOptions: { mutations: { retry: false, gcTime: 0 } },
   })

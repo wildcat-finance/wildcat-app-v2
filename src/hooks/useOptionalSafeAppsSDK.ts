@@ -32,7 +32,7 @@ export const useOptionalSafeAppsSDK = (): OptionalSafeAppsResult => {
  */
 export const useActiveWalletNetwork = () => {
   const {
-    address,
+    address: wagmiAddress,
     chain: walletChain,
     chainId: rawWalletChainId,
     isConnected: isWagmiConnected,
@@ -40,6 +40,11 @@ export const useActiveWalletNetwork = () => {
   const { connected: isSafeConnected, safe } = useOptionalSafeAppsSDK()
 
   const safeChainId = isSafeConnected ? safe?.chainId : undefined
+  const address =
+    wagmiAddress ??
+    (isSafeConnected
+      ? (safe?.safeAddress as `0x${string}` | undefined)
+      : undefined)
   const isConnected = isWagmiConnected || isSafeConnected
   const walletChainId =
     isSafeConnected && typeof safeChainId === "number"

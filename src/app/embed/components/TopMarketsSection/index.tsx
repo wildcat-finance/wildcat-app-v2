@@ -268,11 +268,9 @@ const MarketCard = ({
         <Box
           component={Link}
           target="_blank"
-          href={buildMarketHref(
-            id,
-            chainId,
-            "https://app.wildcat.finance/lender/market",
-          )}
+          rel="noopener noreferrer"
+          prefetch={false}
+          href={buildMarketHref(id, chainId)}
           sx={{
             bgcolor: "#121212",
             borderRadius: "12px",
@@ -424,6 +422,9 @@ export const TopMarketsSection = ({
           {SORT_OPTIONS.map((option) => (
             <Box
               key={option}
+              component="button"
+              type="button"
+              aria-pressed={sortMode === option}
               onClick={() => setSortMode(option)}
               sx={{
                 display: "flex",
@@ -431,6 +432,8 @@ export const TopMarketsSection = ({
                 justifyContent: "center",
                 px: "16px",
                 py: isMobile ? "6px" : "8px",
+                border: "none",
+                font: "inherit",
                 borderRadius: "20px",
                 bgcolor: sortMode === option ? "#4971FF" : "transparent",
                 cursor: "pointer",
@@ -495,7 +498,9 @@ export const TopMarketsSection = ({
       <Box
         component={Link}
         target="_blank"
-        href="https://app.wildcat.finance/lender"
+        rel="noopener noreferrer"
+        prefetch={false}
+        href="/lender"
         sx={{
           mt: "24px",
           mx: "auto",

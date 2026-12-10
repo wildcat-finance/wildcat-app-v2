@@ -9,6 +9,7 @@ import { ToUReacceptanceModal } from "."
 const mockPush = jest.fn()
 const mockDispatch = jest.fn()
 let mockForcedOpen = true
+let mockIsRegisteredBorrower: boolean | undefined
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
   usePathname: () => "/lender",
@@ -17,7 +18,7 @@ jest.mock("wagmi", () => ({ useAccount: () => ({ address: "0x1234" }) }))
 jest.mock("@/hooks/useNetworkGate", () => ({ useNetworkGate: jest.fn() }))
 jest.mock("@/hooks/useIsRegisteredBorrower", () => ({
   useGetIsRegisteredBorrower: () => ({
-    data: undefined,
+    data: mockIsRegisteredBorrower,
     isPlaceholderData: false,
     isError: false,
     refetch: jest.fn(),
@@ -54,6 +55,7 @@ const current = {
 beforeEach(() => {
   jest.clearAllMocks()
   mockForcedOpen = true
+  mockIsRegisteredBorrower = undefined
   sessionStorage.clear()
 })
 
@@ -136,4 +138,37 @@ it("shows a Switch Wallet action when manually opened during a network mismatch"
   fireEvent.click(switchButton)
   expect(requestSwitchNetwork).toHaveBeenCalled()
   expect(screen.queryByRole("button", { name: "Sign Terms of Use" })).toBeNull()
+})
+
+it("renders read-only view for an unregistered wallet manually opening Borrower terms", () => {
+  mockIsRegisteredBorrower = false
+  jest.mocked(useNetworkGate).mockReturnValue({
+    touState: "neverSigned",
+    touCurrentVersion: current,
+    touAcceptedVersion: null,
+    touParty: "Borrower",
+    selectedChainId: 1,
+  } as unknown as ReturnType<typeof useNetworkGate>)
+  render(<ToUReacceptanceModal />)
+  expect(screen.queryByRole("button", { name: "Sign Terms of Use" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "Decline" })).toBeNull()
+  expect(
+    screen.getByRole("button", { name: "Review Terms of Use" }),
+  ).toBeTruthy()
+})
+
+it("does not stamp session dismissal when closing a manually opened modal on the wrong network", () => {
+  jest.mocked(useNetworkGate).mockReturnValue({
+    touState: "staleWithinGrace",
+    touCurrentVersion: current,
+    touAcceptedVersion: accepted,
+    touParty: "Lender",
+    selectedChainId: 1,
+    isWrongNetwork: true,
+    walletNetworkName: "Plasma",
+    isSafeConnected: true,
+  } as unknown as ReturnType<typeof useNetworkGate>)
+  render(<ToUReacceptanceModal />)
+  fireEvent.click(screen.getByRole("button", { name: "Close" }))
+  expect(sessionStorage.length).toBe(0)
 })
