@@ -8,9 +8,9 @@ import { useBorrowerNames } from "@/app/[locale]/borrower/hooks/useBorrowerNames
 import { LenderMarketsContext } from "@/app/[locale]/lender/context"
 import { useLenderPolicyMarkets } from "@/app/[locale]/lender/hooks/useLenderPolicyMarkets"
 import { useLendersMarkets } from "@/app/[locale]/lender/hooks/useLendersMarkets"
-import { useVerifiedOnlyMarkets } from "@/app/[locale]/lender/hooks/useVerifiedOnlyMarkets"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { useAppDispatch } from "@/store/hooks"
 import { setLendersSectionAmount } from "@/store/slices/lenderDashboardAmountSlice/lenderDashboardAmountsSlice"
 import { EXCLUDED_MARKETS } from "@/utils/constants"
@@ -37,10 +37,11 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
     isErrorUpdate,
   } = useLendersMarkets()
 
-  const isVerifiedOnlyMarket = useVerifiedOnlyMarkets(
-    targetChainId,
-    marketAccounts,
+  const markets = useMemo(
+    () => marketAccounts.map(({ market }) => market),
+    [marketAccounts],
   )
+  const isVerifiedOnlyMarket = useVerifiedOnlyMarkets(targetChainId, markets)
 
   const liveDataStatus = getMarketLiveDataStatus({
     hasLiveData,

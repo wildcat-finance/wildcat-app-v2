@@ -58,8 +58,10 @@ export function LenderVerificationProvider({
     active ? account : undefined,
     chainId,
   )
-  // Without verification storage the wallet counts as not yet signed.
-  const hasSigned = signature.isError ? false : signature.data?.hasSigned
+  const signatureFailed =
+    signature.isError ||
+    (signature.data === undefined && signature.errorUpdateCount > 0)
+  const hasSigned = signatureFailed ? false : signature.data?.hasSigned
   const status = active
     ? getLenderVerificationStatus(hasRegistry ? registry.data : null, hasSigned)
     : undefined

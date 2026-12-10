@@ -25,6 +25,8 @@ export const TransactionBlock = ({
   children,
   subtitle,
   status,
+  extraContent,
+  footerContent,
   rows,
 }: TransactionBlockProps) => (
   <Box sx={BlockContainer}>
@@ -32,11 +34,18 @@ export const TransactionBlock = ({
         button, so it spans the full card width instead of the leftover column. */}
     <Box>
       <Box sx={TopRowContainer}>
-        <Box sx={{ minWidth: 0 }}>
+        <Box sx={{ flex: "1 1 auto", minWidth: 0 }}>
           <Box sx={TitleContainer}>
             <Typography
               variant="text4"
-              sx={{ color: COLORS.manate, whiteSpace: "nowrap" }}
+              sx={{
+                color: COLORS.manate,
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                minWidth: 0,
+              }}
+              title={title}
             >
               {title}
             </Typography>
@@ -61,7 +70,8 @@ export const TransactionBlock = ({
               variant="text4"
               sx={{
                 marginTop: "6px",
-                color: warning ? COLORS.carminePink : COLORS.manate,
+                color: warning ? COLORS.carminePink : COLORS.bunker,
+                flexShrink: 0,
               }}
             >
               {asset}
@@ -69,7 +79,27 @@ export const TransactionBlock = ({
           </Box>
         </Box>
 
-        <Box sx={{ flex: "0 0 auto" }}>{children}</Box>
+        <Box
+          sx={{
+            flex: "0 1 152px",
+            minWidth: "96px",
+            maxWidth: "152px",
+            display: "flex",
+            justifyContent: "flex-end",
+            "& > *": {
+              width: "100%",
+              minWidth: 0,
+            },
+            "& .MuiButton-root": {
+              width: "100%",
+              minWidth: "96px",
+              paddingLeft: "12px",
+              paddingRight: "12px",
+            },
+          }}
+        >
+          {children}
+        </Box>
       </Box>
 
       {subtitle !== undefined && (
@@ -100,16 +130,23 @@ export const TransactionBlock = ({
       )}
     </Box>
 
-    {!!rows?.length && (
+    {extraContent && (
       <>
         <Divider sx={{ borderColor: COLORS.whiteLilac }} />
+        <Box sx={{ width: "100%" }}>{extraContent}</Box>
+      </>
+    )}
+
+    {!!rows?.length && (
+      <>
+        {!extraContent && <Divider sx={{ borderColor: COLORS.whiteLilac }} />}
 
         <Box sx={RowsContainer}>
           {rows.map((row) => (
             <Fragment key={row.label}>
               <Box sx={RowContainer}>
                 <Typography
-                  variant="text4"
+                  variant="text3"
                   sx={{
                     color: COLORS.manate,
                     whiteSpace: "nowrap",
@@ -118,19 +155,41 @@ export const TransactionBlock = ({
                 >
                   {row.label}
                 </Typography>
-                <Typography
-                  variant="text4"
+                <Box
                   sx={{
-                    color: COLORS.blackRock,
-                    whiteSpace: "nowrap",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-end",
                     minWidth: 0,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
                   }}
-                  title={row.value}
                 >
-                  {row.value}
-                </Typography>
+                  <Typography
+                    variant="text3"
+                    sx={{
+                      color: COLORS.blackRock,
+                      whiteSpace: "nowrap",
+                      minWidth: 0,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                    title={row.value}
+                  >
+                    {row.value}
+                  </Typography>
+                  {row.subvalue && (
+                    <Typography
+                      variant="text4"
+                      sx={{
+                        color: COLORS.manate,
+                        fontSize: "11px",
+                        lineHeight: "14px",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {row.subvalue}
+                    </Typography>
+                  )}
+                </Box>
               </Box>
               {row.details}
             </Fragment>
@@ -138,5 +197,7 @@ export const TransactionBlock = ({
         </Box>
       </>
     )}
+
+    {footerContent && <Box sx={{ width: "100%" }}>{footerContent}</Box>}
   </Box>
 )

@@ -128,11 +128,30 @@ export default function Header() {
             }}
           >
             {isMobile && (
-              <SvgIcon sx={{ fontSize: "32px" }}>
-                <MobileLogo />
-              </SvgIcon>
+              <Box
+                sx={{
+                  width: "26px",
+                  height: "26px",
+                  display: "flex",
+                  alignItems: "center",
+                  "& svg": { width: "100%", height: "100%", display: "block" },
+                }}
+              >
+                <MobileLogo viewBox="0 0 92 92" />
+              </Box>
             )}
-            {!isMobile && <Logo />}
+            {!isMobile && (
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  paddingLeft: "12px",
+                  "& svg": { width: "110px", height: "auto", display: "block" },
+                }}
+              >
+                <Logo viewBox="0 0 100 24" />
+              </Box>
+            )}
           </Link>
 
           {!isMobile && (

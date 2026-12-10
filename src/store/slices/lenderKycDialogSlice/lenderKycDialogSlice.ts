@@ -2,10 +2,12 @@ import { createSlice, PayloadAction } from "@reduxjs/toolkit"
 
 export type LenderKycDialogSliceType = {
   open: boolean
+  connectRequested: boolean
 }
 
 const initialState: LenderKycDialogSliceType = {
   open: false,
+  connectRequested: false,
 }
 
 const lenderKycDialogSlice = createSlice({
@@ -15,9 +17,13 @@ const lenderKycDialogSlice = createSlice({
     setLenderKycDialogOpen: (state, action: PayloadAction<boolean>) => {
       state.open = action.payload
     },
+    setLenderKycConnectRequested: (state, action: PayloadAction<boolean>) => {
+      state.connectRequested = action.payload
+    },
   },
 })
 
-export const { setLenderKycDialogOpen } = lenderKycDialogSlice.actions
+export const { setLenderKycDialogOpen, setLenderKycConnectRequested } =
+  lenderKycDialogSlice.actions
 
 export default lenderKycDialogSlice.reducer

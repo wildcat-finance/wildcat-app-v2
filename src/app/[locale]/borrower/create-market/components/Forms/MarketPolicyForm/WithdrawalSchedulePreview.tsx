@@ -3,16 +3,14 @@ import { useTranslation } from "react-i18next"
 
 import { COLORS } from "@/theme/colors"
 import { dayjs } from "@/utils/dayjs"
-import { PeriodicSchedule } from "@/utils/periodicWithdrawalWindow"
+import {
+  formatCompactDuration,
+  formatPeriodicWithdrawalWindowStart,
+  formatShortPeriodicWindowDate,
+  PeriodicSchedule,
+} from "@/utils/periodicWithdrawalWindow"
 
 import { formatDurationFromSeconds } from "../../../utils/units"
-
-const previewStyle = {
-  margin: "20px 0 0",
-  padding: "20px",
-  border: `1px solid ${COLORS.whiteLilac}`,
-  borderRadius: "12px",
-}
 
 export const WithdrawalSchedulePreview = ({
   firstWithdrawalWindowStart,
@@ -29,48 +27,23 @@ export const WithdrawalSchedulePreview = ({
     withdrawalWindowDuration < periodDuration &&
     !hasErrors
       ? {
-          start: dayjs.unix(firstWithdrawalWindowStart).utc(),
-          windowEnd: dayjs
-            .unix(firstWithdrawalWindowStart + withdrawalWindowDuration)
-            .utc(),
-          nextStart: dayjs
-            .unix(firstWithdrawalWindowStart + periodDuration)
-            .utc(),
-          secondWindowEnd: dayjs
-            .unix(
-              firstWithdrawalWindowStart +
-                periodDuration +
-                withdrawalWindowDuration,
-            )
-            .utc(),
-          followingStart: dayjs
-            .unix(firstWithdrawalWindowStart + periodDuration * 2)
-            .utc(),
-          period: formatDurationFromSeconds(periodDuration),
-          openFraction: withdrawalWindowDuration / periodDuration,
+          start: firstWithdrawalWindowStart,
+          secondStart: firstWithdrawalWindowStart + periodDuration,
+          thirdStart: firstWithdrawalWindowStart + periodDuration * 2,
+          windowEnd: firstWithdrawalWindowStart + withdrawalWindowDuration,
+          windowCompact: formatCompactDuration(withdrawalWindowDuration, 1),
+          closedCompact: formatCompactDuration(
+            Math.max(0, periodDuration - withdrawalWindowDuration),
+            1,
+          ),
+          windowLong: formatDurationFromSeconds(withdrawalWindowDuration),
+          periodLong: formatDurationFromSeconds(periodDuration),
+          openFraction: Math.min(
+            Math.max(withdrawalWindowDuration / periodDuration, 0.06),
+            0.94,
+          ),
         }
       : null
-  const showDates =
-    schedule && !schedule.start.isSame(schedule.followingStart, "day")
-  const timeFormat =
-    schedule &&
-    (schedule.start.second() ||
-      schedule.windowEnd.second() ||
-      schedule.nextStart.second())
-      ? "HH:mm:ss"
-      : "HH:mm"
-  const dateTimeFormat = `D MMM YYYY, ${timeFormat} [UTC]`
-  const openFraction = schedule?.openFraction ?? 0
-  const phases = [
-    {
-      label: t("borrower.createMarket.policy.periodic.requestsOpen"),
-      color: COLORS.blueRibbon,
-    },
-    {
-      label: t("borrower.createMarket.policy.periodic.requestsClosed"),
-      color: COLORS.whiteLilac,
-    },
-  ]
 
   return (
     <Box
@@ -78,181 +51,253 @@ export const WithdrawalSchedulePreview = ({
       aria-label={
         schedule
           ? t("borrower.createMarket.policy.periodic.previewAccessible", {
-              start: schedule.start.format(dateTimeFormat),
-              end: schedule.windowEnd.format(dateTimeFormat),
-              next: schedule.nextStart.format(dateTimeFormat),
-              period: schedule.period,
+              start: formatPeriodicWithdrawalWindowStart(schedule.start),
+              end: formatPeriodicWithdrawalWindowStart(schedule.windowEnd),
+              next: formatPeriodicWithdrawalWindowStart(schedule.secondStart),
+              period: schedule.periodLong,
             })
           : t("borrower.createMarket.policy.periodic.previewIncomplete")
       }
-      sx={previewStyle}
+      sx={{
+        margin: "16px 0 0",
+        padding: "20px 24px",
+        backgroundColor: COLORS.hintOfRed,
+        borderRadius: "14px",
+        minHeight: "136px",
+        boxSizing: "border-box",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        gap: "16px",
+      }}
     >
-      <Box
-        component="figcaption"
-        sx={{ display: "flex", flexWrap: "wrap", gap: "8px 24px" }}
-      >
-        {phases.map(({ label, color }) => (
-          <Box
-            key={label}
-            sx={{ display: "flex", alignItems: "center", gap: "6px" }}
-          >
+      {schedule ? (
+        <>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+            {/* Top segment labels */}
             <Box
               aria-hidden
               sx={{
-                width: "8px",
-                height: "8px",
-                borderRadius: "2px",
-                backgroundColor: color,
-                flexShrink: 0,
-              }}
-            />
-            <Typography variant="text3">{label}</Typography>
-          </Box>
-        ))}
-      </Box>
-
-      <Box aria-hidden sx={{ marginTop: "16px" }}>
-        <Box
-          sx={{
-            position: "relative",
-            width: "40%",
-            paddingBottom: "5px",
-            borderBottom: `1px solid ${COLORS.santasGrey}`,
-            textAlign: "center",
-            "&::before, &::after": {
-              content: '""',
-              position: "absolute",
-              top: "100%",
-              height: "5px",
-              borderLeft: `1px solid ${COLORS.santasGrey}`,
-            },
-            "&::before": { left: 0 },
-            "&::after": { right: 0 },
-          }}
-        >
-          <Typography variant="text4" component="div">
-            {schedule
-              ? t("borrower.createMarket.policy.periodic.periodLabel", {
-                  period: schedule.period,
-                })
-              : t("common.fields.withdrawalPeriod")}
-          </Typography>
-        </Box>
-        <Box
-          sx={{
-            display: "flex",
-            height: "20px",
-            marginTop: "8px",
-            borderRadius: "4px",
-            overflow: "hidden",
-          }}
-        >
-          {/* Two complete periods, then a continuation at the same time scale. */}
-          {[
-            { cycle: 0, width: 40 },
-            { cycle: 1, width: 40 },
-            { cycle: 2, width: 20 },
-          ].map(({ cycle, width }) => (
-            <Box
-              key={cycle}
-              sx={{
-                width: `${width}%`,
-                overflow: "hidden",
-                backgroundColor: COLORS.athensGrey,
-                ...(cycle === 2 && {
-                  opacity: 0.45,
-                  maskImage: "linear-gradient(to right, black, transparent)",
-                }),
+                display: "grid",
+                gridTemplateColumns: `minmax(max-content, ${
+                  (schedule.openFraction * 100) / 2
+                }%) minmax(max-content, ${
+                  ((1 - schedule.openFraction) * 100) / 2
+                }%) minmax(max-content, ${
+                  (schedule.openFraction * 100) / 2
+                }%) minmax(max-content, ${
+                  ((1 - schedule.openFraction) * 100) / 2
+                }%)`,
+                columnGap: "6px",
+                alignItems: "center",
               }}
             >
-              <Box
+              <Typography
                 sx={{
-                  width: `${(openFraction * 40 * 100) / width}%`,
-                  height: "100%",
-                  backgroundColor: COLORS.blueRibbon,
+                  fontSize: "11px",
+                  lineHeight: "14px",
+                  fontWeight: 500,
+                  color: COLORS.ultramarineBlue,
+                  whiteSpace: "nowrap",
                 }}
-              />
-            </Box>
-          ))}
-        </Box>
-        <Box sx={{ position: "relative", height: showDates ? "64px" : "44px" }}>
-          {(schedule
-            ? [
-                { date: schedule.start, left: 0, kind: "start" },
-                {
-                  date: schedule.windowEnd,
-                  left: openFraction * 40,
-                  kind: "close",
-                },
-                { date: schedule.nextStart, left: 40, kind: "repeat" },
-                {
-                  date: schedule.secondWindowEnd,
-                  left: 40 + openFraction * 40,
-                  kind: "close",
-                },
-                { date: schedule.followingStart, left: 80, kind: "next" },
-              ]
-            : []
-          ).map(({ date, left, kind }) => (
-            <Box
-              key={date.unix()}
-              sx={{
-                position: "absolute",
-                left: `${left}%`,
-                transform: kind === "start" ? undefined : "translateX(-50%)",
-                textAlign: kind === "start" ? "left" : "center",
-                whiteSpace: "nowrap",
-                ...(kind === "close" && {
-                  display: "none",
-                  [`@container schedule (min-width: ${
-                    showDates ? 1200 : 800
-                  }px)`]: {
-                    display:
-                      openFraction >= 0.25 && openFraction <= 0.75
-                        ? "block"
-                        : "none",
-                  },
-                }),
-              }}
-            >
-              <Box
-                sx={{
-                  height: "6px",
-                  width: 0,
-                  borderLeft:
-                    kind === "start"
-                      ? undefined
-                      : `1px solid ${COLORS.santasGrey}`,
-                  margin: kind === "start" ? undefined : "0 auto",
-                }}
-              />
-              <Typography variant="text4" component="div">
-                {date.format(
-                  `${timeFormat}${kind === "start" ? " [UTC]" : ""}`,
-                )}
+              >
+                {t("borrower.createMarket.policy.periodic.windowSegment", {
+                  duration: schedule.windowCompact,
+                })}
               </Typography>
-              {showDates && (
-                <Typography
-                  variant="text4"
-                  component="div"
-                  color={COLORS.santasGrey}
-                >
-                  {date.format("D MMM YYYY")}
-                </Typography>
-              )}
-              {kind === "next" && (
-                <Typography
-                  variant="text4"
-                  component="div"
-                  color={COLORS.blueRibbon}
-                >
-                  {t("borrower.createMarket.policy.periodic.nextWindow")}
-                </Typography>
-              )}
+              <Typography
+                sx={{
+                  fontSize: "11px",
+                  lineHeight: "14px",
+                  fontWeight: 500,
+                  color: COLORS.manate,
+                  textAlign: "center",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {t("borrower.createMarket.policy.periodic.closedSegment", {
+                  duration: schedule.closedCompact,
+                })}
+              </Typography>
+              <Typography
+                sx={{
+                  fontSize: "11px",
+                  lineHeight: "14px",
+                  fontWeight: 500,
+                  color: COLORS.ultramarineBlue,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {t("borrower.createMarket.policy.periodic.windowSegment", {
+                  duration: schedule.windowCompact,
+                })}
+              </Typography>
+              <Typography
+                sx={{
+                  fontSize: "11px",
+                  lineHeight: "14px",
+                  fontWeight: 500,
+                  color: COLORS.manate,
+                  textAlign: "center",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {t("borrower.createMarket.policy.periodic.closedSegment", {
+                  duration: schedule.closedCompact,
+                })}
+              </Typography>
             </Box>
-          ))}
-        </Box>
-      </Box>
+
+            {/* 2-cycle horizontal 6px track */}
+            <Box
+              aria-hidden
+              sx={{
+                display: "flex",
+                width: "100%",
+                height: "6px",
+                gap: "2px",
+              }}
+            >
+              {[0, 1].map((cycle) => (
+                <Box
+                  key={cycle}
+                  sx={{
+                    display: "flex",
+                    width: "50%",
+                    height: "6px",
+                    gap: "2px",
+                  }}
+                >
+                  <Box
+                    sx={{
+                      width: `${schedule.openFraction * 100}%`,
+                      height: "6px",
+                      borderRadius: "3px",
+                      backgroundColor: COLORS.ultramarineBlue,
+                    }}
+                  />
+                  <Box
+                    sx={{
+                      width: `${(1 - schedule.openFraction) * 100}%`,
+                      height: "6px",
+                      borderRadius: "3px",
+                      backgroundColor: COLORS.whiteLilac,
+                    }}
+                  />
+                </Box>
+              ))}
+            </Box>
+
+            {/* 3 cycle start timestamps: each aligned under its segment start, middle centered */}
+            <Box
+              aria-hidden
+              sx={{
+                position: "relative",
+                width: "100%",
+                height: "20px",
+              }}
+            >
+              <Typography
+                sx={{
+                  position: "absolute",
+                  left: 0,
+                  top: 0,
+                  fontSize: "12px",
+                  lineHeight: "20px",
+                  fontWeight: 500,
+                  color: COLORS.blackRock,
+                  opacity: 0.8,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {formatShortPeriodicWindowDate(schedule.start)}
+              </Typography>
+              <Typography
+                sx={{
+                  position: "absolute",
+                  left: "50%",
+                  top: 0,
+                  transform: "translateX(-50%)",
+                  fontSize: "12px",
+                  lineHeight: "20px",
+                  fontWeight: 500,
+                  color: COLORS.blackRock,
+                  opacity: 0.8,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {formatShortPeriodicWindowDate(schedule.secondStart)}
+              </Typography>
+              <Typography
+                sx={{
+                  position: "absolute",
+                  right: 0,
+                  top: 0,
+                  fontSize: "12px",
+                  lineHeight: "20px",
+                  fontWeight: 500,
+                  color: COLORS.blackRock,
+                  opacity: 0.8,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {formatShortPeriodicWindowDate(schedule.thirdStart)}
+              </Typography>
+            </Box>
+          </Box>
+
+          {/* Plain-English summary sentence */}
+          <Typography
+            sx={{
+              fontSize: "12px",
+              lineHeight: "20px",
+              fontWeight: 500,
+              color: COLORS.manate,
+            }}
+          >
+            {t("borrower.createMarket.policy.periodic.summarySentence", {
+              window: schedule.windowLong,
+              period: schedule.periodLong,
+              start: dayjs
+                .unix(schedule.start)
+                .utc()
+                .format("D MMM YYYY, HH:mm [UTC]"),
+            })}
+          </Typography>
+        </>
+      ) : (
+        <>
+          <Box
+            aria-hidden
+            sx={{
+              width: "100%",
+              height: "6px",
+              borderRadius: "3px",
+              backgroundColor: COLORS.whiteLilac,
+              marginTop: "20px",
+            }}
+          />
+          <Typography
+            sx={{
+              fontSize: "11px",
+              lineHeight: "16px",
+              fontWeight: 500,
+              color: COLORS.manate,
+              marginTop: "24px",
+            }}
+          >
+            {t(
+              hasErrors
+                ? "borrower.createMarket.policy.periodic.fixFieldsToPreview"
+                : "borrower.createMarket.policy.periodic.fillFieldsToPreview",
+            )}
+          </Typography>
+        </>
+      )}
     </Box>
   )
 }

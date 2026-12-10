@@ -91,6 +91,10 @@ jest.mock("@/hooks/wrapper/useWrapperForMarket", () => ({
   }),
 }))
 
+jest.mock("@/hooks/useVerifiedOnlyMarkets", () => ({
+  useVerifiedOnlyMarkets: () => () => false,
+}))
+
 jest.mock("@/components/MarketHeader", () => ({ MarketHeader: () => null }))
 jest.mock(
   "@/app/[locale]/lender/market/[address]/components/SwitchChainAlert",

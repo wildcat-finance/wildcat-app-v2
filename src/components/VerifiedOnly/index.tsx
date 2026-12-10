@@ -6,8 +6,12 @@ import { Box, Button, Typography } from "@mui/material"
 import { useTranslation } from "react-i18next"
 
 import { FilterSwitch } from "@/components/FilterSwitch"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { useAppDispatch } from "@/store/hooks"
-import { setLenderKycDialogOpen } from "@/store/slices/lenderKycDialogSlice/lenderKycDialogSlice"
+import {
+  setLenderKycConnectRequested,
+  setLenderKycDialogOpen,
+} from "@/store/slices/lenderKycDialogSlice/lenderKycDialogSlice"
 import { COLORS } from "@/theme/colors"
 import { LenderMarketAction } from "@/utils/marketOnboarding"
 
@@ -92,11 +96,16 @@ const stopRowNavigation = (event: MouseEvent) => {
 
 export const useOpenVerificationDialog = () => {
   const dispatch = useAppDispatch()
+  const verification = useLenderVerificationStatus()
 
   return (event?: MouseEvent) => {
     event?.preventDefault()
     event?.stopPropagation()
-    dispatch(setLenderKycDialogOpen(true))
+    dispatch(
+      verification
+        ? setLenderKycDialogOpen(true)
+        : setLenderKycConnectRequested(true),
+    )
   }
 }
 

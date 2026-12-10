@@ -1,11 +1,12 @@
 import * as React from "react"
 
-import { Box, Button, Divider, Typography } from "@mui/material"
+import { Box, Button, Divider, Tooltip, Typography } from "@mui/material"
 import {
   PeriodicAprSettlementStatus,
   HooksKind,
   MarketVersion,
 } from "@wildcatfi/wildcat-sdk"
+import humanizeDuration from "humanize-duration"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
 
@@ -20,7 +21,9 @@ import { getMarketAprCopy } from "@/components/market-implementation-variants"
 import { MarketMoreMenu } from "@/components/MarketMoreMenu"
 import { MarketTelegramButton } from "@/components/MarketTelegramButton"
 import { PeriodicNoticeBanner } from "@/components/PeriodicNoticeBanner"
+import { PeriodicWithdrawalWindowBanner } from "@/components/PeriodicWithdrawalWindowBanner"
 import { TransactionBlock } from "@/components/TransactionBlock"
+import { TransactionBlockRow } from "@/components/TransactionBlock/interface"
 import { EXTERNAL_LINKS } from "@/constants/external-links"
 import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
 import { useLivePeriodicNowSeconds } from "@/hooks/useLiveNowSeconds"
@@ -46,6 +49,10 @@ import {
 } from "@/utils/marketCapabilities"
 import { getAprChangeError } from "@/utils/marketParameterChanges"
 import { getPendingPeriodicAprChange } from "@/utils/periodicApr"
+import {
+  formatShortPeriodicWindowDateUtc,
+  getPeriodicWindowTiming,
+} from "@/utils/periodicWithdrawalWindow"
 
 import { MarketTransactionsProps } from "./interface"
 import { MarketTxContainer, MarketTxUpperButtonsContainer } from "./style"
@@ -289,6 +296,224 @@ export const MarketTransactions = ({
     })
   }
 
+  const periodicTiming = getPeriodicWindowTiming(market, nowSec)
+  const showPeriodicBorrowerPanel =
+    Boolean(market.periodicHooksConfig) &&
+    Boolean(periodicTiming) &&
+    !periodicTiming?.isTermClosed &&
+    !market.isClosed
+
+  const zeroAmount = market.underlyingToken.getAmount(0)
+  const gracePeriodLabel = humanizeDuration(
+    (market.delinquencyGracePeriod ?? 0) * 1000,
+    { largest: 1, round: true },
+  )
+
+  let periodicRepayRows: TransactionBlockRow[] | undefined
+  let periodicRepayFooter: React.ReactNode
+  if (showPeriodicBorrowerPanel && periodicTiming) {
+    if (periodicTiming.isOpen) {
+      const activeBatch = withdrawals?.activeWithdrawal
+      const requestedInWindow = activeBatch?.normalizedTotalAmount ?? zeroAmount
+      const activeRequests = activeBatch?.requests ?? []
+      const activeLenderCount = new Set(
+        activeRequests.map((req) => req.address.toLowerCase()),
+      ).size
+      const reserves = market.totalAssets ?? zeroAmount
+      const keepReady = requestedInWindow.gt(reserves)
+        ? requestedInWindow.sub(reserves)
+        : zeroAmount
+
+      periodicRepayRows = [
+        {
+          label: t("marketDetails.borrower.periodicWindow.requestedInWindow"),
+          value: formatTokenWithCommas(requestedInWindow, { withSymbol: true }),
+          subvalue:
+            activeLenderCount > 0
+              ? t("marketDetails.borrower.periodicWindow.lendersCount", {
+                  count: activeLenderCount,
+                })
+              : undefined,
+        },
+        {
+          label: t("marketDetails.borrower.periodicWindow.newRequests"),
+          value: String(activeRequests.length),
+        },
+      ]
+
+      periodicRepayFooter = (
+        <Tooltip
+          arrow
+          placement="right"
+          title={t("marketDetails.borrower.periodicWindow.keepReadyTooltip", {
+            gracePeriod: gracePeriodLabel,
+          })}
+        >
+          <Box
+            sx={{
+              width: "100%",
+              boxSizing: "border-box",
+              backgroundColor: COLORS.whiteSmoke,
+              borderRadius: "10px",
+              padding: "10px 12px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "12px",
+              cursor: "default",
+            }}
+          >
+            <Box sx={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+              <Typography
+                sx={{
+                  fontSize: "13px",
+                  lineHeight: "18px",
+                  fontWeight: 500,
+                  color: COLORS.blackRock,
+                }}
+              >
+                {periodicTiming.currentWindowEnd !== undefined
+                  ? t("marketDetails.borrower.periodicWindow.keepReadyBy", {
+                      date: formatShortPeriodicWindowDateUtc(
+                        periodicTiming.currentWindowEnd,
+                      ),
+                    })
+                  : t("marketDetails.borrower.periodicWindow.keepReady")}
+              </Typography>
+              <Typography
+                sx={{
+                  fontSize: "11px",
+                  lineHeight: "16px",
+                  fontWeight: 500,
+                  color: COLORS.manate,
+                }}
+              >
+                {t(
+                  "marketDetails.borrower.periodicWindow.requestedMinusReserves",
+                )}
+              </Typography>
+            </Box>
+            <Typography
+              sx={{
+                fontSize: "13px",
+                lineHeight: "20px",
+                fontWeight: 600,
+                color: COLORS.blackRock,
+                whiteSpace: "nowrap",
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              {formatTokenWithCommas(keepReady, { withSymbol: true })}
+            </Typography>
+          </Box>
+        </Tooltip>
+      )
+    } else {
+      const expiredBatches = withdrawals?.expiredPendingWithdrawals ?? []
+      const requestedLast = expiredBatches.reduce(
+        (acc, batch) => acc.add(batch.normalizedTotalAmount),
+        zeroAmount,
+      )
+      const paidOutLast = expiredBatches.reduce(
+        (acc, batch) => acc.add(batch.normalizedAmountPaid),
+        zeroAmount,
+      )
+      const stillOwed = withdrawals?.expiredWithdrawalsTotalOwed ?? zeroAmount
+      const lastLenderCount = new Set(
+        expiredBatches.flatMap((batch) =>
+          (batch.requests ?? []).map((req) => req.address.toLowerCase()),
+        ),
+      ).size
+
+      periodicRepayRows = [
+        {
+          label: t(
+            "marketDetails.borrower.periodicWindow.requestedInLastWindow",
+          ),
+          value: formatTokenWithCommas(requestedLast, { withSymbol: true }),
+          subvalue:
+            lastLenderCount > 0
+              ? t("marketDetails.borrower.periodicWindow.lendersCount", {
+                  count: lastLenderCount,
+                })
+              : undefined,
+        },
+        {
+          label: t("marketDetails.borrower.periodicWindow.paidOut"),
+          value: formatTokenWithCommas(paidOutLast, { withSymbol: true }),
+        },
+      ]
+
+      periodicRepayFooter = stillOwed.gt(0) ? (
+        <Box sx={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+          <Box
+            sx={{
+              width: "100%",
+              boxSizing: "border-box",
+              backgroundColor: "rgba(251, 237, 195, 0.55)",
+              border: `1px solid ${COLORS.oasis}`,
+              borderRadius: "10px",
+              padding: "10px 12px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "12px",
+            }}
+          >
+            <Box sx={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+              <Typography
+                sx={{
+                  fontSize: "13px",
+                  lineHeight: "18px",
+                  fontWeight: 500,
+                  color: COLORS.amberText,
+                }}
+              >
+                {t("marketDetails.borrower.periodicWindow.stillOwed")}
+              </Typography>
+              <Typography
+                sx={{
+                  fontSize: "11px",
+                  lineHeight: "16px",
+                  fontWeight: 500,
+                  color: COLORS.butteredRum,
+                }}
+              >
+                {t("marketDetails.borrower.periodicWindow.inWithdrawalQueue")}
+              </Typography>
+            </Box>
+            <Typography
+              sx={{
+                fontSize: "13px",
+                lineHeight: "20px",
+                fontWeight: 600,
+                color: COLORS.amberText,
+                whiteSpace: "nowrap",
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              {formatTokenWithCommas(stillOwed, { withSymbol: true })}
+            </Typography>
+          </Box>
+
+          <Typography
+            sx={{
+              fontSize: "11px",
+              lineHeight: "16px",
+              fontWeight: 500,
+              color: COLORS.manate,
+            }}
+          >
+            {t("marketDetails.borrower.periodicWindow.repayQueueHint", {
+              amount: formatTokenWithCommas(stillOwed, { withSymbol: true }),
+              gracePeriod: gracePeriodLabel,
+            })}
+          </Typography>
+        </Box>
+      ) : undefined
+    }
+  }
+
   return (
     <>
       {holdTheMarket && (
@@ -468,6 +693,16 @@ export const MarketTransactions = ({
           }
           asset={market.underlyingToken.symbol}
           warning={market.isIncurringPenalties || market.isDelinquent}
+          extraContent={
+            showPeriodicBorrowerPanel ? (
+              <PeriodicWithdrawalWindowBanner
+                market={market}
+                openSubtitleMode="closesAt"
+              />
+            ) : undefined
+          }
+          rows={periodicRepayRows}
+          footerContent={periodicRepayFooter}
         >
           {!disableRepay && (
             <RepayModal

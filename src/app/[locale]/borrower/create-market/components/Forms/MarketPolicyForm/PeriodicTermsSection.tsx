@@ -1,10 +1,12 @@
+import { useState } from "react"
+
 import {
   Box,
   Divider,
+  MenuItem,
+  Select,
   SvgIcon,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
   Typography,
 } from "@mui/material"
 import { DesktopDateTimePicker } from "@mui/x-date-pickers"
@@ -12,6 +14,7 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs"
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider"
 import { useTranslation } from "react-i18next"
 
+import DownArrowIcon from "@/assets/icons/downArrow_icon.svg"
 import ArrowLeftIcon from "@/assets/icons/sharpArrow_icon.svg"
 import { InputLabel } from "@/components/InputLabel"
 import { NumberTextField } from "@/components/NumberTextfield"
@@ -24,14 +27,15 @@ import { WithdrawalSchedulePreview } from "./WithdrawalSchedulePreview"
 import {
   PERIODIC_DURATION_UNIT_SECONDS,
   PERIODIC_DURATION_UNITS,
+  PeriodicDurationUnit,
 } from "../../../utils/units"
 
 const DURATION_DECIMAL_SCALE = 2
-const durationUnitLabels = {
+const durationUnitLabels: Record<PeriodicDurationUnit, string> = {
   Days: "common.units.days",
   Hours: "common.units.hours",
   Minutes: "common.units.minutes",
-} as const
+}
 
 const durationInputToSeconds = (
   value: number | undefined,
@@ -67,6 +71,52 @@ const DateCalendarArrowRight = () => (
   </SvgIcon>
 )
 
+const UnitSelectArrow = (props: { className?: string }) => (
+  <SvgIcon
+    {...props}
+    sx={{
+      fontSize: "14px",
+      pointerEvents: "none",
+      "& path": { fill: COLORS.manate },
+    }}
+  >
+    <DownArrowIcon />
+  </SvgIcon>
+)
+
+const inlineUnitSelectSx = {
+  fontSize: pxToRem(14),
+  lineHeight: lh(20, 14),
+  fontWeight: 500,
+  color: COLORS.blackRock,
+  borderRadius: "8px",
+  "&.MuiInputBase-root": {
+    border: "none !important",
+    backgroundColor: "transparent",
+    paddingRight: "0 !important",
+    "&:hover": {
+      border: "none !important",
+      backgroundColor: COLORS.whiteSmoke,
+    },
+    "&.Mui-focused": {
+      border: "none !important",
+      backgroundColor: COLORS.whiteSmoke,
+    },
+  },
+  "& .MuiSelect-select": {
+    padding: "4px 22px 4px 8px !important",
+    minHeight: "unset",
+    cursor: "pointer",
+  },
+  "& .MuiOutlinedInput-notchedOutline": {
+    border: "none !important",
+  },
+  "& .MuiSelect-icon": {
+    color: COLORS.manate,
+    right: "4px",
+  },
+}
+
 export const PeriodicTermsSection = ({
   form,
 }: Pick<MarketPolicyFormProps, "form">) => {
@@ -81,8 +131,14 @@ export const PeriodicTermsSection = ({
   const firstWithdrawalWindowStartWatch = watch("firstWithdrawalWindowStart")
   const periodDurationWatch = watch("periodDuration")
   const withdrawalWindowDurationWatch = watch("withdrawalWindowDuration")
-  const durationUnit = watch("periodicDurationUnit") ?? "Days"
-  const unitSeconds = PERIODIC_DURATION_UNIT_SECONDS[durationUnit]
+
+  // Each duration field manages its own display unit independently (e.g. period in days, window in hours).
+  const [periodUnit, setPeriodUnit] = useState<PeriodicDurationUnit>("Days")
+  const [windowUnit, setWindowUnit] = useState<PeriodicDurationUnit>("Hours")
+
+  const periodUnitSeconds = PERIODIC_DURATION_UNIT_SECONDS[periodUnit]
+  const windowUnitSeconds = PERIODIC_DURATION_UNIT_SECONDS[windowUnit]
+
   const hasScheduleErrors = Boolean(
     errors.firstWithdrawalWindowStart ||
       errors.periodDuration ||
@@ -93,69 +149,37 @@ export const PeriodicTermsSection = ({
     <Box sx={{ containerType: "inline-size", containerName: "schedule" }}>
       <Divider sx={{ margin: "28px 0" }} />
 
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: "16px",
-        }}
-      >
-        <Typography variant="text1" component="div">
-          {t("borrower.createMarket.policy.periodic.sectionTitle")}
-        </Typography>
+      <Typography variant="text2" component="div" color={COLORS.blackRock}>
+        {t("borrower.createMarket.policy.periodic.sectionTitle")}
+      </Typography>
 
-        <ToggleButtonGroup
-          aria-label={t("borrower.createMarket.policy.periodic.durationUnits")}
-          exclusive
-          size="small"
-          value={durationUnit}
-          onChange={(_, next) => {
-            if (next) {
-              setValue("periodicDurationUnit", next, { shouldTouch: true })
-            }
-          }}
-          sx={{
-            "& .MuiToggleButton-root": {
-              textTransform: "none",
-              padding: "2px 12px",
-              border: `1px solid ${COLORS.whiteLilac}`,
-              color: COLORS.santasGrey,
-              "&.Mui-selected": {
-                backgroundColor: COLORS.blueRibbon01,
-                color: COLORS.ultramarineBlue,
-              },
-            },
-          }}
-        >
-          {PERIODIC_DURATION_UNITS.map((unit) => (
-            <ToggleButton key={unit} value={unit}>
-              {t(durationUnitLabels[unit])}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
-      </Box>
+      <WithdrawalSchedulePreview
+        firstWithdrawalWindowStart={firstWithdrawalWindowStartWatch}
+        periodDuration={periodDurationWatch}
+        withdrawalWindowDuration={withdrawalWindowDurationWatch}
+        hasErrors={hasScheduleErrors}
+      />
+
       <Box
         sx={{
           display: "grid",
           gridTemplateColumns: "1fr",
           alignItems: "start",
-          gap: "20px 16px",
+          gap: "20px 12px",
           marginTop: "20px",
           "& > *": { minWidth: 0 },
           "@container schedule (min-width: 480px)": {
             gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
             "& > :first-of-type": { gridColumn: "1 / -1" },
           },
-          "@container schedule (min-width: 720px)": {
-            gridTemplateColumns: "minmax(0, 1.4fr) repeat(2, minmax(0, 1fr))",
+          "@container schedule (min-width: 640px)": {
+            gridTemplateColumns: "minmax(0, 1.25fr) repeat(2, minmax(0, 1fr))",
             "& > :first-of-type": { gridColumn: "auto" },
           },
         }}
       >
         <InputLabel
-          label={t("borrower.createMarket.policy.periodic.firstOpening")}
+          label={t("borrower.createMarket.policy.periodic.firstOpeningUtc")}
           tooltipText={t(
             "marketParameters.periodicTerm.firstWindowStartTooltip",
           )}
@@ -165,7 +189,7 @@ export const PeriodicTermsSection = ({
               label={t(
                 "borrower.createMarket.policy.periodic.firstWindowStart.placeholder",
               )}
-              format="DD MMM YYYY, HH:mm"
+              format="D MMM YYYY, HH:mm"
               value={
                 firstWithdrawalWindowStartWatch
                   ? dayjs.unix(firstWithdrawalWindowStartWatch).utc()
@@ -214,7 +238,11 @@ export const PeriodicTermsSection = ({
                   sx: {
                     width: "100%",
                     "&.MuiFormControl-root.MuiTextField-root": {
-                      border: `1px solid ${COLORS.whiteLilac}`,
+                      border: `1px solid ${
+                        errors.firstWithdrawalWindowStart
+                          ? COLORS.wildWatermelon
+                          : COLORS.whiteLilac
+                      }`,
                       borderRadius: "12px",
                     },
 
@@ -224,6 +252,7 @@ export const PeriodicTermsSection = ({
                       lineHeight: lh(20, 14),
                       fontWeight: 500,
                       backgroundColor: "transparent",
+                      border: "none",
 
                       "&:before, &:after": {
                         display: "none",
@@ -239,15 +268,16 @@ export const PeriodicTermsSection = ({
                   error: Boolean(errors.firstWithdrawalWindowStart),
                   inputProps: {
                     "aria-label": t(
-                      "borrower.createMarket.policy.periodic.firstOpening",
+                      "borrower.createMarket.policy.periodic.firstOpeningUtc",
                     ),
                   },
                   FormHelperTextProps: {
                     sx: {
-                      color: "wildWatermelon",
+                      color: COLORS.wildWatermelon,
                       fontSize: pxToRem(11),
                       lineHeight: lh(16, 11),
                       letterSpacing: "normal",
+                      marginLeft: 0,
                     },
                   },
                 },
@@ -265,19 +295,39 @@ export const PeriodicTermsSection = ({
           <NumberTextField
             sx={{ width: "100%" }}
             label={t("borrower.createMarket.policy.periodic.everyPeriod")}
-            value={secondsToDurationInput(periodDurationWatch, unitSeconds)}
+            value={secondsToDurationInput(
+              periodDurationWatch,
+              periodUnitSeconds,
+            )}
             error={Boolean(errors.periodDuration)}
             helperText={errors.periodDuration?.message}
             decimalScale={DURATION_DECIMAL_SCALE}
             endAdornment={
-              <Typography variant="text2" sx={{ color: COLORS.santasGrey }}>
-                {t(durationUnitLabels[durationUnit])}
-              </Typography>
+              <Select
+                variant="standard"
+                disableUnderline
+                size="small"
+                IconComponent={UnitSelectArrow}
+                value={periodUnit}
+                onChange={(e) =>
+                  setPeriodUnit(e.target.value as PeriodicDurationUnit)
+                }
+                aria-label={t(
+                  "borrower.createMarket.policy.periodic.periodUnitLabel",
+                )}
+                sx={inlineUnitSelectSx}
+              >
+                {PERIODIC_DURATION_UNITS.map((unit) => (
+                  <MenuItem key={unit} value={unit}>
+                    {t(durationUnitLabels[unit]).toLowerCase()}
+                  </MenuItem>
+                ))}
+              </Select>
             }
             onValueChange={(values) => {
               setValue(
                 "periodDuration",
-                durationInputToSeconds(values.floatValue, unitSeconds),
+                durationInputToSeconds(values.floatValue, periodUnitSeconds),
                 {
                   shouldTouch: true,
                   shouldValidate: true,
@@ -298,20 +348,37 @@ export const PeriodicTermsSection = ({
             label={t("borrower.createMarket.policy.periodic.requestWindow")}
             value={secondsToDurationInput(
               withdrawalWindowDurationWatch,
-              unitSeconds,
+              windowUnitSeconds,
             )}
             error={Boolean(errors.withdrawalWindowDuration)}
             helperText={errors.withdrawalWindowDuration?.message}
             decimalScale={DURATION_DECIMAL_SCALE}
             endAdornment={
-              <Typography variant="text2" sx={{ color: COLORS.santasGrey }}>
-                {t(durationUnitLabels[durationUnit])}
-              </Typography>
+              <Select
+                variant="standard"
+                disableUnderline
+                size="small"
+                IconComponent={UnitSelectArrow}
+                value={windowUnit}
+                onChange={(e) =>
+                  setWindowUnit(e.target.value as PeriodicDurationUnit)
+                }
+                aria-label={t(
+                  "borrower.createMarket.policy.periodic.windowUnitLabel",
+                )}
+                sx={inlineUnitSelectSx}
+              >
+                {PERIODIC_DURATION_UNITS.map((unit) => (
+                  <MenuItem key={unit} value={unit}>
+                    {t(durationUnitLabels[unit]).toLowerCase()}
+                  </MenuItem>
+                ))}
+              </Select>
             }
             onValueChange={(values) => {
               setValue(
                 "withdrawalWindowDuration",
-                durationInputToSeconds(values.floatValue, unitSeconds),
+                durationInputToSeconds(values.floatValue, windowUnitSeconds),
                 {
                   shouldTouch: true,
                   shouldValidate: true,
@@ -321,12 +388,6 @@ export const PeriodicTermsSection = ({
           />
         </InputLabel>
       </Box>
-      <WithdrawalSchedulePreview
-        firstWithdrawalWindowStart={firstWithdrawalWindowStartWatch}
-        periodDuration={periodDurationWatch}
-        withdrawalWindowDuration={withdrawalWindowDurationWatch}
-        hasErrors={hasScheduleErrors}
-      />
     </Box>
   )
 }

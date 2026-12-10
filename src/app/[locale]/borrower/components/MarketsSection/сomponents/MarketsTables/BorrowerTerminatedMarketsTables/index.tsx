@@ -19,6 +19,7 @@ import {
 } from "@/components/AdsBanners/adsHelpers"
 import { AprChip } from "@/components/AprChip"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
+import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
 import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
 import { ROUTES } from "@/routes"
 import { statusComparator, tokenAmountComparator } from "@/utils/comparators"
@@ -47,11 +48,14 @@ export type BorrowerTerminatedMarketsTableModel = {
   borrowable: TokenAmount
   withdrawalBatchDuration: number
   hasEverInteracted: boolean
+  verifiedOnly: boolean
 }
 
 export const BorrowerTerminatedMarketsTables = ({
   marketAccounts,
   isLoading,
+  isVerifiedOnly,
+  verifiedOnly,
   filters,
 }: MarketsTablesProps) => {
   const { t } = useTranslation()
@@ -87,6 +91,7 @@ export const BorrowerTerminatedMarketsTables = ({
         debt: getMarketTotalDebt(market),
         withdrawalBatchDuration,
         hasEverInteracted: account.hasEverInteracted,
+        verifiedOnly: isVerifiedOnly(market),
       }
     })
 
@@ -134,6 +139,7 @@ export const BorrowerTerminatedMarketsTables = ({
           >
             {params.value}
           </Typography>
+          {params.row.verifiedOnly && <VerifiedOnlyChip />}
         </Link>
       ),
     },
@@ -299,8 +305,16 @@ export const BorrowerTerminatedMarketsTables = ({
         assetFilter={filters.assetFilter}
         statusFilter={filters.statusFilter}
         showNoFilteredMarkets
-        noMarketsTitle={t("marketList.shared.noMarkets.closed.title")}
-        noMarketsSubtitle={t("marketList.shared.noMarkets.closed.subtitle")}
+        noMarketsTitle={
+          verifiedOnly
+            ? t("marketDetails.lender.kyc.noVerifiedMarkets")
+            : t("marketList.shared.noMarkets.closed.title")
+        }
+        noMarketsSubtitle={
+          verifiedOnly
+            ? undefined
+            : t("marketList.shared.noMarkets.closed.subtitle")
+        }
       >
         <DataGrid
           disableVirtualization

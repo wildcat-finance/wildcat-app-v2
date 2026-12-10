@@ -6,7 +6,10 @@ import { usePathname } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import { useAccount } from "wagmi"
 
-import { useLenderKycTermsOutdated } from "@/app/[locale]/lender/hooks/useLenderKyc"
+import {
+  useLenderKycEntryAvailable,
+  useLenderKycTermsOutdated,
+} from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { useLenderKycStatusDot } from "@/app/[locale]/lender/hooks/useLenderKycStatusDot"
 import { StatusDot } from "@/components/StatusDot"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
@@ -108,12 +111,15 @@ export const Footer = ({
       : t("lender.kyc.sidebar.verified")
   }
   const { chainId } = useSelectedNetwork()
+  const kycEntryAvailable = useLenderKycEntryAvailable()
   const kycStatusDot = useLenderKycStatusDot(
-    verification && verification !== "verified" ? address : undefined,
+    isMobile && kycEntryAvailable ? address : undefined,
     chainId,
   )
   const handleOpenKycDialog = () => dispatch(setLenderKycDialogOpen(true))
-  const kycDot = kycStatusDot && <StatusDot {...kycStatusDot} />
+  const kycDot = verification !== "verified" && kycStatusDot && (
+    <StatusDot {...kycStatusDot} />
+  )
 
   const COMMIT_INFO = getCommitInfo(isMobile)
 

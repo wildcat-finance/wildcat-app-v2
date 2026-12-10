@@ -6,7 +6,6 @@ import {
   KycMasks,
   kycRoleProviderV2Abi,
   type Market,
-  type MarketAccount,
   type SupportedChainId,
 } from "@wildcatfi/wildcat-sdk"
 import { usePublicClient } from "wagmi"
@@ -18,21 +17,21 @@ import {
 
 export function useVerifiedOnlyMarkets(
   chainId: SupportedChainId,
-  accounts: readonly MarketAccount[],
+  markets: readonly Market[],
 ) {
   const client = usePublicClient({ chainId })
   const policies = useMemo(
     () =>
       [
         ...new Set(
-          accounts.flatMap(({ market }) =>
+          markets.flatMap((market) =>
             market.chainId === chainId
               ? getMarketKycPolicyAddresses(market)
               : [],
           ),
         ),
       ].sort(),
-    [accounts, chainId],
+    [markets, chainId],
   )
   const { data } = useQuery({
     queryKey: ["verifiedMarketPolicies", chainId, policies],

@@ -133,3 +133,18 @@ export const SomaLinkSx = {
   textUnderlinePosition: "from-font",
   textDecorationThickness: "from-font",
 }
+
+export const PendingCardButtonSx = {
+  position: "absolute",
+  inset: 0,
+  zIndex: 1,
+  borderRadius: "inherit",
+  color: COLORS.white,
+  "&:hover": {
+    backgroundColor: "rgba(255, 255, 255, 0.06)",
+  },
+  "&.Mui-focusVisible": {
+    outline: `2px solid ${COLORS.white}`,
+    outlineOffset: "-2px",
+  },
+}

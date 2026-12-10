@@ -37,6 +37,7 @@ import { useMarketMla } from "@/hooks/useMarketMla"
 import { useMarketSummary } from "@/hooks/useMarketSummary"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
 import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { useWrapperForMarket } from "@/hooks/wrapper/useWrapperForMarket"
 import { ROUTES } from "@/routes"
 import { useAppDispatch } from "@/store/hooks"
@@ -96,6 +97,11 @@ export default function MarketDetails({
     address,
     chainId: marketChainId,
   })
+  const policyMarkets = React.useMemo(() => (market ? [market] : []), [market])
+  const isVerifiedOnly = useVerifiedOnlyMarkets(
+    market?.chainId ?? targetChainId,
+    policyMarkets,
+  )
   const performanceContext = {
     address: market?.address ?? address,
     chainId: market?.chainId ?? marketChainId,
@@ -341,7 +347,11 @@ export default function MarketDetails({
   return (
     <Box sx={MarketPageContainer}>
       <Box sx={MarketPageContainer}>
-        <MarketHeader market={market} variant="borrower" />
+        <MarketHeader
+          market={market}
+          variant="borrower"
+          verifiedOnly={isVerifiedOnly(market)}
+        />
         {isDifferentChain && (
           <SwitchChainAlert desiredChainId={market?.chainId} />
         )}

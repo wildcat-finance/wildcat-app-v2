@@ -30,6 +30,12 @@ export type OtherMarketsTableModel = {
   debt: TokenAmount | undefined
   capacity: TokenAmount
   apr: number
+  isRevolving?: boolean
+  maxAprBips?: number
+  periodicSchedule?: {
+    withdrawalWindowDuration: number
+    periodDuration: number
+  }
   withdrawalBatchDuration: number
   onboardingMode: MarketOnboardingMode | undefined
   depositStatus: DepositStatus

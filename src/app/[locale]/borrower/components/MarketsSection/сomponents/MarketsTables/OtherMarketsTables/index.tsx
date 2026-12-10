@@ -25,6 +25,7 @@ import { BorrowerProfileChip } from "@/components/BorrowerProfileChip"
 import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
 import { TablePagination } from "@/components/TablePagination"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
+import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
 import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
 import { ROUTES } from "@/routes"
 import { BorrowerMarketDashboardTabs } from "@/store/slices/borrowerDashboardSlice/borrowerDashboardSlice"
@@ -67,12 +68,15 @@ export type OtherMarketsTableModel = {
   withdrawalBatchDuration: number
   onboardingMode: MarketOnboardingMode | undefined
   borrowable: TokenAmount
+  verifiedOnly: boolean
 }
 
 export const OtherMarketsTables = ({
   marketAccounts,
   onboardingByMarket,
   isLoading,
+  isVerifiedOnly,
+  verifiedOnly,
   filters,
   tab,
 }: MarketsTablesProps & {
@@ -140,6 +144,7 @@ export const OtherMarketsTables = ({
           market.address,
           onboardingByMarket,
         ),
+        verifiedOnly: isVerifiedOnly(market),
       }
     },
   )
@@ -260,8 +265,17 @@ export const OtherMarketsTables = ({
             justifyContent: "flex-start",
           }}
         >
-          <Box minWidth="170px">
+          <Box
+            sx={{
+              minWidth: "170px",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "flex-start",
+              gap: "4px",
+            }}
+          >
             <MarketTypeChip type="table" {...params.value} />
+            {params.row.verifiedOnly && <VerifiedOnlyChip />}
           </Box>
         </Link>
       ),
@@ -466,8 +480,13 @@ export const OtherMarketsTables = ({
   const isDefaultedTab = tab === BorrowerMarketDashboardTabs.OTHER_DEFAULTED
 
   let noMarketsTitle = t("marketList.lender.explore.noMarkets.title")
-  let noMarketsSubtitle = t("marketList.lender.explore.noMarkets.subtitle")
-  if (isDefaultedTab && isDefaultsError) {
+  let noMarketsSubtitle: string | undefined = t(
+    "marketList.lender.explore.noMarkets.subtitle",
+  )
+  if (verifiedOnly) {
+    noMarketsTitle = t("marketDetails.lender.kyc.noVerifiedMarkets")
+    noMarketsSubtitle = undefined
+  } else if (isDefaultedTab && isDefaultsError) {
     noMarketsTitle = t("marketDetails.defaults.unavailable.title")
     noMarketsSubtitle = t("marketDetails.defaults.unavailable.subtitle")
   } else if (isDefaultedTab) {
@@ -487,7 +506,14 @@ export const OtherMarketsTables = ({
 
   useEffect(() => {
     setPaginationModel((prevState) => ({ ...prevState, page: 0 }))
-  }, [tab, assetFilter, statusFilter, nameFilter, withdrawalCycleFilter])
+  }, [
+    tab,
+    assetFilter,
+    statusFilter,
+    nameFilter,
+    withdrawalCycleFilter,
+    verifiedOnly,
+  ])
 
   return (
     <Box

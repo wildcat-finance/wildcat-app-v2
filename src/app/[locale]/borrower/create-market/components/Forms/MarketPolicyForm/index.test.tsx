@@ -16,7 +16,15 @@ jest.mock("@/assets/icons/arrowLeft_icon.svg", () => ({
   default: () => null,
 }))
 jest.mock("@/hooks/useEthersSigner", () => ({
-  useEthersProvider: () => ({ publicClient: { multicall: mockMulticall } }),
+  useEthersProvider: () => ({
+    publicClient: {
+      getBlockNumber: async () => 5n,
+      multicall: (request: { contracts: { functionName: string }[] }) =>
+        request.contracts[0]?.functionName === "slotReclamationEnabled"
+          ? Promise.resolve([true, 0n])
+          : mockMulticall(request),
+    },
+  }),
 }))
 jest.mock("@/hooks/useSelectedNetwork", () => ({
   useSelectedNetwork: () => ({ chainId: 11155111 }),

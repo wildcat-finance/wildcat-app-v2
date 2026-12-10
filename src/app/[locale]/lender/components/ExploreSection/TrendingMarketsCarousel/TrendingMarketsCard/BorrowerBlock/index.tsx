@@ -9,7 +9,7 @@ import { MarketStatusAndTermChip } from "@/components/@extended/MarketStatusAndT
 import { BorrowerProfileChip } from "@/components/BorrowerProfileChip"
 import { NetworkIcon } from "@/components/NetworkIcon"
 import { COLORS } from "@/theme/colors"
-import { buildBorrowerProfileHref } from "@/utils/formatters"
+import { buildBorrowerProfileHref, formatBps } from "@/utils/formatters"
 import { getMarketStatusChip } from "@/utils/marketStatus"
 
 import { SupplyProgressFillStyle, SupplyProgressTrackStyle } from "../style"
@@ -27,6 +27,8 @@ export type TrendingMarketDetailsProps = {
   status: ReturnType<typeof getMarketStatusChip>
   termLabel: string
   isMobile: boolean
+  isRevolving?: boolean
+  currentAprBips?: number
 }
 
 const AssetChip = ({
@@ -81,6 +83,8 @@ export const TrendingMarketDetails = ({
   status,
   termLabel,
   isMobile,
+  isRevolving = false,
+  currentAprBips,
   // Keeping an explicit block avoids re-indenting this large JSX tree.
   // eslint-disable-next-line arrow-body-style
 }: TrendingMarketDetailsProps) => {
@@ -121,29 +125,63 @@ export const TrendingMarketDetails = ({
           marginTop: { xs: "5px", md: "3px" },
         }}
       >
-        <Typography
-          variant="mobText1"
-          sx={{
-            overflow: "hidden",
-            fontSize: { xs: "14px", md: "13px" },
-            fontWeight: 600,
-            lineHeight: { xs: "20px", md: "18px" },
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {marketHref ? (
-            <Link
-              href={marketHref}
-              style={{ color: "inherit", textDecoration: "none" }}
-            >
-              {marketName}
-            </Link>
-          ) : (
-            marketName
-          )}
-        </Typography>
-
+        <Box sx={{ display: "flex", flexDirection: "column" }}>
+          <Typography
+            variant="mobText1"
+            sx={{
+              overflow: "hidden",
+              fontSize: { xs: "14px", md: "13px" },
+              fontWeight: 600,
+              lineHeight: { xs: "20px", md: "18px" },
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {marketHref ? (
+              <Link
+                href={marketHref}
+                style={{ color: "inherit", textDecoration: "none" }}
+              >
+                {marketName}
+              </Link>
+            ) : (
+              marketName
+            )}
+          </Typography>
+          {currentAprBips !== undefined &&
+            (isRevolving ? (
+              <Typography
+                sx={{
+                  fontSize: "11px",
+                  lineHeight: "16px",
+                  fontWeight: 500,
+                  color: "#18AC64",
+                  fontVariantNumeric: "tabular-nums",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {t("marketList.lender.explore.aprNow", {
+                  apr: formatBps(currentAprBips),
+                })}
+              </Typography>
+            ) : (
+              <Typography
+                sx={{
+                  fontSize: "11px",
+                  lineHeight: "16px",
+                  fontWeight: 500,
+                  color: COLORS.blackRock,
+                  opacity: 0.8,
+                  fontVariantNumeric: "tabular-nums",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {t("marketList.lender.explore.aprShort", {
+                  apr: formatBps(currentAprBips),
+                })}
+              </Typography>
+            ))}
+        </Box>
         <Box
           sx={{
             display: "flex",

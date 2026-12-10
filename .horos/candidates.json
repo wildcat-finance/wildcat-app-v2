@@ -1,6 +1,6 @@
 {
   "counts": {
-    "bytes_asset": 218829,
+    "bytes_asset": 217420,
     "bytes_binary": 102801,
     "bytes_blob": 183457,
     "bytes_generated": 479755
@@ -581,14 +581,14 @@
       "path": "src/assets/icons/link_icon.svg"
     },
     {
-      "bytes": 3688,
+      "bytes": 3059,
       "category": "asset",
       "evidence": "svg root element in the first 4096 bytes",
       "grade": "candidate",
       "path": "src/assets/icons/logo_black.svg"
     },
     {
-      "bytes": 3688,
+      "bytes": 3059,
       "category": "asset",
       "evidence": "svg root element in the first 4096 bytes",
       "grade": "candidate",
@@ -637,7 +637,7 @@
       "path": "src/assets/icons/meta_icon.svg"
     },
     {
-      "bytes": 928,
+      "bytes": 270,
       "category": "asset",
       "evidence": "svg root element in the first 4096 bytes",
       "grade": "candidate",
@@ -768,6 +768,13 @@
       "evidence": "svg root element in the first 4096 bytes",
       "grade": "candidate",
       "path": "src/assets/icons/sharpArrow_icon.svg"
+    },
+    {
+      "bytes": 507,
+      "category": "asset",
+      "evidence": "svg root element in the first 4096 bytes",
+      "grade": "candidate",
+      "path": "src/assets/icons/shield_icon.svg"
     },
     {
       "bytes": 3699,

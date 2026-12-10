@@ -20,6 +20,8 @@ export type EarningsProjectionProps = {
   depositAmount: TokenAmount
   annualInterestBips: number
   underlyingToken: Token
+  /** When true, uses the variable/revolving post-deposit APR wording. */
+  isVariableApr?: boolean
 }
 
 const PERIODS = [
@@ -35,6 +37,7 @@ export const EarningsProjection = ({
   depositAmount,
   annualInterestBips,
   underlyingToken,
+  isVariableApr = false,
 }: EarningsProjectionProps) => {
   const { t } = useTranslation()
   const isEmpty = depositAmount.raw.isZero()
@@ -85,8 +88,22 @@ export const EarningsProjection = ({
           color={isMobile ? COLORS.manate : COLORS.blackRock}
           sx={{ opacity: isMobile ? 0.8 : 1 }}
         >
-          {t("marketDetails.lender.modals.deposit.projection.subtitle")}{" "}
-          <span style={{ textDecoration: "underline" }}>{aprFormatted}%</span>.
+          {isVariableApr ? (
+            t(
+              "marketDetails.lender.modals.deposit.projection.variableSubtitle",
+              {
+                apr: aprFormatted,
+              },
+            )
+          ) : (
+            <>
+              {t("marketDetails.lender.modals.deposit.projection.subtitle")}{" "}
+              <span style={{ textDecoration: "underline" }}>
+                {aprFormatted}%
+              </span>
+              .
+            </>
+          )}
         </Typography>
       </Box>
 
@@ -151,7 +168,11 @@ export const EarningsProjection = ({
         variant={isMobile ? "mobText4" : "text4"}
         sx={{ color: COLORS.manate }}
       >
-        {`* ${t("marketDetails.lender.modals.deposit.projection.disclaimer")}`}
+        {`* ${t(
+          isVariableApr
+            ? "marketDetails.lender.modals.deposit.projection.variableDisclaimer"
+            : "marketDetails.lender.modals.deposit.projection.disclaimer",
+        )}`}
       </Typography>
     </Box>
   )

@@ -383,10 +383,15 @@ export const MarketPolicyForm = ({
           )}
           {canSelectPolicies && capacity.data && (
             <Typography variant="text3" color={COLORS.blackRock07}>
-              {t("borrower.kyc.slotUse", {
-                used: capacity.data.used,
-                allowance: capacity.data.allowance,
-              })}
+              {t(
+                capacity.data.free > 0
+                  ? "borrower.kyc.slotUse"
+                  : "borrower.kyc.slotReuse",
+                {
+                  used: capacity.data.used,
+                  allowance: capacity.data.allowance,
+                },
+              )}
             </Typography>
           )}
           {capacity.isSuccess && !capacity.data.factoryApproved && (

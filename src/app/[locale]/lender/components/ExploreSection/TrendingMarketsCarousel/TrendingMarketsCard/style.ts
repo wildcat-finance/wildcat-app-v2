@@ -44,55 +44,26 @@ export const CardContentStyle = {
   display: "flex",
   flexDirection: "column",
   gap: { xs: "4px", md: 0 },
-  padding: { xs: 0, md: "12px 14px" },
+  padding: { xs: 0, md: "12px 14px 8px" },
 }
 
 export const MarketContainerStyle = {
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  width: "auto",
-  minHeight: "36px",
+  width: "100%",
+  boxSizing: "border-box",
+  minHeight: "34px",
   marginTop: "auto",
   marginLeft: 0,
   marginRight: 0,
   gap: "6px",
-  padding: { xs: "8px 12px", md: "7px 12px" },
-  borderRadius: { xs: "10px", md: "8px" },
+  padding: "7px 12px",
+  borderRadius: "10px",
   backgroundColor: COLORS.bunker,
   color: COLORS.white,
   textDecoration: "none",
   cursor: "pointer",
-}
-
-export const VerificationCtaStyle = {
-  width: "100%",
-  boxSizing: "border-box",
-  justifyContent: "space-between",
-  padding: "4px 12px",
-  border: "none",
-  borderRadius: "10px",
-  font: "inherit",
-  textAlign: "left",
-}
-
-export const VerificationPendingCtaStyle = {
-  justifyContent: "space-between",
-  padding: "8px 12px",
-  borderRadius: "10px",
-  backgroundColor: COLORS.athensGrey,
-  cursor: "default",
-}
-
-export const VerificationPendingMobileCtaStyle = {
-  padding: "4px 12px",
-  backgroundColor: COLORS.whiteSmoke,
-}
-
-export const CtaAprColumnStyle = {
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "flex-start",
 }
 
 export const SupplyProgressTrackStyle = {

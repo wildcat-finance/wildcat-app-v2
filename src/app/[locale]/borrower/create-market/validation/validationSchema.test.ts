@@ -305,7 +305,7 @@ describe("periodic term validation", () => {
         }),
       ).toContainEqual({
         path: "withdrawalWindowDuration",
-        message: "Withdrawal window must be shorter than the withdrawal period",
+        message: "Can't be longer than the period (6 minutes)",
       })
     },
   )
@@ -325,13 +325,16 @@ describe("periodic term validation", () => {
     )
   })
 
-  it("allows a past timestamp to anchor the recurring schedule", () => {
+  it("rejects a start date in the past", () => {
     expect(
       getPeriodicTermIssues({
         ...validPeriodicTerms,
-        firstWithdrawalWindowStart: now - 31_536_000,
+        firstWithdrawalWindowStart: now - 60,
       }),
-    ).toEqual([])
+    ).toContainEqual({
+      path: "firstWithdrawalWindowStart",
+      message: "Start date is in the past",
+    })
   })
 
   it("requires all schedule values during full-form validation", () => {

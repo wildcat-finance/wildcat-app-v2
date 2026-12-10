@@ -4,7 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import * as React from "react"
 
 import { Box, Collapse, Fade, Skeleton, Typography } from "@mui/material"
-import { HooksKind, Market, MarketAccount } from "@wildcatfi/wildcat-sdk"
+import {
+  DepositStatus,
+  HooksKind,
+  Market,
+  MarketAccount,
+} from "@wildcatfi/wildcat-sdk"
 import { useTranslation } from "react-i18next"
 import { formatUnits } from "viem"
 
@@ -24,7 +29,11 @@ import { isStale } from "@/lib/destinations/freshness"
 import { toHuman } from "@/lib/protocol-stats/format"
 import { COLORS } from "@/theme/colors"
 import { formatBps, formatCompactNumber, trimAddress } from "@/utils/formatters"
-import { getDisplayLenderAprBips } from "@/utils/marketApr"
+import {
+  getDisplayLenderAprBips,
+  isRevolvingAprMarket,
+} from "@/utils/marketApr"
+import { acceptsKycForDeposit } from "@/utils/marketCapabilities"
 import { compareByCurrentAprBestInMarket } from "@/utils/marketSort"
 import {
   getMarketStatusChip,
@@ -33,6 +42,7 @@ import {
   isMarketHealthy,
 } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
+import { formatCompactDuration } from "@/utils/periodicWithdrawalWindow"
 
 import { getActivityEligibleMarkets } from "./activitySelection"
 import {
@@ -143,7 +153,16 @@ const formatWithdrawalCycle = (seconds: number) => {
 export const getTrendingMarketTermLabel = (market: Market): string => {
   const term = getMarketTypeChip(market)
 
-  if (term.kind === HooksKind.PeriodicTerm) return "Periodic Term"
+  if (term.kind === HooksKind.PeriodicTerm) {
+    const config = market.periodicHooksConfig
+    if (config?.periodDuration && config?.withdrawalWindowDuration) {
+      return `Withdrawal ${formatCompactDuration(
+        config.withdrawalWindowDuration,
+        1,
+      )} every ${formatCompactDuration(config.periodDuration, 1)}`
+    }
+    return "Periodic Term"
+  }
   if (term.kind === HooksKind.FixedTerm) {
     return `Fixed Term • ${formatMaturityDate(term.fixedPeriod ?? 0)}`
   }
@@ -669,6 +688,13 @@ export const TrendingMarketsCarousel = () => {
         ? Number((suppliedRaw * BigInt(10000)) / capacityRaw) / 100
         : 0
     const termLabel = getTrendingMarketTermLabel(market)
+    const isRevolving = isRevolvingAprMarket(market)
+    const displayApr = getDisplayLenderAprBips(market)
+    const maxAprBips = isRevolving ? market.annualInterestBips : undefined
+    const requiresVerification = acceptsKycForDeposit(market)
+    const needsVerification =
+      requiresVerification &&
+      slot.account.depositAvailability !== DepositStatus.Ready
 
     return (
       <TrendingMarketCard
@@ -684,7 +710,10 @@ export const TrendingMarketsCarousel = () => {
         borrowerName={borrowerName}
         borrowerAddress={market.borrower}
         asset={market.underlyingToken.symbol}
-        apr={getDisplayLenderAprBips(market)}
+        apr={displayApr}
+        isRevolving={isRevolving}
+        maxAprBips={maxAprBips}
+        needsVerification={needsVerification}
         supplied={formatTokenCompact(suppliedRaw, decimals)}
         capacity={formatTokenCompact(capacityRaw, decimals)}
         suppliedPct={suppliedPct}

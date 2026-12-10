@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next"
 
 import {
   KycCardBackground,
+  KycPendingCardButton,
   KycPendingDescription,
   KycSomaText,
 } from "@/app/[locale]/lender/components/LenderKyc/LenderKycSidebarCard"
@@ -112,11 +113,7 @@ const NotStartedCard = ({
   )
 }
 
-const PendingCard = ({
-  placement,
-}: {
-  placement: LenderKycMobileCardPlacement
-}) => {
+const PendingCard = ({ placement, onOpenDialog }: LenderKycMobileCardProps) => {
   const { t } = useTranslation()
   const isMenu = placement === "menu"
 
@@ -156,6 +153,7 @@ const PendingCard = ({
           </Typography>
         </Box>
       </Box>
+      <KycPendingCardButton onOpen={onOpenDialog} />
     </Box>
   )
 }
@@ -168,7 +166,7 @@ export const LenderKycMobileCard = ({
   state: Exclude<LenderVerificationStatus, "verified">
 }) =>
   state === "pending" ? (
-    <PendingCard placement={placement} />
+    <PendingCard placement={placement} onOpenDialog={onOpenDialog} />
   ) : (
     <NotStartedCard placement={placement} onOpenDialog={onOpenDialog} />
   )

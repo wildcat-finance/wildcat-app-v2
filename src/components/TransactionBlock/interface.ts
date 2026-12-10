@@ -4,6 +4,7 @@ export type TransactionBlockRow = {
   label: string
   value: string
   details?: ReactNode
+  subvalue?: string
 }
 
 export type TransactionBlockProps = {
@@ -17,6 +18,10 @@ export type TransactionBlockProps = {
   subtitle?: string
   /** Full-width action status shown below the amount. */
   status?: string
+  /** Optional rich content block rendered between the header and key-value rows. */
+  extraContent?: ReactNode
+  /** Optional footer block rendered after key-value rows. */
+  footerContent?: ReactNode
   /** Key-value rows shown below a divider. */
   rows?: TransactionBlockRow[]
 }

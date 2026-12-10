@@ -1,8 +1,11 @@
 "use client"
 
+import { MouseEvent } from "react"
+
 import {
   Box,
   Button,
+  ButtonBase,
   Link as MuiLink,
   SxProps,
   Theme,
@@ -15,10 +18,9 @@ import ShieldIcon from "@/assets/icons/verificationShield_icon.svg"
 import NotStartedBackground from "@/assets/pictures/verificationCard_bg.png"
 import PendingBackground from "@/assets/pictures/verificationPendingCard_bg.png"
 import { Trans } from "@/components/Translation"
+import { useOpenVerificationDialog } from "@/components/VerifiedOnly"
 import { EXTERNAL_LINKS } from "@/constants/external-links"
 import type { LenderVerificationStatus } from "@/lib/kyc/lenderPolicyStatus"
-import { useAppDispatch } from "@/store/hooks"
-import { setLenderKycDialogOpen } from "@/store/slices/lenderKycDialogSlice/lenderKycDialogSlice"
 import { COLORS } from "@/theme/colors"
 
 import {
@@ -31,6 +33,7 @@ import {
   NotStartedCardSx,
   PendingBackgroundImageSx,
   PendingBackgroundSx,
+  PendingCardButtonSx,
   PendingCardSx,
   PendingIconSx,
   PendingRowSx,
@@ -82,13 +85,33 @@ export const KycSomaText = ({ i18nKey }: { i18nKey: string }) => (
   />
 )
 
-export const KycPendingDescription = () => (
-  <KycSomaText i18nKey="lender.kyc.sidebar.pending.description" />
-)
+export const KycPendingDescription = () => {
+  const { t } = useTranslation()
+  return <>{t("lender.kyc.sidebar.pending.description")}</>
+}
+
+export const KycPendingCardButton = ({ onOpen }: { onOpen?: () => void }) => {
+  const { t } = useTranslation()
+  const openVerificationDialog = useOpenVerificationDialog()
+
+  const handleClick = (event: MouseEvent) => {
+    openVerificationDialog(event)
+    onOpen?.()
+  }
+
+  return (
+    <ButtonBase
+      aria-haspopup="dialog"
+      aria-label={t("lender.kyc.sidebar.pending.action")}
+      onClick={handleClick}
+      sx={PendingCardButtonSx}
+    />
+  )
+}
 
 const NotStartedContent = () => {
   const { t } = useTranslation()
-  const dispatch = useAppDispatch()
+  const openVerificationDialog = useOpenVerificationDialog()
 
   return (
     <>
@@ -112,7 +135,7 @@ const NotStartedContent = () => {
         size="small"
         fullWidth
         aria-haspopup="dialog"
-        onClick={() => dispatch(setLenderKycDialogOpen(true))}
+        onClick={openVerificationDialog}
         sx={{ ...ContentSx, ...ButtonSx }}
       >
         <Typography variant="text4Highlighted" color={COLORS.bunker}>
@@ -170,6 +193,7 @@ export const LenderKycSidebarCard = ({
     >
       <CardBackground pending={pending} />
       {pending ? <PendingContent /> : <NotStartedContent />}
+      {pending && <KycPendingCardButton />}
     </Box>
   )
 }

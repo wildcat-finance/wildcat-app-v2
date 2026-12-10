@@ -1,5 +1,7 @@
 import { Theme, SxProps } from "@mui/material"
 
+import { pageCalcHeights } from "@/utils/constants"
+
 export const LenderBannerWrapper: SxProps<Theme> = {
   padding: "4px 32.3% 0 44px",
   flex: "0 0 auto",
@@ -36,16 +38,30 @@ export const DefaultNoticeWrapper = (
   },
 })
 
-export const MarketPageContainer = {
-  display: "grid",
-  gridTemplateColumns: "minmax(0, 1fr)",
-  containerType: "inline-size",
-}
-
-export const MarketContentColumn = {
+export const MarketPageContainer = (theme: Theme): SxProps<Theme> => ({
   display: "flex",
   flexDirection: "column",
-}
+  flex: "1 1 0",
+  minHeight: 0,
+  [theme.breakpoints.down("md")]: {
+    display: "block",
+    flex: "0 0 auto",
+  },
+})
+
+// Scroll the banner and market section together inside the fixed page shell.
+export const MarketContentColumn = (theme: Theme): SxProps<Theme> => ({
+  display: "flex",
+  flexDirection: "column",
+  flex: "1 1 0",
+  minHeight: 0,
+  overflowX: "hidden",
+  overflowY: "auto",
+  [theme.breakpoints.down("md")]: {
+    flex: "0 0 auto",
+    overflow: "visible",
+  },
+})
 
 export const SectionContainer = (theme: Theme): SxProps<Theme> => ({
   width: "100%",

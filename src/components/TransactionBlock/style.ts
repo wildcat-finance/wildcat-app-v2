@@ -8,6 +8,8 @@ export const AmountContainer = {
 
 export const BlockContainer = {
   width: "100%",
+  height: "100%",
+  boxSizing: "border-box",
   minWidth: 0,
   padding: "16px",
   display: "flex",
@@ -23,7 +25,7 @@ export const TopRowContainer = {
   display: "flex",
   alignItems: "flex-start",
   justifyContent: "space-between",
-  gap: "16px",
+  gap: "12px",
   minWidth: 0,
 }
 
@@ -32,6 +34,7 @@ export const TitleContainer = {
   alignItems: "center",
   gap: "6px",
   marginBottom: "2px",
+  minWidth: 0,
 }
 
 export const RowsContainer = {

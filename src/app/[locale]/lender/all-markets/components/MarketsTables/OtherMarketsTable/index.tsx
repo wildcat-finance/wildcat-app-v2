@@ -58,7 +58,10 @@ import {
   formatTokenWithCommas,
   trimAddress,
 } from "@/utils/formatters"
-import { getDisplayLenderAprBips } from "@/utils/marketApr"
+import {
+  getDisplayLenderAprBips,
+  isRevolvingAprMarket,
+} from "@/utils/marketApr"
 import {
   acceptsKycForDeposit,
   hasBorrowerAccessPath,
@@ -162,6 +165,16 @@ export const OtherMarketsTable = ({
 
       const marketStatus = getMarketStatusChip(market, isDefaulted(address))
       const marketType = getMarketTypeChip(market)
+      const isRevolving = isRevolvingAprMarket(market)
+      const periodicConfig = market.periodicHooksConfig
+      const periodicSchedule =
+        periodicConfig?.periodDuration &&
+        periodicConfig?.withdrawalWindowDuration
+          ? {
+              withdrawalWindowDuration: periodicConfig.withdrawalWindowDuration,
+              periodDuration: periodicConfig.periodDuration,
+            }
+          : undefined
 
       return {
         id: address,
@@ -175,6 +188,9 @@ export const OtherMarketsTable = ({
           defaultedMarketsOfBorrower(borrowerAddress).length,
         asset: underlyingToken.symbol,
         apr: getDisplayLenderAprBips(market),
+        isRevolving,
+        maxAprBips: isRevolving ? market.annualInterestBips : undefined,
+        periodicSchedule,
         withdrawalBatchDuration,
         debt: getMarketTotalDebt(market),
         capacity: maxTotalSupply,

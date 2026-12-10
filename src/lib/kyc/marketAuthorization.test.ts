@@ -5,6 +5,8 @@ import {
   authorizeDeployedKycMarket,
   checkNewKycMarket,
   readKycMarketAuthorization,
+  selectKycReclaimClaims,
+  type KycReclaimableHooks,
   sepoliaKycFactory,
 } from "./marketAuthorization"
 
@@ -19,7 +21,7 @@ it.each([
 ] as const)(
   "rechecks capacity %j and attachment eligibility %j before deployment",
   async (capacity, enabled, error) => {
-    const multicall = jest.fn()
+    const multicall = jest.fn().mockResolvedValue([false, 0n])
     const client = {
       getBlockNumber: async () => 5n,
       multicall,
@@ -39,7 +41,7 @@ it("reserves against deployed markets once per hook and respects reclaimed slots
   // Both the TTL and trailing indices are nonzero so an incorrect address slice fails.
   const word = BigInt(policy) * 2n ** 64n + 7n * 2n ** 224n + 9n
   const readContract = jest.fn(async () => [word])
-  const multicall = jest.fn()
+  const multicall = jest.fn().mockResolvedValue([false, 0n])
   const client = {
     getBlockNumber: async () => 5n,
     readContract,
@@ -147,4 +149,93 @@ it("confirms the one-slot authorization on chain, then skips it on a retry", asy
   await setup(1, 1, true)
   await expect(setup(2, 0, false)).rejects.toThrow("shared hooks slot count")
   expect(submit).toHaveBeenCalledTimes(2)
+})
+
+it("absorbs excess markets on donor hooks before counting a freed slot", () => {
+  const donor: KycReclaimableHooks = {
+    hooks: policy,
+    approved: 2,
+    deployed: 3,
+    closed: [0, 2],
+  }
+  expect(selectKycReclaimClaims([donor], 1)).toEqual({
+    claims: [
+      { hooksInstance: policy, marketIndex: 0n },
+      { hooksInstance: policy, marketIndex: 2n },
+    ],
+    freed: 1,
+    targetFreed: 0,
+  })
+  expect(selectKycReclaimClaims([{ ...donor, closed: [2] }], 1).claims).toEqual(
+    [],
+  )
+})
+
+it("can cover an increase on the same hooks after the borrower's allowance was cut", () => {
+  const closed = (hooks: Address) => ({
+    hooks,
+    approved: 1,
+    deployed: 1,
+    closed: [0],
+  })
+  expect(
+    selectKycReclaimClaims([closed(policy), closed(borrower)], 2, borrower, 1),
+  ).toEqual({
+    claims: [{ hooksInstance: borrower, marketIndex: 0n }],
+    freed: 1,
+    targetFreed: 1,
+  })
+})
+
+it("authorizes a new market with a closed market claim when the allowance is full", async () => {
+  const market = "0x0000000000000000000000000000000000000020"
+  const donor = "0x0000000000000000000000000000000000000030"
+  const closedMarket = "0x0000000000000000000000000000000000000040"
+  const record = { borrower, approvedMarketCount: 0, reclaimedMarketCount: 0 }
+  const multicall = jest
+    .fn()
+    .mockResolvedValueOnce([
+      target.hooksFactory,
+      BigInt(target.hooks) * 2n ** 96n,
+    ])
+    .mockResolvedValueOnce([true])
+    .mockResolvedValueOnce([borrower, 1n, record])
+    .mockResolvedValueOnce([1, 1, true])
+    .mockResolvedValueOnce([true, 1n])
+    .mockResolvedValueOnce([
+      { hooksFactory: target.hooksFactory, approvedMarketCount: 1 },
+    ])
+    .mockResolvedValueOnce([[closedMarket]])
+    .mockResolvedValueOnce([true, false])
+  const client = {
+    getBlockNumber: async () => 5n,
+    multicall,
+    readContract: jest
+      .fn()
+      .mockResolvedValueOnce([BigInt(policy) * 2n ** 64n])
+      .mockResolvedValueOnce([donor])
+      .mockResolvedValueOnce(true),
+  } as unknown as PublicClient
+  const submit = jest.fn().mockResolvedValue(undefined)
+  await authorizeDeployedKycMarket(
+    client,
+    market,
+    borrower,
+    target.hooksFactory,
+    submit,
+  )
+  expect(submit).toHaveBeenCalledWith(
+    prepareAuthorizeKycHooks(
+      sepoliaKycFactory,
+      target.hooksFactory,
+      target.hooks,
+      1,
+      [{ hooksInstance: donor, marketIndex: 0n }],
+    ),
+  )
+  expect(
+    multicall.mock.calls
+      .slice(1)
+      .every(([request]) => request.blockNumber === 5n),
+  ).toBe(true)
 })

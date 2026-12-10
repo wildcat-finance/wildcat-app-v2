@@ -6,6 +6,12 @@ import { dayjs } from "@/utils/dayjs"
 export const formatPeriodicWithdrawalWindowStart = (timestamp: number) =>
   dayjs.unix(timestamp).utc().format("D MMM YYYY, HH:mm [UTC]")
 
+export const formatShortPeriodicWindowDate = (timestamp: number) =>
+  dayjs.unix(timestamp).utc().format("D MMM, HH:mm")
+
+export const formatShortPeriodicWindowDateUtc = (timestamp: number) =>
+  dayjs.unix(timestamp).utc().format("D MMM, HH:mm [UTC]")
+
 const compactDurationHumanizer = humanizeDuration.humanizer({
   language: "compactEn",
   languages: {
@@ -36,6 +42,44 @@ export const formatCompactDuration = (
     round: true,
     largest,
   })
+
+/**
+ * Window countdown formatted with the two largest units down to minutes
+ * ("2mo 14d", "3w 2d", "5d 3h", "18h 42m", "42m"), collapsing sub-minute
+ * remainders to "< 1m".
+ */
+export const formatWindowCountdown = (seconds: number): string => {
+  const clamped = Math.max(0, Math.floor(seconds))
+  if (clamped < 60) return "< 1m"
+  const wholeMinutesMs = Math.floor(clamped / 60) * 60 * 1000
+  return compactDurationHumanizer(wholeMinutesMs, {
+    round: true,
+    largest: 2,
+    units: ["y", "mo", "w", "d", "h", "m"],
+  })
+}
+
+export const formatExactWindowTooltipLines = (
+  timestamp: number,
+  action: "Opens" | "Closes",
+): { utcLine: string; localLine: string } => {
+  const utc = dayjs.unix(timestamp).utc()
+  const local = dayjs.unix(timestamp)
+  const offsetMinutes = local.utcOffset()
+  const sign = offsetMinutes >= 0 ? "+" : "-"
+  const absMinutes = Math.abs(offsetMinutes)
+  const offsetHours = Math.floor(absMinutes / 60)
+  const offsetRemMinutes = absMinutes % 60
+  const offsetLabel =
+    offsetRemMinutes === 0
+      ? `UTC${sign}${offsetHours}`
+      : `UTC${sign}${offsetHours}:${String(offsetRemMinutes).padStart(2, "0")}`
+
+  return {
+    utcLine: `${action} ${utc.format("ddd, D MMM YYYY, HH:mm [UTC]")}`,
+    localLine: `Your time: ${local.format("HH:mm")} (${offsetLabel})`,
+  }
+}
 
 /** Immutable recurring-window schedule, as stored by `PeriodicTermHooks`. */
 export type PeriodicSchedule = {

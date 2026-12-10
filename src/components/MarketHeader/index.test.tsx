@@ -36,6 +36,26 @@ jest.mock("@/assets/icons/avatar_icon.svg", () => ({
   __esModule: true,
   default: () => null,
 }))
+jest.mock("@/assets/icons/borrowAndRepay_icon.svg", () => ({
+  __esModule: true,
+  default: () => null,
+}))
+jest.mock("@/assets/icons/docs_icon.svg", () => ({
+  __esModule: true,
+  default: () => null,
+}))
+jest.mock("@/assets/icons/statusAndDetails_icon.svg", () => ({
+  __esModule: true,
+  default: () => null,
+}))
+jest.mock("@/assets/icons/summary_icon.svg", () => ({
+  __esModule: true,
+  default: () => null,
+}))
+jest.mock("@/assets/icons/withdrawalAndRequests_icon.svg", () => ({
+  __esModule: true,
+  default: () => null,
+}))
 jest.mock("@/assets/icons/defaulted_icon.svg", () => ({
   __esModule: true,
   default: () => null,
