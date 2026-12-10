@@ -103,7 +103,7 @@ const waitUpTo = async <T>(
 }
 
 type TimedRead<T> =
-  | { status: "value"; value: T }
+  | { status: "value"; value: T; startedAt: number }
   | { status: "error"; error: unknown }
   | { status: "timeout" }
 
@@ -122,6 +122,7 @@ const createPolledRead = <T>(start: () => Promise<T>, retryAfterMs: number) => {
     ) {
       requestCount += 1
       const id = requestCount
+      const startedAt = Date.now()
       const finish = (result: TimedRead<T>) => {
         // A retry can still be in flight when the earlier read comes back.
         if (id > lastCompleted) {
@@ -133,10 +134,10 @@ const createPolledRead = <T>(start: () => Promise<T>, retryAfterMs: number) => {
       const done = Promise.resolve()
         .then(start)
         .then(
-          (value) => finish({ status: "value", value }),
+          (value) => finish({ status: "value", value, startedAt }),
           (error) => finish({ status: "error", error }),
         )
-      current = { id, startedAt: Date.now(), done }
+      current = { id, startedAt, done }
     }
     if (!settled && current) await waitUpTo(current.done, timeoutMs)
     const result: TimedRead<T> = settled ?? { status: "timeout" }
@@ -499,7 +500,11 @@ export const waitForApproval = async ({
     }
 
     if (allowanceRead.status === "value") {
-      if (hadReceiptBeforePoll && receiptConfirmedAt !== undefined) {
+      if (
+        hadReceiptBeforePoll &&
+        receiptConfirmedAt !== undefined &&
+        allowanceRead.startedAt >= receiptConfirmedAt
+      ) {
         allowanceObservedAfterReceipt = allowanceRead.value
       }
       lastAllowanceError = undefined
