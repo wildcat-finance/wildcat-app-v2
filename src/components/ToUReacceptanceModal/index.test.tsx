@@ -9,6 +9,7 @@ import { ToUReacceptanceModal } from "."
 const mockPush = jest.fn()
 const mockDispatch = jest.fn()
 let mockForcedOpen = true
+let mockIsRegisteredBorrower: boolean | undefined
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
   usePathname: () => "/lender",
@@ -17,7 +18,7 @@ jest.mock("wagmi", () => ({ useAccount: () => ({ address: "0x1234" }) }))
 jest.mock("@/hooks/useNetworkGate", () => ({ useNetworkGate: jest.fn() }))
 jest.mock("@/hooks/useIsRegisteredBorrower", () => ({
   useGetIsRegisteredBorrower: () => ({
-    data: undefined,
+    data: mockIsRegisteredBorrower,
     isPlaceholderData: false,
     isError: false,
     refetch: jest.fn(),
@@ -54,6 +55,7 @@ const current = {
 beforeEach(() => {
   jest.clearAllMocks()
   mockForcedOpen = true
+  mockIsRegisteredBorrower = undefined
   sessionStorage.clear()
 })
 
@@ -139,6 +141,7 @@ it("shows a Switch Wallet action when manually opened during a network mismatch"
 })
 
 it("renders read-only view for an unregistered wallet manually opening Borrower terms", () => {
+  mockIsRegisteredBorrower = false
   jest.mocked(useNetworkGate).mockReturnValue({
     touState: "neverSigned",
     touCurrentVersion: current,

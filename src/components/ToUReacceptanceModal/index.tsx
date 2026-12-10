@@ -162,7 +162,7 @@ export const ToUReacceptanceModal = () => {
     const isUnregisteredBorrower =
       touState === "neverSigned" &&
       touParty === "Borrower" &&
-      isRegisteredBorrower !== true
+      isRegisteredBorrower === false
     if (
       storageKey &&
       !isWrongNetwork &&
@@ -270,7 +270,9 @@ export const ToUReacceptanceModal = () => {
   const isReadOnly =
     isSignedCurrent ||
     (isNeverSigned && touParty === "Lender") ||
-    (needsFirstBorrowerAcceptance && isRegisteredBorrower !== true)
+    (needsFirstBorrowerAcceptance &&
+      !isWrongNetwork &&
+      isRegisteredBorrower === false)
   // Never auto-open the Terms of Use modal while the wallet is on a different
   // network — otherwise staleExpired creates an undismissable deadlock where
   // Sign and Decline are both disabled and the user cannot reach the network
