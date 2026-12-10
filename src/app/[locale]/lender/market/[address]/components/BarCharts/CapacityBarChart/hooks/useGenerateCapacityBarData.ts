@@ -1,4 +1,8 @@
-import { MarketAccount, TokenAmount } from "@wildcatfi/wildcat-sdk"
+import {
+  MarketAccount,
+  TokenAmount,
+  minTokenAmount,
+} from "@wildcatfi/wildcat-sdk"
 import { BigNumber } from "ethers"
 import { formatEther } from "ethers/lib/utils"
 import { useAccount } from "wagmi"
@@ -32,7 +36,8 @@ export const useGenerateCapacityBarData = (
 
   const { address } = useAccount()
   const { positions } = useLenderWrappedPositions(market.chainId, address)
-  const myLoan = getLenderLoan(account, positions)
+  const lenderLoan = getLenderLoan(account, positions)
+  const myLoan = lenderLoan && minTokenAmount(lenderLoan, market.totalSupply)
 
   const total = market.maxTotalSupply
 
