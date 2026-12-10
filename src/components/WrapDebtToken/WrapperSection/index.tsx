@@ -50,6 +50,7 @@ import {
 } from "@/store/slices/wrapDebtTokenFlowSlice/wrapDebtTokenFlowSlice"
 import { COLORS } from "@/theme/colors"
 import { lh, pxToRem } from "@/theme/units"
+import { assertSigningNetwork } from "@/utils/assertSigningNetwork"
 import { isUSDTLikeToken } from "@/utils/constants"
 import { formatTokenWithCommas } from "@/utils/formatters"
 import { invalidateMarketListQueries } from "@/utils/marketListQueries"
@@ -131,6 +132,7 @@ export const WrapperSection = ({
   const {
     connected: safeConnected,
     sdk,
+    safe,
     submitSafeTransaction,
   } = useSafeTransaction()
   const dispatch = useAppDispatch()
@@ -166,12 +168,12 @@ export const WrapperSection = ({
     canAddToken: canAddMarketToken,
     handleAddToken: addMarketToken,
     isAddingToken: isAddingMarketToken,
-  } = useAddToken(wrapper.marketToken)
+  } = useAddToken(wrapper.marketToken, market?.chainId)
   const {
     canAddToken: canAddWrappedToken,
     handleAddToken: addWrappedToken,
     isAddingToken: isAddingWrappedToken,
-  } = useAddToken(wrapper.shareToken)
+  } = useAddToken(wrapper.shareToken, market?.chainId)
 
   const isWrapTab = tab === WrapDebtTokenTab.WRAP
   const isAssetsInput = unit === AmountUnit.ASSETS
@@ -479,13 +481,13 @@ export const WrapperSection = ({
       if (Signer.isSigner(signer)) {
         wrapper.provider = signer
       }
-      if (market?.chainId !== targetChainId) {
-        throw new Error(
-          `Market chainId does not match target chainId:` +
-            ` Market ${market?.chainId},` +
-            ` Target ${targetChainId}`,
-        )
-      }
+      assertSigningNetwork({
+        targetChainId,
+        expectedChainId: market?.chainId,
+        signer,
+        safeConnected,
+        safeChainId: safe?.chainId,
+      })
 
       if (safeConnected && !sdk) throw new Error("No Safe SDK")
       return approveToken({
@@ -555,13 +557,13 @@ export const WrapperSection = ({
       if (Signer.isSigner(signer)) {
         wrapper.provider = signer
       }
-      if (market.chainId !== targetChainId) {
-        throw new Error(
-          `Market chainId does not match target chainId:` +
-            ` Market ${market.chainId},` +
-            ` Target ${targetChainId}`,
-        )
-      }
+      assertSigningNetwork({
+        targetChainId,
+        expectedChainId: market.chainId,
+        signer,
+        safeConnected,
+        safeChainId: safe?.chainId,
+      })
       if (!inputAmount) throw new Error("No input amount")
       if (isMaxAssetUnwrap && !maxRedeemAmount) {
         throw new Error("No max redeem amount")

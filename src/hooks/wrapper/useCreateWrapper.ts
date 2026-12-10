@@ -14,6 +14,8 @@ import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersProvider } from "@/hooks/useEthersSigner"
 import { useSafeTransaction } from "@/hooks/useSafeTransaction"
+import { assertSigningNetwork } from "@/utils/assertSigningNetwork"
+import { getNetworkDisplayName } from "@/utils/networkMismatch"
 
 const WRAPPER_TRANSFERS_DISABLED_ERROR =
   "A wrapper cannot be deployed when market transfers are disabled"
@@ -31,8 +33,11 @@ export const useCreateWrapper = ({
 }: UseCreateWrapperParams) => {
   const { targetChainId } = useCurrentNetwork()
   const { signer } = useEthersProvider({ chainId: market?.chainId })
-  const { connected: safeConnected, submitSafeTransaction } =
-    useSafeTransaction()
+  const {
+    connected: safeConnected,
+    safe,
+    submitSafeTransaction,
+  } = useSafeTransaction()
   const client = useQueryClient()
 
   const transfersDisabled = market?.hooksConfig?.transfersDisabled === true
@@ -54,20 +59,26 @@ export const useCreateWrapper = ({
   const mutation = useMutation({
     mutationKey,
     mutationFn: async () => {
-      if (!market || !signer) throw new Error("Missing market or signer")
+      if (!market) throw new Error("Missing market or signer")
       if (!hasFactory) {
         throw new Error("Wrapper factory is not available on this chain")
       }
       if (transfersDisabled) {
         throw new Error(WRAPPER_TRANSFERS_DISABLED_ERROR)
       }
-      if (isDifferentChain || market.chainId !== targetChainId) {
+      assertSigningNetwork({
+        targetChainId,
+        expectedChainId: market.chainId,
+        signer,
+        safeConnected,
+        safeChainId: safe?.chainId,
+      })
+      if (isDifferentChain) {
         throw new Error(
-          `Market chainId does not match target chainId:` +
-            ` Market ${market.chainId},` +
-            ` Target ${targetChainId}`,
+          `Switch to ${getNetworkDisplayName(market.chainId)} to continue.`,
         )
       }
+      if (!signer) throw new Error("Missing market or signer")
 
       const chainId = market.chainId as SupportedChainId
       if (safeConnected) {

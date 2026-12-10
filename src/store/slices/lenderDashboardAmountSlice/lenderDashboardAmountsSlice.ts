@@ -13,7 +13,10 @@ export type LenderDashboardAmountsType = {
   allMarkets: number
 }
 
-export const initialState: LenderDashboardAmountsType = {
+export const initialState: LenderDashboardAmountsType & {
+  hasCompleteWrapperBalances: boolean
+} = {
+  hasCompleteWrapperBalances: false,
   deposited: 0,
   nonDeposited: 0,
   prevActive: 0,
@@ -30,6 +33,9 @@ const lenderDashboardAmountsSlice = createSlice({
   name: "lenderDashboardAmounts",
   initialState,
   reducers: {
+    setHasCompleteWrapperBalances: (state, action: PayloadAction<boolean>) => {
+      state.hasCompleteWrapperBalances = action.payload
+    },
     setLendersSectionAmount: (
       state,
       action: PayloadAction<{
@@ -43,5 +49,6 @@ const lenderDashboardAmountsSlice = createSlice({
   },
 })
 
-export const { setLendersSectionAmount } = lenderDashboardAmountsSlice.actions
+export const { setLendersSectionAmount, setHasCompleteWrapperBalances } =
+  lenderDashboardAmountsSlice.actions
 export default lenderDashboardAmountsSlice.reducer

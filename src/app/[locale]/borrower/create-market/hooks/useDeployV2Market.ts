@@ -53,6 +53,7 @@ import {
   getCreateMarketSigningDraftScope,
   markCreateMarketDraftDeployed,
 } from "@/store/slices/createMarketSigningDraftsSlice/createMarketSigningDraftsSlice"
+import { assertSigningNetwork } from "@/utils/assertSigningNetwork"
 import { describeContractRevert } from "@/utils/contractErrors"
 import { invalidateMarketListQueries } from "@/utils/marketListQueries"
 import { isSafeExecutionTimeoutError } from "@/utils/transactions"
@@ -99,7 +100,11 @@ export const useDeployV2Market = () => {
   const { isTestnet, targetChainId } = useCurrentNetwork()
   const publicClient = usePublicClient({ chainId: targetChainId })
   const safeTransaction = useSafeTransaction()
-  const { connected: isConnectedToSafe, sdk: gnosisSafeSDK } = safeTransaction
+  const {
+    connected: isConnectedToSafe,
+    sdk: gnosisSafeSDK,
+    safe,
+  } = safeTransaction
 
   const waitForTransaction = async (txHash: string) => {
     if (!gnosisSafeSDK) throw Error("No sdk found")
@@ -353,11 +358,14 @@ export const useDeployV2Market = () => {
       ...marketParams
     }: DeployV2MarketVariables) => {
       if (!resumeKyc) setPendingKyc(undefined)
-      if (!signer) throw Error("No signer")
       if (!hooksTemplate) throw Error("No hooks template")
-      if (signer.chainId !== targetChainId) {
-        throw Error("Wallet network does not match selected network")
-      }
+      assertSigningNetwork({
+        targetChainId,
+        signer,
+        safeConnected: isConnectedToSafe,
+        safeChainId: safe?.chainId,
+      })
+      if (!signer) throw Error("No signer")
 
       const newKycPolicies = marketParams.hooksAddress ? undefined : kycPolicies
       const includeMockTokenStep = !!isTestnet && !isConnectedToSafe

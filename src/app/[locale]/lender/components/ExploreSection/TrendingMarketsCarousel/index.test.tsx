@@ -137,6 +137,10 @@ const makeLenderMarketsContext = (
     isDefaultedForDisplay: () => false,
     defaultedMarketsOfBorrower: () => [],
   },
+  isWrappedPositionsLoading: false,
+  hasUnavailableWrappedPositions: false,
+  hasPosition: (account) => account.hasEverInteracted,
+  getLoan: (account) => account.marketBalance,
 })
 
 describe("TrendingMarketsCarousel", () => {

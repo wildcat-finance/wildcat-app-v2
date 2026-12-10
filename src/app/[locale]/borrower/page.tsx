@@ -12,8 +12,8 @@ import { useAccount } from "wagmi"
 import { LendersSection } from "@/app/[locale]/borrower/components/LendersSection"
 import { useGetBorrowerMarkets } from "@/app/[locale]/borrower/hooks/getMaketsHooks/useGetBorrowerMarkets"
 import { useGetBorrowerHooksDataWithSubgraph } from "@/app/[locale]/borrower/hooks/useGetBorrowerHooksData"
+import { WrongNetworkAlert } from "@/components/WrongNetworkAlert"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
-import { useGetController } from "@/hooks/useGetController"
 import { useKycClosedPolicies } from "@/hooks/useKycClosedPolicies"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { ROUTES } from "@/routes"
@@ -160,21 +160,27 @@ export default function BorrowerPage() {
     >
       {section === BorrowerDashboardSections.MARKETS && <MarketsSection />}
 
-      {section === BorrowerDashboardSections.LENDERS && (
-        <LendersSection
-          markets={unfilteredBorrowerMarkets}
-          isMarketsLoading={isBorrowerMarketsLoading}
-        />
-      )}
+      {section === BorrowerDashboardSections.LENDERS &&
+        (isWrongNetwork ? (
+          <WrongNetworkAlert />
+        ) : (
+          <LendersSection
+            markets={unfilteredBorrowerMarkets}
+            isMarketsLoading={isBorrowerMarketsLoading}
+          />
+        ))}
 
-      {section === BorrowerDashboardSections.POLICIES && (
-        <PoliciesSection
-          policies={policies}
-          markets={unfilteredBorrowerMarkets}
-          isMarketsLoading={isBorrowerMarketsLoading}
-          isPoliciesLoading={isPoliciesLoading}
-        />
-      )}
+      {section === BorrowerDashboardSections.POLICIES &&
+        (isWrongNetwork ? (
+          <WrongNetworkAlert />
+        ) : (
+          <PoliciesSection
+            policies={policies}
+            markets={unfilteredBorrowerMarkets}
+            isMarketsLoading={isBorrowerMarketsLoading}
+            isPoliciesLoading={isPoliciesLoading}
+          />
+        ))}
     </Box>
   )
 }

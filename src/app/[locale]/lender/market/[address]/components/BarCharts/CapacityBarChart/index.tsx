@@ -1,32 +1,28 @@
-import { Box, Typography, useMediaQuery, useTheme } from "@mui/material"
+import { Box, Typography } from "@mui/material"
 import { useTranslation } from "react-i18next"
 
 import { MARKET_BAR_ORDER } from "@/app/[locale]/lender/market/[address]/components/BarCharts/CapacityBarChart/constants"
 import { useGenerateCapacityBarData } from "@/app/[locale]/lender/market/[address]/components/BarCharts/CapacityBarChart/hooks/useGenerateCapacityBarData"
-import { LenderLegendItem } from "@/app/[locale]/lender/market/[address]/components/BarCharts/components/LenderLegendItem"
-import { BarItem } from "@/components/BarChart/BarItem"
-import { LegendItem } from "@/components/BarChart/LegendItem"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { COLORS } from "@/theme/colors"
 import { formatTokenWithCommas } from "@/utils/formatters"
 
-import "../styles.css"
 import { BarChartProps } from "../interface"
 
 export const CapacityBarChart = ({
   marketAccount,
-  legendType,
   isLender,
-}: BarChartProps & { legendType?: "big" | "small"; isLender?: boolean }) => {
+}: BarChartProps & { isLender?: boolean }) => {
   const { t } = useTranslation()
   const isMobile = useMobileResolution()
 
   const barRawData = useGenerateCapacityBarData(marketAccount)
 
-  const barOrders = isLender
+  const showLenderBreakdown = isLender && barRawData.myLoan !== undefined
+  const barOrders = showLenderBreakdown
     ? MARKET_BAR_ORDER.healthyBarchartOrder
     : MARKET_BAR_ORDER.otherBarchartOrder
-  const legendItemsOrder = isLender
+  const legendItemsOrder = showLenderBreakdown
     ? MARKET_BAR_ORDER.healthyLegendOrder
     : MARKET_BAR_ORDER.otherLegendOrder
 
@@ -40,13 +36,14 @@ export const CapacityBarChart = ({
     .map((barId) => barRawData[barId])
 
   const marketCapacity = marketAccount.market.maxTotalSupply
+
   return (
-    <Box marginTop="12px">
+    <Box marginTop={isMobile ? "0px" : "12px"}>
       <Box
         sx={{
           backgroundColor: isMobile ? COLORS.white : "transparent",
           borderRadius: isMobile ? "14px" : 0,
-          padding: isMobile ? "12px 16px" : 0,
+          padding: isMobile ? "16px" : 0,
           overflow: isMobile ? "hidden" : "visible",
         }}
       >
@@ -59,74 +56,119 @@ export const CapacityBarChart = ({
           <Box
             sx={{
               display: "flex",
+              alignItems: "center",
               justifyContent: "space-between",
+              gap: "12px",
             }}
           >
-            <Typography variant={isMobile ? "mobH3" : "title3"}>
+            <Typography
+              variant={isMobile ? "mobH3" : "title3"}
+              sx={{ color: COLORS.blackRock }}
+            >
               {t("lenderMarketDetails.barchart.capacity.title")}
             </Typography>
 
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "flex-start",
-                gap: "4px",
-              }}
+            <Typography
+              variant={isMobile ? "mobH3" : "title3"}
+              sx={{ color: COLORS.blackRock, whiteSpace: "nowrap" }}
             >
-              <Typography variant={isMobile ? "mobH3" : "title3"}>
-                {formatTokenWithCommas(marketCapacity)}
-              </Typography>
-              <Typography variant={isMobile ? "mobText4" : "text3"}>
-                {marketAccount.market.underlyingToken.symbol}
-              </Typography>
-            </Box>
+              {`${formatTokenWithCommas(marketCapacity)} ${
+                marketAccount.market.underlyingToken.symbol
+              }`}
+            </Typography>
           </Box>
 
-          {marketCapacity.gt(0) && (
-            <Box className="barchart__container">
-              {bars.map((chartItem) => (
-                <BarItem
-                  key={chartItem.id}
-                  chartItem={chartItem}
-                  isOnlyBarItem={bars.length === 1}
-                />
-              ))}
-            </Box>
-          )}
+          <Box
+            sx={{
+              width: "100%",
+              display: "flex",
+              alignItems: "center",
+              gap: "2px",
+              marginTop: isMobile ? "16px" : "24px",
+            }}
+          >
+            {marketCapacity.gt(0) && bars.length > 0 ? (
+              bars.map((chartItem) => {
+                const numericPct = parseFloat(chartItem.width)
+                const flexGrow =
+                  Number.isFinite(numericPct) && numericPct > 0 ? numericPct : 1
 
-          {legendType === "big" && (
-            <Box className="barchart__legend">
-              {legendItems.map((chartItem) => (
-                <LegendItem
-                  key={chartItem.label}
-                  chartItem={chartItem}
-                  type={isMobile ? "noBorderWithDivider" : "default"}
-                />
-              ))}
-            </Box>
-          )}
+                return (
+                  <Box
+                    key={chartItem.id}
+                    sx={{
+                      height: "4px",
+                      borderRadius: "999px",
+                      backgroundColor: chartItem.color,
+                      flex: `${flexGrow} 1 0%`,
+                      minWidth: "4px",
+                    }}
+                  />
+                )
+              })
+            ) : (
+              <Box
+                sx={{
+                  width: "100%",
+                  height: "4px",
+                  borderRadius: "999px",
+                  backgroundColor: COLORS.athensGrey,
+                }}
+              />
+            )}
+          </Box>
 
-          {legendType === "small" && (
-            <Box
-              sx={{
-                display: "flex",
-                gap: isMobile ? "0px" : "28px",
-                marginTop: "16px",
-                flexDirection: isMobile ? "column" : "row",
-              }}
-            >
-              {legendItems.map((chartItem, index) => (
-                <LenderLegendItem
-                  key={chartItem.label}
-                  color={chartItem.color}
-                  label={chartItem.label}
-                  value={chartItem.value}
-                  asset={chartItem.asset}
-                  withDivider={isMobile && index !== legendItems.length - 1}
+          <Box
+            sx={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: isMobile ? "8px 16px" : "12px 16px",
+              marginTop: isMobile ? "16px" : "20px",
+            }}
+          >
+            {legendItems.map((chartItem) => (
+              <Box
+                key={chartItem.id}
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+              >
+                <Box
+                  sx={{
+                    width: "8px",
+                    height: "8px",
+                    borderRadius: "2px",
+                    backgroundColor: chartItem.color,
+                    flexShrink: 0,
+                  }}
                 />
-              ))}
-            </Box>
-          )}
+                <Typography
+                  variant={isMobile ? "mobText3" : "text3"}
+                  sx={{
+                    color: COLORS.blackRock,
+                    paddingLeft: "4px",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {chartItem.label}
+                </Typography>
+                <Typography
+                  variant={isMobile ? "mobText3" : "text3"}
+                  sx={{
+                    color: COLORS.blackRock,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {`${formatTokenWithCommas(chartItem.value)} ${
+                    chartItem.asset
+                  }`}
+                </Typography>
+              </Box>
+            ))}
+          </Box>
         </Box>
       </Box>
     </Box>

@@ -423,6 +423,9 @@ const WRAPPER_QUERY_KEYS = {
     k(["wrapper", "GET_ALLOWANCE", chainId, wrapperAddress, account]),
   GET_LIMITS: (chainId: number, wrapperAddress?: string, account?: string) =>
     k(["wrapper", "GET_LIMITS", chainId, wrapperAddress, account]),
+  // Market-token value of one account's shares in every wrapper on the chain
+  GET_LENDER_POSITIONS: (chainId: number, account?: string) =>
+    k(["wrapper", "GET_LENDER_POSITIONS", chainId, account]),
   GET_ADOPTION: (
     chainId: number,
     wrapperAddress?: string,
@@ -453,9 +456,6 @@ const WRAPPER_QUERY_KEYS = {
 } as const
 
 const MARKET_QUERY_KEYS = {
-  // GET_ALL_TOKENS_WITH_MARKETS_KEY
-  GET_ALL_TOKENS_WITH_MARKETS: (chainId: number) =>
-    k(["markets", "GET_ALL_TOKENS_WITH_MARKETS", chainId]),
   // GET_DEFAULTED_MARKETS — every market on the chain whose history shows a default
   GET_DEFAULTED_MARKETS: (chainId: number) =>
     k(["markets", "GET_DEFAULTED_MARKETS", chainId]),

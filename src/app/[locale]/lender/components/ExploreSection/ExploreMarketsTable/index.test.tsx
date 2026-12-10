@@ -163,6 +163,10 @@ describe.each([false, true])(
           isDefaultedForDisplay: () => false,
           defaultedMarketsOfBorrower: () => [],
         },
+        isWrappedPositionsLoading: false,
+        hasUnavailableWrappedPositions: false,
+        hasPosition: (account) => account.hasEverInteracted,
+        getLoan: (account) => account.marketBalance,
       })
     })
 

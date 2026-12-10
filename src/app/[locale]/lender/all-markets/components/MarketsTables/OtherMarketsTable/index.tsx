@@ -121,6 +121,7 @@ export const OtherMarketsTable = ({
       defaultedMarketsOfBorrower,
       isError: isDefaultsError,
     },
+    hasUnavailableWrappedPositions,
   } = useLenderMarketsContext()
 
   const allMarketsTab = useAppSelector(
@@ -601,6 +602,10 @@ export const OtherMarketsTable = ({
         assetFilter.length === 0 &&
         statusFilter.length === 0 &&
         !withdrawalCycleFilter?.length))
+
+  if (!isLoading && hasUnavailableWrappedPositions && !tabRows.length) {
+    return isMobile ? mobileHeader ?? null : null
+  }
 
   if (isMobile) {
     return (

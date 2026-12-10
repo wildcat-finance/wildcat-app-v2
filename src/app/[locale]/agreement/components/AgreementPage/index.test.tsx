@@ -231,3 +231,30 @@ it("returning to current terms clears only the version selection", () => {
     screen.getByRole("button", { name: "Reaccept current terms" }),
   ).toBeTruthy()
 })
+
+it("keeps terms readable and offers Switch Wallet instead of Sign during network mismatch", () => {
+  const requestSwitchNetwork = jest.fn()
+  jest.mocked(useNetworkGate).mockReturnValue({
+    touState: "neverSigned",
+    touCurrentVersion: current,
+    touAcceptedVersion: null,
+    isWrongNetwork: true,
+    selectedChainId: 9745,
+    walletNetworkName: "Ethereum Mainnet",
+    isSafeConnected: false,
+    requestSwitchNetwork,
+    isSwitching: false,
+  } as unknown as ReturnType<typeof useNetworkGate>)
+
+  render(<AgreementPage party="Lender" />)
+
+  expect(screen.getByText(current.plaintext)).toBeTruthy()
+  expect(screen.getByRole("alert").textContent).toMatch(/Ethereum Mainnet/)
+  expect(
+    screen.queryByRole("button", { name: /^(Reaccept|Sign) current terms$/ }),
+  ).toBeNull()
+  fireEvent.click(
+    screen.getByRole("button", { name: "Switch Wallet to Plasma" }),
+  )
+  expect(requestSwitchNetwork).toHaveBeenCalled()
+})

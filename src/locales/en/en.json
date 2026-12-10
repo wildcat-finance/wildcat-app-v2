@@ -370,6 +370,7 @@
   },
   "dashboard": {
     "markets": {
+      "wrapperBalancesUnavailable": "Some wrapper balances are unavailable. Positions and loan amounts may be incomplete.",
       "title": "Markets",
       "allMarketsTitle": "All Markets",
       "borrowerTitleButton": "+ Create New Market",
@@ -426,7 +427,7 @@
         }
       },
       "noMarkets": {
-        "wrongNetwork": "No Wildcat Markets On This Network",
+        "wrongNetwork": "Wallet Network Mismatch",
         "explore": {
           "title": "No Markets Available",
           "subtitle": "There are no markets to display at the moment."
@@ -503,7 +504,7 @@
         "marketType": "Market Type"
       },
       "noMarkets": {
-        "wrongNetwork": "No Wildcat Markets On This Network",
+        "wrongNetwork": "Wallet Network Mismatch",
         "active": {
           "title": "No Active Markets.",
           "subtitle": "Create a new market, or check your terminated ones."

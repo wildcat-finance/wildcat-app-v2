@@ -48,6 +48,7 @@ export async function refreshLenderMarketAccounts(
   provider: SignerOrProvider,
   lender: string | undefined,
   marketAccounts: MarketAccount[],
+  includeLenderState = true,
 ): Promise<MarketAccount[]> {
   const { v1Chunks, v2Chunks } = getChunks(chainId, marketAccounts)
   const nonEmptyV1Chunks = v1Chunks.filter(
@@ -86,9 +87,11 @@ export async function refreshLenderMarketAccounts(
           })
         })
       : []),
-    ...[...nonEmptyV1Chunks, ...nonEmptyV2Chunks].map((accountsChunk) =>
-      refreshLenderAccountState(chainId, provider, lender, accountsChunk),
-    ),
+    ...(includeLenderState
+      ? [...nonEmptyV1Chunks, ...nonEmptyV2Chunks].map((accountsChunk) =>
+          refreshLenderAccountState(chainId, provider, lender, accountsChunk),
+        )
+      : []),
   ])
 
   return marketAccounts

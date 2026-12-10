@@ -22,6 +22,7 @@ import {
   InputLabelSubtitle,
   InputLabelTypo,
 } from "@/components/InputLabel/style"
+import { NetworkMismatchGate } from "@/components/WrongNetworkAlert"
 import { useKycClosedPolicies } from "@/hooks/useKycClosedPolicies"
 import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
@@ -238,16 +239,17 @@ export default function EditPolicyPage() {
   )
 
   return (
-    <Box
-      padding="40px 44px 0 44px"
-      sx={{
+    <NetworkMismatchGate
+      alertContainerSx={{ padding: "40px 44px 0 44px", width: "100%" }}
+      contentSx={{
+        padding: "40px 44px 0 44px",
         display: "flex",
         flexDirection: "column",
         width: "100%",
         overflow: "hidden",
         overflowY: "visible",
+        height: "calc(100vh - 43px - 52px - 52px - 110px)",
       }}
-      height="calc(100vh - 43px - 52px - 52px - 110px)"
     >
       <Box sx={{ display: "flex", gap: "6px", marginBottom: "25px" }}>
         {step === "edit" ? (
@@ -364,6 +366,6 @@ export default function EditPolicyPage() {
           controller={data?.controller}
         />
       )}
-    </Box>
+    </NetworkMismatchGate>
   )
 }

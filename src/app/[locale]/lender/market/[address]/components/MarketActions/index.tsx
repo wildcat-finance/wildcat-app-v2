@@ -127,6 +127,7 @@ export const MarketActions = ({
 
   const { canAddToken, handleAddToken, isAddingToken } = useAddToken(
     market?.marketToken,
+    market?.chainId,
   )
 
   const mlaResponse = mla && "noMLA" in mla ? null : mla

@@ -369,6 +369,44 @@ export const MarketParameters = ({
       >
         {t("borrowerMarketDetails.header.parameters")}
       </Typography>
+      {isMobileOpen && hasTempReserveRatio && (
+        <Box
+          sx={{
+            display: "flex",
+            gap: "10px",
+            padding: "12px 16px",
+            borderRadius: "8px",
+            backgroundColor: COLORS.oasis,
+            border: `1px solid ${COLORS.galliano}`,
+          }}
+        >
+          <Typography
+            variant={isMobile ? "mobText3" : "text3"}
+            sx={{ color: COLORS.butteredRum }}
+          >
+            <strong>
+              {t(
+                "borrowerMarketDetails.parameters.tempReserveRatio.bannerHeading",
+              )}
+            </strong>{" "}
+            {t(
+              `borrowerMarketDetails.parameters.tempReserveRatio.${tempRatioI18nPrefix}BannerBody`,
+              {
+                originalRatio: originalRatioFormatted,
+                currentRatio: currentRatioFormatted,
+                expiry: tempReserveRatioExpiry,
+              },
+            )}{" "}
+            <Link
+              href={EXTERNAL_LINKS.DOCS_REDUCING_APR}
+              target="_blank"
+              style={{ color: COLORS.butteredRum, fontWeight: 600 }}
+            >
+              {t("borrowerMarketDetails.modals.apr.learnMore")}
+            </Link>
+          </Typography>
+        </Box>
+      )}
       <Box sx={MarketParametersContainer(theme)}>
         <Box sx={MarketParametersContainerColumn(theme)}>
           <ParametersItem
@@ -499,45 +537,6 @@ export const MarketParameters = ({
         </Box>
         {isMobileOpen && (
           <Box sx={MarketParametersContainerColumn(theme)}>
-            {hasTempReserveRatio && (
-              <Box
-                sx={{
-                  display: "flex",
-                  gap: "10px",
-                  padding: "12px 16px",
-                  borderRadius: "8px",
-                  backgroundColor: COLORS.oasis,
-                  border: `1px solid ${COLORS.galliano}`,
-                  mb: "12px",
-                }}
-              >
-                <Typography
-                  variant={isMobile ? "mobText3" : "text3"}
-                  sx={{ color: COLORS.butteredRum }}
-                >
-                  <strong>
-                    {t(
-                      "borrowerMarketDetails.parameters.tempReserveRatio.bannerHeading",
-                    )}
-                  </strong>{" "}
-                  {t(
-                    `borrowerMarketDetails.parameters.tempReserveRatio.${tempRatioI18nPrefix}BannerBody`,
-                    {
-                      originalRatio: originalRatioFormatted,
-                      currentRatio: currentRatioFormatted,
-                      expiry: tempReserveRatioExpiry,
-                    },
-                  )}{" "}
-                  <Link
-                    href={EXTERNAL_LINKS.DOCS_REDUCING_APR}
-                    target="_blank"
-                    style={{ color: COLORS.butteredRum, fontWeight: 600 }}
-                  >
-                    {t("borrowerMarketDetails.modals.apr.learnMore")}
-                  </Link>
-                </Typography>
-              </Box>
-            )}
             <ParametersItem
               title={
                 hasTempReserveRatio

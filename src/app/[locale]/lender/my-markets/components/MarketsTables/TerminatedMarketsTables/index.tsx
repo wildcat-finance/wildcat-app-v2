@@ -94,6 +94,9 @@ export const TerminatedMarketsTables = ({
   const {
     marketAccounts: allMarketAccounts,
     defaults: { isDefaulted, defaultedMarketsOfBorrower },
+    hasPosition,
+    getLoan,
+    hasUnavailableWrappedPositions,
   } = useLenderMarketsContext()
   const { targetChainId } = useCurrentNetwork()
   const marketList = React.useMemo(
@@ -123,7 +126,7 @@ export const TerminatedMarketsTables = ({
 
   const rows: GridRowsProp<TerminatedMarketsTableModel> = marketAccounts.map(
     (account) => {
-      const { market, marketBalance } = account
+      const { market } = account
       const {
         address,
         borrower: borrowerAddress,
@@ -155,10 +158,10 @@ export const TerminatedMarketsTables = ({
         asset: underlyingToken.symbol,
         apr: annualInterestBips,
         withdrawalBatchDuration,
-        loan: marketBalance,
+        loan: getLoan(account),
         debt: getMarketTotalDebt(market),
         capacity: maxTotalSupply,
-        hasEverInteracted: account.hasEverInteracted,
+        hasPosition: hasPosition(account),
         chainId,
         destinationsCount:
           destinationsByMarket[address.toLowerCase()]?.length ?? 0,
@@ -168,8 +171,8 @@ export const TerminatedMarketsTables = ({
     },
   )
 
-  const prevActive = rows.filter((market) => market.hasEverInteracted)
-  const neverActive = rows.filter((market) => !market.hasEverInteracted)
+  const prevActive = rows.filter((market) => market.hasPosition)
+  const neverActive = rows.filter((market) => market.hasPosition === false)
 
   const terminatedRows = [...prevActive, ...neverActive]
 
@@ -200,10 +203,10 @@ export const TerminatedMarketsTables = ({
             alignItems: "flex-start",
             gap: "6px",
             minWidth: 0,
-            borderLeft: params.row.loan.gt(0)
+            borderLeft: params.row.loan?.gt(0)
               ? `2px solid ${COLORS.carminePink}`
               : "none",
-            paddingLeft: params.row.loan.gt(0) ? "10px" : 0,
+            paddingLeft: params.row.loan?.gt(0) ? "10px" : 0,
           }}
         >
           <Typography
@@ -311,7 +314,7 @@ export const TerminatedMarketsTables = ({
                 fractionDigits: 2,
                 compact: true,
               })
-            : "0"}
+            : "—"}
         </Box>
       ),
     },
@@ -363,7 +366,7 @@ export const TerminatedMarketsTables = ({
             size="small"
             variant="contained"
             color="secondary"
-            disabled={!params.row.hasEverInteracted}
+            disabled={!params.row.hasPosition}
             onClick={(e: React.MouseEvent) => e.stopPropagation()}
           >
             Withdraw
@@ -374,6 +377,10 @@ export const TerminatedMarketsTables = ({
   ]
 
   const gridMinWidth = getGridMinWidth(columns, 2 * DATA_GRID_SIDE_PADDING)
+
+  if (!isLoading && hasUnavailableWrappedPositions && !terminatedRows.length) {
+    return isMobile ? mobileHeader ?? null : null
+  }
 
   if (isMobile)
     return (

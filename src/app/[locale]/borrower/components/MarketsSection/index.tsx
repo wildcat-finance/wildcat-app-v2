@@ -19,7 +19,6 @@ import { MarketsTabs } from "@/components/MarketsTabs"
 import { MarketsTabItem } from "@/components/MarketsTabs/interface"
 import { VerifiedOnlySwitch } from "@/components/VerifiedOnly"
 import { WrongNetworkAlert } from "@/components/WrongNetworkAlert"
-import { useAllTokensWithMarkets } from "@/hooks/useAllTokensWithMarkets"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
 import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
@@ -36,6 +35,7 @@ import {
 import { setMarketFilters } from "@/store/slices/marketFiltersSlice/marketFiltersSlice"
 import { COLORS } from "@/theme/colors"
 import { filterMarketAccounts } from "@/utils/filters"
+import { getMarketAssetOptions } from "@/utils/marketAssetOptions"
 import {
   getKnownMarketOnboardingMode,
   MarketOnboardingMode,
@@ -47,7 +47,6 @@ import { useBorrowerNames } from "../../hooks/useBorrowerNames"
 
 export const MarketsSection = () => {
   const dispatch = useAppDispatch()
-  const { isTestnet } = useAppSelector((state) => state.selectedNetwork)
   const [mounted, setMounted] = useState(false)
 
   const marketSection = useAppSelector(
@@ -193,24 +192,17 @@ export const MarketsSection = () => {
     setMounted(true)
   }, [])
 
-  const { data: tokensRaw } = useAllTokensWithMarkets()
-  const tokens = useMemo(() => {
-    if (isTestnet) {
-      /// Only take first token with a given symbol
-      return tokensRaw?.filter(
-        (token, index, self) =>
-          index === self.findIndex((x) => x.symbol === token.symbol),
-      )
-    }
-    return tokensRaw
-  }, [tokensRaw])
-
   const {
     data: marketAccounts,
     isLoadingInitial,
     isLoadingUpdate,
     onboardingByMarket,
   } = useLendersMarkets()
+
+  const assetOptions = useMemo(
+    () => getMarketAssetOptions(marketAccounts),
+    [marketAccounts],
+  )
 
   const isLoading = isLoadingInitial || isLoadingUpdate
 
@@ -649,12 +641,7 @@ export const MarketsSection = () => {
           <Box sx={{ display: "flex", gap: "6px", alignItems: "center" }}>
             <MarketsFilterSelect
               placeholder={t("dashboard.markets.filters.assets")}
-              options={
-                tokens?.map((token) => ({
-                  id: token.address,
-                  name: token.symbol,
-                })) ?? []
-              }
+              options={assetOptions}
               selected={marketAssets}
               setSelected={setMarketAssets}
             />
@@ -690,7 +677,7 @@ export const MarketsSection = () => {
         </Box>
       </Box>
 
-      {!bannerDisplayConfig.hideBanner && isYourSection && (
+      {!isWrongNetwork && !bannerDisplayConfig.hideBanner && isYourSection && (
         <Box padding="24px 16px 0">
           <LeadBanner
             title={bannerDisplayConfig.title}

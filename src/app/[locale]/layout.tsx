@@ -34,7 +34,7 @@ import { config } from "@/lib/config"
 import { getSanctionsDevOverride } from "@/lib/sanctionsDev"
 import { LenderVerificationProvider } from "@/providers/LenderVerificationProvider"
 import { RedirectsProvider } from "@/providers/RedirectsProvider"
-import { SafeProvider } from "@/providers/SafeProvider"
+import { SafeNetworkSync, SafeProvider } from "@/providers/SafeProvider"
 import { SubgraphProvider } from "@/providers/SubgraphProvider"
 import { WagmiQueryProviders } from "@/providers/WagmiQueryProviders"
 
@@ -77,6 +77,7 @@ export default async function RootLayout({
         <WagmiQueryProviders initialState={initialState}>
           <SafeProvider>
             <StoreProvider>
+              <SafeNetworkSync />
               <TranslationsProvider
                 namespaces={i18nNamespaces}
                 locale={locale}

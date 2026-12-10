@@ -2,10 +2,10 @@ import React from "react"
 
 import { Box, Button, Typography } from "@mui/material"
 
-import { NETWORKS } from "@/config/network"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
 import { COLORS } from "@/theme/colors"
+import { getNetworkDisplayName } from "@/utils/networkMismatch"
 
 import { SwitchChainAlertProps } from "./interface"
 import {
@@ -15,23 +15,66 @@ import {
   TypoContainer,
 } from "./style"
 
-const PrimaryNetworks = Object.values(NETWORKS)
-
 export const SwitchChainAlert = ({ desiredChainId }: SwitchChainAlertProps) => {
-  const { requestSwitchNetwork, isSwitching } = useNetworkGate({
+  const {
+    requestSwitchNetwork,
+    isSwitching,
+    isSafeConnected,
+    isWrongNetwork,
+    walletNetworkName,
+    selectedChainId,
+  } = useNetworkGate({
     desiredChainId,
     includeAgreementStatus: false,
   })
 
   const isMobile = useMobileResolution()
+  const desiredChainName = getNetworkDisplayName(
+    desiredChainId,
+    "Unknown Network",
+  )
+  const highlightColor = isMobile ? COLORS.white : COLORS.bunker
 
-  const desiredChainName =
-    PrimaryNetworks.find((chain) => chain.chainId === desiredChainId)?.name ??
-    "Unknown Network"
+  const desiredChainLabel = (
+    <span style={{ fontWeight: 600, color: highlightColor }}>
+      {desiredChainName}
+    </span>
+  )
 
-  const handleSwitchChain = () => {
-    requestSwitchNetwork()
+  const renderHint = () => {
+    if (isSafeConnected)
+      return (
+        <>
+          Open Wildcat from a Safe on {desiredChainLabel} to interact with it.
+        </>
+      )
+    if (isWrongNetwork)
+      return (
+        <>
+          {walletNetworkName ? `Your wallet is on ${walletNetworkName}. ` : ""}
+          To interact with it, please change the network to {desiredChainLabel}.
+        </>
+      )
+    return (
+      <>
+        The app is viewing{" "}
+        {getNetworkDisplayName(selectedChainId, "another network")}. To interact
+        with it, switch the app to {desiredChainLabel}.
+      </>
+    )
   }
+
+  const description = (
+    <>
+      Currently, you can only view general information about the market.
+      <br />
+      {renderHint()}
+    </>
+  )
+
+  const buttonLabel = isSwitching
+    ? "Switching..."
+    : `Switch to ${desiredChainName}`
 
   if (isMobile)
     return (
@@ -60,33 +103,29 @@ export const SwitchChainAlert = ({ desiredChainId }: SwitchChainAlertProps) => {
             color={COLORS.white06}
             textAlign="center"
           >
-            Currently, you can only view general information about the market.
-            <br />
-            To interact with it, please change the network to{" "}
-            <span style={{ fontWeight: 600, color: COLORS.white }}>
-              {desiredChainName}
-            </span>
-            .
+            {description}
           </Typography>
         </Box>
 
-        <Button
-          variant="contained"
-          color="secondary"
-          size="large"
-          sx={{
-            marginTop: "24px",
-            padding: "8px 12px",
-            borderRadius: "10px",
-            fontSize: "13px",
-            fontWeight: 600,
-            lineHeight: "20px",
-          }}
-          onClick={handleSwitchChain}
-          disabled={isSwitching}
-        >
-          {isSwitching ? "Switching..." : "Switch Network"}
-        </Button>
+        {!isSafeConnected && (
+          <Button
+            variant="contained"
+            color="secondary"
+            size="large"
+            sx={{
+              marginTop: "24px",
+              padding: "8px 12px",
+              borderRadius: "10px",
+              fontSize: "13px",
+              fontWeight: 600,
+              lineHeight: "20px",
+            }}
+            onClick={() => requestSwitchNetwork()}
+            disabled={isSwitching}
+          >
+            {buttonLabel}
+          </Button>
+        )}
       </>
     )
 
@@ -99,25 +138,21 @@ export const SwitchChainAlert = ({ desiredChainId }: SwitchChainAlertProps) => {
           </Typography>
 
           <Typography variant="text3" color="#8A8C9F">
-            Currently, you can only view general information about the market.
-            <br />
-            To interact with it, please change the network to{" "}
-            <span style={{ fontWeight: 600, color: COLORS.bunker }}>
-              {desiredChainName}
-            </span>
-            .
+            {description}
           </Typography>
         </Box>
 
-        <Button
-          size="small"
-          variant="contained"
-          sx={ButtonStyle}
-          onClick={handleSwitchChain}
-          disabled={isSwitching}
-        >
-          {isSwitching ? "Switching..." : "Switch Network"}
-        </Button>
+        {!isSafeConnected && (
+          <Button
+            size="small"
+            variant="contained"
+            sx={ButtonStyle}
+            onClick={() => requestSwitchNetwork()}
+            disabled={isSwitching}
+          >
+            {buttonLabel}
+          </Button>
+        )}
       </Box>
     </Box>
   )

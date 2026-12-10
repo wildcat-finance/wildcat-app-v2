@@ -47,7 +47,7 @@ export function SanctionsScreen({
           aria-label="Wildcat"
           sx={{ width: 140, mb: 5, "& svg": { width: "100%", height: "auto" } }}
         >
-          <Logo />
+          <Logo viewBox="0 0 100 24" />
         </Box>
         <Box aria-live="polite" aria-atomic="true">
           <Typography

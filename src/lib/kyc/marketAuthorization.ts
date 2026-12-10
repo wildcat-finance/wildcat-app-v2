@@ -2,6 +2,7 @@ import {
   decodeHooksConfig,
   typechain,
   kycRoleProviderFactoryAbi,
+  type KycClosedMarketClaim,
 } from "@wildcatfi/wildcat-sdk"
 import {
   encodeFunctionData,
@@ -45,10 +46,7 @@ export class KycCheckError extends Error {
 const kycContract = (factory: Address) =>
   ({ address: factory, abi: kycRoleProviderFactoryAbi }) as const
 
-export type KycClosedMarketClaim = {
-  hooksInstance: Address
-  marketIndex: bigint
-}
+export type { KycClosedMarketClaim }
 
 export type KycReclaimableHooks = {
   hooks: Address
