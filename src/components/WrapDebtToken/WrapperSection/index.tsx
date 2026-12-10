@@ -519,7 +519,11 @@ export const WrapperSection = ({
 
   const { reset: resetApproveMutation } = approveMutation
   React.useEffect(() => {
-    if (approveMutation.isError) resetApproveMutation()
+    if (
+      approveMutation.isError &&
+      !isSafeExecutionTimeoutError(approveMutation.error)
+    )
+      resetApproveMutation()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [amount, tab, unit])
 
