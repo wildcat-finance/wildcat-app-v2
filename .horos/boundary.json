@@ -137,5 +137,5 @@
   ],
   "schema": 2,
   "tool": "horos",
-  "universe": "filesystem"
+  "universe": "tracked"
 }
