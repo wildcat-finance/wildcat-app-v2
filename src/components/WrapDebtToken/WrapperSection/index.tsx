@@ -517,6 +517,12 @@ export const WrapperSection = ({
     },
   })
 
+  const { reset: resetApproveMutation } = approveMutation
+  React.useEffect(() => {
+    if (approveMutation.isError) resetApproveMutation()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [amount, tab, unit])
+
   const proposalTimeout = isSafeExecutionTimeoutError(approveMutation.error)
     ? approveMutation.error
     : undefined
@@ -1039,14 +1045,16 @@ export const WrapperSection = ({
           )}
 
           {isWrapTab && approveMutation.isError && approvalUrl && (
-            <Link
-              href={approvalUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              variant="text4"
-            >
-              {proposalTimeout ? "View in Safe" : "View approval transaction"}
-            </Link>
+            <Box sx={{ paddingX: isMobile ? "16px" : 0 }}>
+              <Link
+                href={approvalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="text4"
+              >
+                {proposalTimeout ? "View in Safe" : "View approval transaction"}
+              </Link>
+            </Box>
           )}
 
           {showError && (

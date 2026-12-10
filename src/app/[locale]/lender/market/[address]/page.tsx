@@ -279,7 +279,7 @@ export default function LenderMarketDetails({
   const isWrapperPositionLoading =
     showLenderTransactions &&
     hasWrapper &&
-    !wrapperBalances?.shareBalance.raw.isZero() &&
+    !!wrapperBalances?.shareBalance.gt(0) &&
     isWrapperLimitsFirstLoad
   const isActivityLoading =
     isWithdrawalsLoading || isWrapperLoading || isWrapperBalanceLoading

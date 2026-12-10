@@ -67,9 +67,20 @@ type Panel = "main" | "help"
 
 export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
   const { address, isConnected } = useAccount()
-  const { isWrongNetwork, walletNetworkName, isSafeConnected } =
-    useCurrentNetwork()
+  const {
+    isWrongNetwork,
+    walletChainId,
+    walletNetworkName,
+    isWalletChainSupported,
+    isSafeConnected,
+  } = useCurrentNetwork()
   const selectedNetwork = useSelectedNetwork()
+  const canSwitchApp =
+    !isSafeConnected &&
+    isWalletChainSupported &&
+    typeof walletChainId === "number" &&
+    walletChainId !== selectedNetwork.chainId &&
+    Boolean(walletNetworkName)
   const pathname = usePathname()
   const isMain = pathname.includes("lender") || pathname.includes("borrower")
   const { t } = useTranslation()
@@ -359,6 +370,7 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
                       targetNetworkName: selectedNetwork.name,
                       walletNetworkName,
                       isSafeConnected,
+                      canSwitchApp,
                     })}
                   </Typography>
                   <WrongNetworkSwitchButtons

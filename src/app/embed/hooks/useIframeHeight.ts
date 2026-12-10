@@ -7,15 +7,21 @@ export function useIframeHeight<T extends HTMLElement = HTMLDivElement>(
 
   useEffect(() => {
     const el = ref.current
-    if (!el) return
+    if (!el || window.parent === window) return
+
+    let rafId: number | null = null
 
     const send = () => {
+      rafId = null
       const h = el.offsetHeight
       if (h > 0)
         window.parent.postMessage({ type: "iframe-height", id, height: h }, "*")
     }
 
-    const sendAfterPaint = () => requestAnimationFrame(send)
+    const sendAfterPaint = () => {
+      if (rafId !== null) return
+      rafId = requestAnimationFrame(send)
+    }
 
     const ro = new ResizeObserver(sendAfterPaint)
     ro.observe(el)
@@ -24,6 +30,7 @@ export function useIframeHeight<T extends HTMLElement = HTMLDivElement>(
 
     // eslint-disable-next-line consistent-return
     return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId)
       ro.disconnect()
       window.removeEventListener("load", sendAfterPaint)
     }
