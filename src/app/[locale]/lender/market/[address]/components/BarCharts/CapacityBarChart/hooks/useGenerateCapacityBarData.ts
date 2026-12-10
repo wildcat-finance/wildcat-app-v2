@@ -71,7 +71,7 @@ export const useGenerateCapacityBarData = (
     setBarData("myLoan", myLoan, market.totalSupply.gt(0))
     setBarData(
       "otherLoans",
-      market.totalSupply.sub(myLoan),
+      market.totalSupply.satsub(myLoan),
       market.totalSupply.gt(0),
     )
   }

@@ -31,7 +31,8 @@ export const getLiveGracePeriodState = (
 ) => {
   const timeDelinquent = getLiveTimeDelinquent(market, nowSec)
   const gracePeriodDelta = timeDelinquent - market.delinquencyGracePeriod
-  const isIncurringPenalties = gracePeriodDelta > 0
+  const isIncurringPenalties =
+    market.delinquencyFeeBips > 0 && gracePeriodDelta > 0
 
   return {
     timeDelinquent,

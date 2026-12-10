@@ -156,8 +156,19 @@ export const ToUReacceptanceModal = () => {
       setPendingDismissed(true)
     }
     // Only stamp the session dismissal for states whose AUTO popup is
-    // dismissible - a manual open of a read-only view never records one.
-    if (storageKey && remembersToUPromptDismissal(touState, touParty)) {
+    // dismissible and currently actionable — closing a manually opened modal
+    // during a network mismatch or for an unregistered borrower must not
+    // suppress the auto-prompt once they become eligible.
+    const isUnregisteredBorrower =
+      touState === "neverSigned" &&
+      touParty === "Borrower" &&
+      isRegisteredBorrower !== true
+    if (
+      storageKey &&
+      !isWrongNetwork &&
+      !isUnregisteredBorrower &&
+      remembersToUPromptDismissal(touState, touParty)
+    ) {
       sessionStorage.setItem(storageKey, "1")
       setDismissed(true)
     }
@@ -248,15 +259,18 @@ export const ToUReacceptanceModal = () => {
   const isDeclined = touState === "declined"
   const isSignedCurrent = touState === "signedCurrent"
   const isNeverSigned = touState === "neverSigned"
-  // Read-only status views: no sign/decline actions. The "stale" state
-  // (newer version, no campaign) opens the normal sign/decline view.
-  const isReadOnly = isSignedCurrent || (isNeverSigned && touParty === "Lender")
-
   const needsFirstBorrowerAcceptance = isNeverSigned && touParty === "Borrower"
   const canPromptFirstBorrowerAcceptance =
     isRegisteredBorrower === true &&
     !isRegistrationCarriedOver &&
     accept.isReady
+  // Read-only status views: no sign/decline actions. Unregistered wallets on
+  // /borrower cannot sign or decline borrower terms and see the read-only view.
+  // The "stale" state (newer version, no campaign) opens the normal sign/decline view.
+  const isReadOnly =
+    isSignedCurrent ||
+    (isNeverSigned && touParty === "Lender") ||
+    (needsFirstBorrowerAcceptance && isRegisteredBorrower !== true)
   // Never auto-open the Terms of Use modal while the wallet is on a different
   // network — otherwise staleExpired creates an undismissable deadlock where
   // Sign and Decline are both disabled and the user cannot reach the network
