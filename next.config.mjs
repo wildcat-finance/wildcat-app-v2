@@ -91,6 +91,25 @@ const cspReportingHeaders = [
   },
 ]
 
+const embedFrameAncestors = [
+  "'self'",
+  'https://wildcat.finance',
+  'https://www.wildcat.finance',
+  'https://*.webflow.io',
+  'https://webflow.com',
+].join(' ')
+
+const embedHeaders = [
+  {
+    key: 'Content-Security-Policy',
+    value: `frame-ancestors ${embedFrameAncestors};`,
+  },
+  {
+    key: 'X-Robots-Tag',
+    value: 'noindex',
+  },
+]
+
 const manifestHeaders = [
   {
     key: 'Access-Control-Allow-Origin',
@@ -173,8 +192,13 @@ const nextConfig = {
       // CSP Report-Only + Reporting endpoints — apply ONLY to "pages" (exclude: /api/*, Next static/image assets, and common root files)
       {
         source:
-            '/((?!api/|_next/static/|_next/image/|_next/data/|favicon.ico$|robots.txt$|sitemap.xml$|manifest.json$).*)',
+            '/((?!api/|embed/|_next/static/|_next/image/|_next/data/|favicon.ico$|robots.txt$|sitemap.xml$|manifest.json$).*)',
         headers: cspReportingHeaders,
+      },
+
+      {
+        source: '/embed/:path*',
+        headers: embedHeaders,
       },
 
       // manifest.json — needs CORS + enforced CSP + also keep base + reporting

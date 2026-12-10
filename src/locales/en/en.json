@@ -78,7 +78,8 @@
   "telegramBanner": {
     "title": "Subscribe to our Telegram\u00a0Bot",
     "subtitle": "Receive notifications for market\u00a0events",
-    "button": "Subscribe"
+    "button": "Subscribe",
+    "compact": "Market’s Updates in Our Bot"
   },
   "admin": {
     "inviteBorrower": {
@@ -122,6 +123,7 @@
   },
   "dashboard": {
     "markets": {
+      "wrapperBalancesUnavailable": "Some wrapper balances are unavailable. Positions and loan amounts may be incomplete.",
       "title": "Markets",
       "allMarketsTitle": "All Markets",
       "borrowerTitleButton": "+ Create New Market",
@@ -178,7 +180,7 @@
         }
       },
       "noMarkets": {
-        "wrongNetwork": "No Wildcat Markets On This Network",
+        "wrongNetwork": "Wallet Network Mismatch",
         "explore": {
           "title": "No Markets Available",
           "subtitle": "There are no markets to display at the moment."
@@ -255,7 +257,7 @@
         "marketType": "Market Type"
       },
       "noMarkets": {
-        "wrongNetwork": "No Wildcat Markets On This Network",
+        "wrongNetwork": "Wallet Network Mismatch",
         "active": {
           "title": "No Active Markets.",
           "subtitle": "Create a new market, or check your terminated ones."
@@ -317,6 +319,7 @@
     },
     "label": {
       "remainingTime": "Remaining Time With Delinquency Fees",
+      "elapsedPenaltyTime": "Time With Delinquency Fees",
       "availableGracePeriod": "Available Grace Period"
     },
     "tooltip": {

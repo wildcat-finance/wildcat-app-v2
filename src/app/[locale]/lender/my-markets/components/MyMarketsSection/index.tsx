@@ -19,7 +19,6 @@ import { MobileMarketsToolbar } from "@/components/Mobile/MobileMarketsToolbar"
 import { MobileSearchButton } from "@/components/Mobile/MobileSearchButton"
 import { WrongNetworkAlert } from "@/components/WrongNetworkAlert"
 import { useDestinations } from "@/hooks/destinations/useDestinations"
-import { useAllTokensWithMarkets } from "@/hooks/useAllTokensWithMarkets"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { marketStatusesMock } from "@/mocks/mocks"
@@ -34,6 +33,7 @@ import { setMarketFilters } from "@/store/slices/marketFiltersSlice/marketFilter
 import { COLORS } from "@/theme/colors"
 import { EXCLUDED_MARKETS } from "@/utils/constants"
 import { filterMarketAccounts } from "@/utils/filters"
+import { getMarketAssetOptions } from "@/utils/marketAssetOptions"
 import { MarketStatus } from "@/utils/marketStatus"
 
 import { ActiveMarketsTables } from "../MarketsTables/ActiveMarketsTables"
@@ -56,12 +56,7 @@ export const MyMarketsSection = () => {
     dispatch(resetOtherSectionTabs(LenderSection.MY_MARKETS))
   }, [dispatch])
   const { t } = useTranslation()
-  const {
-    isWrongNetwork,
-    chainId: targetChainId,
-    targetChainId: selectedChainId,
-    isTestnet,
-  } = useCurrentNetwork()
+  const { isWrongNetwork, targetChainId: selectedChainId } = useCurrentNetwork()
 
   const destinations = useDestinations(selectedChainId)
   const { markets: destinationsByMarket } = destinations
@@ -73,6 +68,9 @@ export const MyMarketsSection = () => {
     policyMarkets,
     isPolicyMarketsLoading,
     defaults,
+    isWrappedPositionsLoading,
+    hasUnavailableWrappedPositions,
+    hasPosition,
   } = useLenderMarketsContext()
 
   const myMarketsTab = useAppSelector(
@@ -199,11 +197,11 @@ export const MyMarketsSection = () => {
     [marketSearch, marketAssets, marketStatuses, marketWithdrawalCycles],
   )
 
-  // Markets the lender has ever interacted with, or holds access to through a
-  // policy, excluding blacklisted addresses. A policy grant writes no
-  // LenderAccount row and no role for the market, so hasEverInteracted alone
-  // would drop it, and the Non-Deposited and Never Active sections below would
-  // have nothing to show.
+  // Markets the lender has a position in (directly or through wrapper shares),
+  // or holds access to through a policy, excluding blacklisted addresses. A
+  // policy grant writes no LenderAccount row and no role for the market, so a
+  // position check alone would drop it, and the Non-Deposited and Never Active
+  // sections below would have nothing to show.
   const myMarketAccounts = useMemo(
     () =>
       marketAccounts
@@ -215,10 +213,10 @@ export const MyMarketsSection = () => {
         )
         .filter(
           (account) =>
-            account.hasEverInteracted ||
+            hasPosition(account) ||
             policyMarkets.has(account.market.address.toLowerCase()),
         ),
-    [marketAccounts, policyMarkets],
+    [marketAccounts, policyMarkets, hasPosition],
   )
 
   const filteredMarketAccounts = useMemo(
@@ -258,6 +256,7 @@ export const MyMarketsSection = () => {
   const isLoading =
     isLoadingInitial ||
     defaults.isLoading ||
+    isWrappedPositionsLoading ||
     (isPolicyMarketsLoading && myMarketAccounts.length === 0) ||
     (composableFilterActive && destinations.isPending)
   const showComposableSwitch =
@@ -293,16 +292,10 @@ export const MyMarketsSection = () => {
     [visibleMarketAccounts, defaults],
   )
 
-  const { data: tokensRaw } = useAllTokensWithMarkets()
-  const tokens = useMemo(() => {
-    if (isTestnet) {
-      return tokensRaw?.filter(
-        (token, index, self) =>
-          index === self.findIndex((x) => x.symbol === token.symbol),
-      )
-    }
-    return tokensRaw
-  }, [tokensRaw, targetChainId])
+  const assetOptions = useMemo(
+    () => getMarketAssetOptions(marketAccounts),
+    [marketAccounts],
+  )
 
   const showActiveTables =
     myMarketsTab !== LenderMyMarketsTab.TERMINATED && !isDefaultedTab
@@ -325,12 +318,7 @@ export const MyMarketsSection = () => {
           <>
             <MobileFilterButton
               size={28}
-              assetsOptions={
-                tokens?.map((token) => ({
-                  id: token.address,
-                  name: token.symbol,
-                })) ?? []
-              }
+              assetsOptions={assetOptions}
               statusesOptions={marketStatusesMock}
               withdrawalCycleOptions={withdrawalCycleOptions}
               marketAssets={marketAssets}
@@ -385,7 +373,7 @@ export const MyMarketsSection = () => {
             <MarketsTabs
               value={myMarketsTab}
               onChange={(tab) => dispatch(setMyMarketsTab(tab))}
-              hideCounts={isLoading}
+              hideCounts={isLoading || hasUnavailableWrappedPositions}
               items={[
                 {
                   value: LenderMyMarketsTab.DEPOSITED,
@@ -435,12 +423,7 @@ export const MyMarketsSection = () => {
             <Box sx={{ display: "flex", gap: "6px", alignItems: "center" }}>
               <MarketsFilterSelect
                 placeholder={t("dashboard.markets.filters.assets")}
-                options={
-                  tokens?.map((token) => ({
-                    id: token.address,
-                    name: token.symbol,
-                  })) ?? []
-                }
+                options={assetOptions}
                 selected={marketAssets}
                 setSelected={setMarketAssets}
               />
@@ -474,6 +457,11 @@ export const MyMarketsSection = () => {
         </Box>
       )}
       {isWrongNetwork && <WrongNetworkAlert />}
+      {hasUnavailableWrappedPositions && (
+        <Typography role="status" variant="text3">
+          {t("dashboard.markets.wrapperBalancesUnavailable")}
+        </Typography>
+      )}
       {!isWrongNetwork && showActiveTables && (
         <ActiveMarketsTables
           tab={myMarketsTab}

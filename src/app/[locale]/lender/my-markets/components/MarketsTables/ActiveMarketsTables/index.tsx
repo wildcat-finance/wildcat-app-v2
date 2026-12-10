@@ -107,6 +107,9 @@ export const ActiveMarketsTables = ({
       defaultedMarketsOfBorrower,
       isError: isDefaultsError,
     },
+    hasPosition,
+    getLoan,
+    hasUnavailableWrappedPositions,
   } = useLenderMarketsContext()
   const isDefaultedTab = tab === LenderMyMarketsTab.DEFAULTED
 
@@ -131,7 +134,7 @@ export const ActiveMarketsTables = ({
 
   const rows: GridRowsProp<ActiveMarketsTableModel> = marketAccounts.map(
     (account) => {
-      const { market, marketBalance, hasEverInteracted } = account
+      const { market } = account
       const {
         address,
         borrower: borrowerAddress,
@@ -164,11 +167,11 @@ export const ActiveMarketsTables = ({
         asset: underlyingToken.symbol,
         apr: annualInterestBips,
         withdrawalBatchDuration,
-        loan: marketBalance,
+        loan: getLoan(account),
         debt: getMarketTotalDebt(market),
         capacity: maxTotalSupply,
         capacityLeft: maxTotalSupply.sub(totalSupply),
-        hasEverInteracted,
+        hasPosition: hasPosition(account),
         chainId,
         destinationsCount:
           destinationsByMarket[address.toLowerCase()]?.length ?? 0,
@@ -177,8 +180,10 @@ export const ActiveMarketsTables = ({
     },
   )
 
-  const depositedMarkets = rows.filter((market) => market.hasEverInteracted)
-  const nonDepositedMarkets = rows.filter((market) => !market.hasEverInteracted)
+  const depositedMarkets = rows.filter((market) => market.hasPosition)
+  const nonDepositedMarkets = rows.filter(
+    (market) => market.hasPosition === false,
+  )
 
   let tabRows = depositedMarkets
   let tabLabel = t("dashboard.markets.tables.borrower.active.deposited")
@@ -397,7 +402,7 @@ export const ActiveMarketsTables = ({
                 fractionDigits: 2,
                 compact: true,
               })
-            : "0"}
+            : "—"}
         </Box>
       ),
     },
@@ -501,6 +506,10 @@ export const ActiveMarketsTables = ({
   ) : (
     mobileHeader
   )
+
+  if (!isLoading && hasUnavailableWrappedPositions && !tabRows.length) {
+    return isMobile ? mobileListHeader ?? null : null
+  }
 
   if (isMobile)
     return (

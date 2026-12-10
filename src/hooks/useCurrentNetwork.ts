@@ -1,33 +1,32 @@
-import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
-
-import { NETWORKS_BY_ID } from "@/config/network"
-
-import { useEthersProvider } from "./useEthersSigner"
 import { useNetworkGate } from "./useNetworkGate"
+import { useSelectedNetwork } from "./useSelectedNetwork"
 
 export const useCurrentNetwork = () => {
-  const { selectedChainId, walletChain, isConnected, isWrongNetwork } =
-    useNetworkGate({ includeAgreementStatus: false })
+  const selectedNetwork = useSelectedNetwork()
   const {
-    isTestnet: defaultIsTestnet,
-    chain: defaultChain,
-    hasV1Deployment: defaultHasV1Deployment,
-  } = useEthersProvider({ chainId: selectedChainId })
-  const accountChainHasV1Deployment =
-    walletChain &&
-    NETWORKS_BY_ID[walletChain.id as SupportedChainId]?.hasV1Deployment
-
-  const activeChain = isConnected ? walletChain : defaultChain
+    selectedChainId,
+    walletChainId,
+    walletNetworkName,
+    isWalletChainSupported,
+    isConnected,
+    isWrongNetwork,
+    isSafeConnected,
+    safeChainId,
+  } = useNetworkGate({ includeAgreementStatus: false })
 
   return {
-    chainId: activeChain?.id,
+    chainId: selectedChainId,
     targetChainId: selectedChainId,
-    networkName: activeChain?.name,
+    networkName: selectedNetwork.name,
     isWrongNetwork,
-    isTestnet: isConnected ? walletChain?.testnet : defaultIsTestnet,
-    explorerUrl: activeChain?.blockExplorers?.default.url,
-    hasV1Deployment: isConnected
-      ? accountChainHasV1Deployment
-      : defaultHasV1Deployment,
+    isTestnet: selectedNetwork.isTestnet,
+    explorerUrl: selectedNetwork.blockExplorerUrl,
+    hasV1Deployment: selectedNetwork.hasV1Deployment,
+    walletChainId,
+    walletNetworkName,
+    isWalletChainSupported,
+    isConnected,
+    isSafeConnected,
+    safeChainId,
   }
 }
