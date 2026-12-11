@@ -566,8 +566,10 @@ export const MarketDirectoryCard = ({
                 whiteSpace: "nowrap",
               }}
             >
-              {t("marketList.shared.outOf")}
-              {formatCompactToken(capacity)} {marketItem.asset}
+              {t("marketList.shared.cards.outOfCapacity", {
+                amount: formatCompactToken(capacity),
+                asset: marketItem.asset,
+              })}
             </Typography>
           </Box>
         </Box>

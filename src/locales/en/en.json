@@ -2072,8 +2072,7 @@
       },
       "title": "Markets",
       "walletActions": "Wallet Actions",
-      "deposited": "deposited",
-      "outOf": "out of"
+      "deposited": "deposited"
     }
   },
   "marketParameters": {
