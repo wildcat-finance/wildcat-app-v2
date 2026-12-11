@@ -207,7 +207,7 @@ export const ActiveMarketsTables = ({
     tabLabel = t("marketDetails.defaults.tab")
   }
 
-  const showComposableColumn = destinations.showDestinations && !isDefaultedTab
+  const showComposableColumn = !isDefaultedTab
 
   const actionColumnWidth = isDefaultedTab ? 135 : ACTION_COLUMN_WIDTH
 
@@ -452,9 +452,7 @@ export const ActiveMarketsTables = ({
       sortable: false,
       field: "button",
       headerName: "",
-      ...(isDefaultedTab || showComposableColumn
-        ? { width: actionColumnWidth }
-        : { minWidth: 100, flex: 1 }),
+      width: actionColumnWidth,
       headerAlign: "right",
       align: "right",
       renderCell: (params) => {

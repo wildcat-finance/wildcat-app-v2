@@ -423,10 +423,8 @@ export const ExploreMarketsTable = ({
     return underlyingTokens
   }, [marketAccounts, isTestnet])
 
-  const { rows, composableCount, verifiedCount, isFilteredEmpty } = useMemo<{
+  const { rows, isFilteredEmpty } = useMemo<{
     rows: GridRowsProp<LenderOtherMarketsTableModel>
-    composableCount: number
-    verifiedCount: number
     isFilteredEmpty: boolean
   }>(() => {
     const penaltyBorrowers = getPenaltyBorrowers(
@@ -505,10 +503,6 @@ export const ExploreMarketsTable = ({
     const accountsToMap = sorted.slice(0, visibleRows)
 
     return {
-      composableCount: composableFiltered.length,
-      verifiedCount: onboardFiltered.filter(({ market }) =>
-        isVerifiedOnlyMarket(market),
-      ).length,
       isFilteredEmpty: availableMarkets.length > 0 && candidates.length === 0,
       rows: accountsToMap.map((account) => {
         const { market } = account
@@ -641,10 +635,6 @@ export const ExploreMarketsTable = ({
         : paginationModel,
     [rows.length, paginationModel],
   )
-
-  const showVerifiedToggle = verifiedCount > 0 || showVerifiedOnly
-  const showComposableToggle = composableCount > 0 || showComposableOnly
-  const hasAnyDestinations = destinations.showDestinations
 
   // Stable identity: a fresh columns array makes the DataGrid rebuild column
   // state and re-render every cell on each keystroke/filter/poll render
@@ -1008,27 +998,23 @@ export const ExploreMarketsTable = ({
           )
         },
       },
-      ...(hasAnyDestinations
-        ? [
-            {
-              field: "destinationsCount",
-              headerName: t("marketDetails.destinations.column"),
-              flex: 144,
-              minWidth: 144,
-              headerAlign: "right",
-              align: "right",
-              sortable: true,
-              renderCell: (
-                params: GridRenderCellParams<LenderOtherMarketsTableModel>,
-              ) => (
-                <ComposableChipCell
-                  rowId={params.row.id}
-                  count={params.row.destinationsCount}
-                />
-              ),
-            } satisfies TypeSafeColDef<LenderOtherMarketsTableModel>,
-          ]
-        : []),
+      {
+        field: "destinationsCount",
+        headerName: t("marketDetails.destinations.column"),
+        flex: 144,
+        minWidth: 144,
+        headerAlign: "right",
+        align: "right",
+        sortable: true,
+        renderCell: (
+          params: GridRenderCellParams<LenderOtherMarketsTableModel>,
+        ) => (
+          <ComposableChipCell
+            rowId={params.row.id}
+            count={params.row.destinationsCount}
+          />
+        ),
+      } satisfies TypeSafeColDef<LenderOtherMarketsTableModel>,
       {
         sortable: false,
         field: "button",
@@ -1115,7 +1101,7 @@ export const ExploreMarketsTable = ({
         },
       },
     ],
-    [t, hasAnyDestinations, buildMarketHref, verification],
+    [t, buildMarketHref, verification],
   )
 
   if (isMobile)
@@ -1200,29 +1186,23 @@ export const ExploreMarketsTable = ({
               <MobileMarketsToolbar
                 variant="embedded"
                 left={
-                  (showComposableToggle || showVerifiedToggle) && (
-                    <Box
-                      sx={{
-                        display: "flex",
-                        flexWrap: "wrap",
-                        alignItems: "center",
-                        gap: "4px",
-                      }}
-                    >
-                      {showComposableToggle && (
-                        <ComposableOnlySwitch
-                          checked={showComposableOnly}
-                          onChange={setShowComposableOnly}
-                        />
-                      )}
-                      {showVerifiedToggle && (
-                        <VerifiedOnlySwitch
-                          checked={showVerifiedOnly}
-                          onChange={setShowVerifiedOnly}
-                        />
-                      )}
-                    </Box>
-                  )
+                  <Box
+                    sx={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      gap: "4px",
+                    }}
+                  >
+                    <ComposableOnlySwitch
+                      checked={showComposableOnly}
+                      onChange={setShowComposableOnly}
+                    />
+                    <VerifiedOnlySwitch
+                      checked={showVerifiedOnly}
+                      onChange={setShowVerifiedOnly}
+                    />
+                  </Box>
                 }
                 right={
                   <>
@@ -1363,30 +1343,24 @@ export const ExploreMarketsTable = ({
             marginLeft: "auto",
           }}
         >
-          {(showComposableToggle || showVerifiedToggle) && (
-            <Box
-              sx={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                gap: "4px",
-                marginRight: "6px",
-              }}
-            >
-              {showComposableToggle && (
-                <ComposableOnlySwitch
-                  checked={showComposableOnly}
-                  onChange={setShowComposableOnly}
-                />
-              )}
-              {showVerifiedToggle && (
-                <VerifiedOnlySwitch
-                  checked={showVerifiedOnly}
-                  onChange={setShowVerifiedOnly}
-                />
-              )}
-            </Box>
-          )}
+          <Box
+            sx={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: "4px",
+              marginRight: "6px",
+            }}
+          >
+            <ComposableOnlySwitch
+              checked={showComposableOnly}
+              onChange={setShowComposableOnly}
+            />
+            <VerifiedOnlySwitch
+              checked={showVerifiedOnly}
+              onChange={setShowVerifiedOnly}
+            />
+          </Box>
 
           <Box sx={ExploreFilterSelectsSx}>
             <MarketsFilterSelect

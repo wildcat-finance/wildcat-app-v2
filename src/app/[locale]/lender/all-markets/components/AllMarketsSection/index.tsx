@@ -223,46 +223,41 @@ export const AllMarketsSection = () => {
     [marketAccounts],
   )
 
-  const { filteredMarketAccounts, composableCount, verifiedCount } =
-    useMemo(() => {
-      const filtered = filterMarketAccounts(
-        otherMarketAccounts,
-        marketSearch,
-        marketStatuses,
-        marketAssets,
-        borrowers ?? [],
-        marketWithdrawalCycles,
-      )
-      const isComposable = (account: (typeof filtered)[number]) =>
-        composableSet.has(account.market.address.toLowerCase())
-      const isVerified = (account: (typeof filtered)[number]) =>
-        isVerifiedOnlyMarket(account.market)
-      return {
-        filteredMarketAccounts: filtered.filter(
-          (account) =>
-            (!composableFilterActive || isComposable(account)) &&
-            (!verifiedFilterActive || isVerified(account)),
-        ),
-        composableCount: filtered.filter(isComposable).length,
-        verifiedCount: filtered.filter(isVerified).length,
-      }
-    }, [
+  const { filteredMarketAccounts } = useMemo(() => {
+    const filtered = filterMarketAccounts(
       otherMarketAccounts,
       marketSearch,
       marketStatuses,
       marketAssets,
-      borrowers,
+      borrowers ?? [],
       marketWithdrawalCycles,
-      composableSet,
-      composableFilterActive,
-      verifiedFilterActive,
-      isVerifiedOnlyMarket,
-    ])
+    )
+    const isComposable = (account: (typeof filtered)[number]) =>
+      composableSet.has(account.market.address.toLowerCase())
+    const isVerified = (account: (typeof filtered)[number]) =>
+      isVerifiedOnlyMarket(account.market)
+    return {
+      filteredMarketAccounts: filtered.filter(
+        (account) =>
+          (!composableFilterActive || isComposable(account)) &&
+          (!verifiedFilterActive || isVerified(account)),
+      ),
+    }
+  }, [
+    otherMarketAccounts,
+    marketSearch,
+    marketStatuses,
+    marketAssets,
+    borrowers,
+    marketWithdrawalCycles,
+    composableSet,
+    composableFilterActive,
+    verifiedFilterActive,
+    isVerifiedOnlyMarket,
+  ])
 
-  const showComposableSwitch =
-    !isDefaultedTab && (composableCount > 0 || composableOnly)
-  const showVerifiedSwitch =
-    !isDefaultedTab && (verifiedCount > 0 || verifiedOnly)
+  const showComposableSwitch = !isDefaultedTab
+  const showVerifiedSwitch = !isDefaultedTab
   const isLoading =
     isLoadingInitial ||
     defaults.isLoading ||

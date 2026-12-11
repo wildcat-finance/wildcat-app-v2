@@ -170,8 +170,6 @@ export const TerminatedMarketsTables = ({
 
   const terminatedRows = [...prevActive, ...neverActive]
 
-  const showComposableColumn = destinations.showDestinations
-
   const columns: TypeSafeColDef<TerminatedMarketsTableModel>[] = [
     {
       field: "name",
@@ -329,27 +327,23 @@ export const TerminatedMarketsTables = ({
         </Box>
       ),
     },
-    ...(showComposableColumn
-      ? [
-          {
-            field: "destinationsCount",
-            headerName: t("marketDetails.destinations.column"),
-            minWidth: 128,
-            flex: 1,
-            headerAlign: "right",
-            align: "right",
-            sortable: true,
-            renderCell: (
-              params: GridRenderCellParams<TerminatedMarketsTableModel, number>,
-            ) => (
-              <ComposableChipCell
-                rowId={params.row.id}
-                count={params.row.destinationsCount}
-              />
-            ),
-          } satisfies TypeSafeColDef<TerminatedMarketsTableModel>,
-        ]
-      : []),
+    {
+      field: "destinationsCount",
+      headerName: t("marketDetails.destinations.column"),
+      minWidth: 128,
+      flex: 1,
+      headerAlign: "right",
+      align: "right",
+      sortable: true,
+      renderCell: (
+        params: GridRenderCellParams<TerminatedMarketsTableModel, number>,
+      ) => (
+        <ComposableChipCell
+          rowId={params.row.id}
+          count={params.row.destinationsCount}
+        />
+      ),
+    } satisfies TypeSafeColDef<TerminatedMarketsTableModel>,
     {
       sortable: false,
       field: "button",

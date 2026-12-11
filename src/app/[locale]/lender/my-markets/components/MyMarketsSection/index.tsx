@@ -265,28 +265,17 @@ export const MyMarketsSection = () => {
     [filteredMarketAccounts, destinationsByMarket],
   )
 
-  const verifiedCount = useMemo(
-    () =>
-      filteredMarketAccounts.filter((account) =>
-        isVerifiedOnlyMarket(account.market),
-      ).length,
-    [filteredMarketAccounts, isVerifiedOnlyMarket],
-  )
-
   const isDefaultedTab = myMarketsTab === LenderMyMarketsTab.DEFAULTED
 
-  const composableCount = composableMarketAccounts.length
   const composableFilterActive = composableOnly && !isDefaultedTab
   const isLoading =
     isLoadingInitial ||
     defaults.isLoading ||
     (isPolicyMarketsLoading && myMarketAccounts.length === 0) ||
     (composableFilterActive && destinations.isPending)
-  const showComposableSwitch =
-    !isDefaultedTab && (composableCount > 0 || composableOnly)
+  const showComposableSwitch = !isDefaultedTab
   const verifiedFilterActive = verifiedOnly && !isDefaultedTab
-  const showVerifiedSwitch =
-    !isDefaultedTab && (verifiedCount > 0 || verifiedOnly)
+  const showVerifiedSwitch = !isDefaultedTab
 
   const visibleMarketAccounts = useMemo(() => {
     const accounts = composableFilterActive

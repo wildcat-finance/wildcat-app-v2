@@ -212,7 +212,7 @@ export const OtherMarketsTable = ({
     },
   )
 
-  const showComposableColumn = destinations.showDestinations && !isDefaultedTab
+  const showComposableColumn = !isDefaultedTab
 
   const defaulted = rows.filter(
     (market) => market.status.status === MarketStatus.DEFAULTED,
