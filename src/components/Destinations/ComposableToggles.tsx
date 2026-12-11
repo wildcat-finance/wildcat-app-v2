@@ -101,7 +101,7 @@ export const ComposableCardFooter = ({
       <Box
         component="span"
         sx={{
-          fontSize: { xs: "10px", md: "11px" },
+          fontSize: "11px",
           lineHeight: "16px",
           fontWeight: 600,
           color,
@@ -151,7 +151,7 @@ export const ComposableCardFooter = ({
             gap: "3px",
             width: "100%",
             margin: 0,
-            padding: { xs: "8px 0", md: "10px 0 0" },
+            padding: "4px 0",
             border: "none",
             borderRadius: "4px",
             background: "none",
@@ -174,8 +174,8 @@ export const ComposableCardFooter = ({
             alignItems: "center",
             justifyContent: "center",
             gap: "3px",
-            padding: { xs: "8px 0", md: "10px 0 0" },
-            fontSize: { xs: "10px", md: "11px" },
+            padding: "4px 0",
+            fontSize: "11px",
             lineHeight: "16px",
             fontWeight: 600,
             color: COLORS.santasGrey,

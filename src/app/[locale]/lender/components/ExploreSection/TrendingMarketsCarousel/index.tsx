@@ -139,11 +139,9 @@ export const isBelowProjectedCapacity = (
 const formatMaturityDate = (millisecondsFromNow: number) =>
   new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
-    month: "2-digit",
-    year: "2-digit",
-  })
-    .format(Date.now() + millisecondsFromNow)
-    .replaceAll("/", ".")
+    month: "short",
+    year: "numeric",
+  }).format(Date.now() + millisecondsFromNow)
 
 const formatWithdrawalCycle = (seconds: number) => {
   const hours = Math.floor(seconds / 3600)
@@ -164,7 +162,7 @@ export const getTrendingMarketTermLabel = (market: Market): string => {
     return "Periodic Term"
   }
   if (term.kind === HooksKind.FixedTerm) {
-    return `Fixed Term • ${formatMaturityDate(term.fixedPeriod ?? 0)}`
+    return `Fixed Term: ${formatMaturityDate(term.fixedPeriod ?? 0)}`
   }
   return `Open Term • ${formatWithdrawalCycle(market.withdrawalBatchDuration)}`
 }
@@ -722,7 +720,6 @@ export const TrendingMarketsCarousel = () => {
           defaults.isDefaultedForDisplay(market.address),
         )}
         termLabel={termLabel}
-        isMobile={isMobile}
         composableCount={
           destinationsByMarket[market.address.toLowerCase()]?.length ?? 0
         }
@@ -779,7 +776,7 @@ export const TrendingMarketsCarousel = () => {
                 (key, index) => (
                   <Skeleton
                     key={key}
-                    height={showComposableFooter ? "313px" : "277px"}
+                    height={showComposableFooter ? "335px" : "307px"}
                     sx={{
                       flex: "0 0 222px",
                       borderRadius: "12px",
@@ -907,7 +904,7 @@ export const TrendingMarketsCarousel = () => {
               (key, index) => (
                 <Skeleton
                   key={key}
-                  height={showComposableFooter ? "323px" : "297px"}
+                  height={showComposableFooter ? "335px" : "307px"}
                   sx={{
                     flex: "1 0 222px",
                     minWidth: "222px",

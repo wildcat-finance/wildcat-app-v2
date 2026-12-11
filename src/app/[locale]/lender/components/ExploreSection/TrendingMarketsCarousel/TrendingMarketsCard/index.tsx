@@ -1,11 +1,14 @@
 "use client"
 
 import { Box, SvgIcon, Tooltip, Typography } from "@mui/material"
-import { type DepositStatus, SupportedChainId } from "@wildcatfi/wildcat-sdk"
+import { type DepositStatus } from "@wildcatfi/wildcat-sdk"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
 
-import { TrendingMarketDetails } from "@/app/[locale]/lender/components/ExploreSection/TrendingMarketsCarousel/TrendingMarketsCard/BorrowerBlock"
+import {
+  TrendingAssetChip,
+  TrendingMarketDetails,
+} from "@/app/[locale]/lender/components/ExploreSection/TrendingMarketsCarousel/TrendingMarketsCard/BorrowerBlock"
 import HotRateIcon from "@/assets/icons/hotRateCard_icon.svg"
 import PopularIcon from "@/assets/icons/popularCard_icon.svg"
 import ProvenIcon from "@/assets/icons/provenCard_icon.svg"
@@ -13,7 +16,6 @@ import ShieldIcon from "@/assets/icons/shield_icon.svg"
 import TopFundedIcon from "@/assets/icons/topFundedCard_icon.svg"
 import TrendingIcon from "@/assets/icons/trendingCard_icon.svg"
 import { ComposableCardFooter } from "@/components/Destinations"
-import { NetworkIcon } from "@/components/NetworkIcon"
 import { useOpenVerificationDialog } from "@/components/VerifiedOnly"
 import { useMarketHref } from "@/hooks/useMarketHref"
 import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
@@ -31,7 +33,11 @@ import {
   CardContentStyle,
   CardHeaderStyle,
   CardIconStyle,
+  CardTextStyle,
+  CtaAreaStyle,
   MarketContainerStyle,
+  VerificationPendingCtaStyle,
+  VerifiedOnlyTabStyle,
 } from "./style"
 
 export type TrendingMarketCardVariant =
@@ -47,37 +53,31 @@ const VARIANT_BADGE: Record<
     label: string
     context: string
     accent: string
-    mobileAccent: string
     iconColor: string
     labelColor: string
-    mobileLabelColor?: string
     Icon: typeof TrendingIcon
   }
 > = {
   fastestGrowing: {
     label: "Fastest Growing",
     context: "Last 7 days",
-    accent: "#CBD7FF",
-    mobileAccent: COLORS.cornflowerBlue,
+    accent: COLORS.cornflowerBlue,
     iconColor: "#B6C8FF",
-    labelColor: "#4971FF",
+    labelColor: COLORS.blueRibbon,
     Icon: TrendingIcon,
   },
   popular: {
     label: "Popular",
     context: "Last 7 days",
-    accent: "#BEEFD7",
-    mobileAccent: COLORS.caribbeanGreen,
-    iconColor: "#2ACA7C",
-    labelColor: "#2ACA7C",
-    mobileLabelColor: "#1A955A",
+    accent: COLORS.caribbeanGreen,
+    iconColor: COLORS.caribbeanGreen,
+    labelColor: "#1A955A",
     Icon: PopularIcon,
   },
   newest: {
     label: "Newest Market",
     context: "",
-    accent: "#D7C9FD",
-    mobileAccent: "#7547F5",
+    accent: "#7547F5",
     iconColor: "#7547F5",
     labelColor: "#7547F5",
     Icon: ProvenIcon,
@@ -85,19 +85,17 @@ const VARIANT_BADGE: Record<
   hotRate: {
     label: "Peak APR",
     context: "",
-    accent: "#FDCEB6",
-    mobileAccent: "#F5651D",
+    accent: "#F5651D",
     iconColor: "#F5651D",
-    labelColor: "#F5651D",
+    labelColor: "#D2622A",
     Icon: HotRateIcon,
   },
   topFunded: {
     label: "Top Funded",
     context: "",
-    accent: "#BFE7FD",
-    mobileAccent: "#48B5F4",
+    accent: "#48B5F4",
     iconColor: "#48B5F4",
-    labelColor: "#48B5F4",
+    labelColor: "#238CC8",
     Icon: TopFundedIcon,
   },
 }
@@ -125,7 +123,6 @@ type TrendingMarketCardProps = {
   suppliedPct: number
   status: ReturnType<typeof getMarketStatusChip>
   termLabel: string
-  isMobile: boolean
   composableCount?: number
   composableExpanded?: boolean
   onToggleComposable?: () => void
@@ -157,7 +154,6 @@ export const TrendingMarketCard = ({
   suppliedPct,
   status,
   termLabel,
-  isMobile,
   composableCount = 0,
   composableExpanded = false,
   onToggleComposable,
@@ -197,8 +193,14 @@ export const TrendingMarketCard = ({
   else if (needsVerification)
     ctaLabel = t("marketList.lender.explore.getVerified")
 
+  const ctaTextColor = pending ? COLORS.santasGrey : COLORS.white
+
   const badge = VARIANT_BADGE[variant]
-  const badgeContext = context ?? badge.context
+  const badgeContext =
+    context ??
+    (variant === "newest"
+      ? t("marketList.lender.explore.allTime")
+      : badge.context)
   const growthTooltip =
     badgeContext === "Unavailable"
       ? "Recent capital activity is temporarily unavailable"
@@ -208,7 +210,7 @@ export const TrendingMarketCard = ({
     fastestGrowing: "Fresh Capital",
     popular: "Lenders Joined",
     newest: "Launched",
-    hotRate: "Best Market APR",
+    hotRate: "Best In Market APR",
     topFunded: "Total Value Locked",
   }[variant]
 
@@ -219,38 +221,31 @@ export const TrendingMarketCard = ({
         ...(composableExpanded && {
           borderColor: { xs: COLORS.cornflowerBlue, md: COLORS.blueRibbon },
         }),
-        borderTop: {
-          xs: `1px solid ${badge.mobileAccent}`,
-          md: `2px solid ${badge.accent}`,
-        },
+        borderTop: `1px solid ${badge.accent}`,
       }}
     >
       <Box sx={CardHeaderStyle}>
         <Box
           sx={{
+            minWidth: 0,
             display: "flex",
             alignItems: "center",
-            gap: { xs: "4px", md: "7px" },
+            gap: "4px",
+            paddingRight: "4px",
           }}
         >
           <SvgIcon
             component={badge.Icon}
             sx={{
               ...CardIconStyle,
-              '& [fill="#30313E"]': {
-                fill: { xs: badge.iconColor, md: badge.labelColor },
-              },
+              '& [fill="#30313E"]': { fill: badge.iconColor },
             }}
           />
           <Typography
             variant="text4Highlighted"
             sx={{
-              color: {
-                xs: badge.mobileLabelColor ?? badge.labelColor,
-                md: badge.labelColor,
-              },
-              fontSize: { xs: "11px", md: pxToRem(11) },
-              lineHeight: { xs: "16px", md: lh(14, 11) },
+              ...CardTextStyle,
+              color: badge.labelColor,
               whiteSpace: "nowrap",
             }}
           >
@@ -262,9 +257,8 @@ export const TrendingMarketCard = ({
           <Typography
             variant="text4"
             sx={{
-              color: { xs: COLORS.manate, md: COLORS.matteSilver },
-              fontSize: { xs: "11px", md: pxToRem(10) },
-              lineHeight: { xs: "16px", md: lh(14, 10) },
+              ...CardTextStyle,
+              color: COLORS.manate,
               whiteSpace: "nowrap",
             }}
           >
@@ -278,20 +272,16 @@ export const TrendingMarketCard = ({
           sx={{
             display: "flex",
             flexDirection: "column",
-            gap: { xs: 0, md: "3px" },
-            padding: { xs: "8px 6px 0", md: "0 0 11px" },
-            borderBottom: {
-              xs: "none",
-              md: `1px solid ${COLORS.whiteLilac}`,
-            },
+            padding: "8px 6px 0",
           }}
         >
           <Typography
-            variant="text4"
+            variant="text3"
             sx={{
               color: COLORS.blackRock,
-              fontSize: { xs: "13px", md: "11px" },
-              lineHeight: { xs: "20px", md: "14px" },
+              opacity: 0.9,
+              fontSize: pxToRem(13),
+              lineHeight: lh(20, 13),
             }}
           >
             {statisticTitle}
@@ -307,68 +297,37 @@ export const TrendingMarketCard = ({
                 width: "fit-content",
                 display: "flex",
                 alignItems: "center",
-                gap: { xs: "4px", md: "5px" },
+                gap: "4px",
                 ...(variant === "fastestGrowing" && { cursor: "help" }),
               }}
             >
               <Typography
-                variant="mobH2"
+                variant="mobH2SemiBold"
                 sx={{
-                  color: { xs: COLORS.blackRock, md: COLORS.black },
-                  fontSize: "20px",
-                  fontWeight: { xs: 600, md: 500 },
-                  lineHeight: { xs: "32px", md: 1 },
+                  color: COLORS.blackRock,
+                  fontSize: pxToRem(20),
+                  lineHeight: lh(32, 20),
                   whiteSpace: "nowrap",
                 }}
               >
                 {value}
               </Typography>
               {(variant === "topFunded" || variant === "fastestGrowing") && (
-                <Box
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "4px",
-                    padding: {
-                      xs: "0 6px 0 4px",
-                      md: "2px 7px 2px 5px",
-                    },
-                    borderRadius: { xs: "20px", md: "10px" },
-                    backgroundColor: {
-                      xs: COLORS.blackHaze,
-                      md: COLORS.whiteSmoke,
-                    },
-                  }}
-                >
-                  {chainId && (
-                    <NetworkIcon
-                      chainId={chainId as SupportedChainId}
-                      width={isMobile ? 10 : 11}
-                      height={isMobile ? 10 : 11}
-                    />
-                  )}
-                  <Typography
-                    variant="mobText3"
-                    sx={{
-                      color: COLORS.blackRock,
-                      fontSize: { xs: "13px", md: "10px" },
-                      lineHeight: { xs: "20px", md: "14px" },
-                    }}
-                  >
-                    {asset}
-                  </Typography>
-                </Box>
+                <TrendingAssetChip
+                  asset={asset}
+                  chainId={chainId}
+                  size="value"
+                />
               )}
               {secondaryValue && (
                 <Typography
-                  variant="mobText3SemiBold"
+                  variant="text4Highlighted"
                   sx={{
-                    padding: { xs: "1px 6px", md: "2px 6px" },
+                    ...CardTextStyle,
+                    padding: "0 6px",
                     borderRadius: "20px",
                     backgroundColor: COLORS.lightGreen,
-                    color: "#2ACA7C",
-                    fontSize: { xs: "12px", md: "10px" },
-                    lineHeight: { xs: "18px", md: "14px" },
+                    color: "#1A955A",
                     whiteSpace: "nowrap",
                   }}
                 >
@@ -393,77 +352,52 @@ export const TrendingMarketCard = ({
           capacity={capacity}
           status={status}
           termLabel={termLabel}
-          isMobile={isMobile}
           isRevolving={isRevolving}
           currentAprBips={apr}
         />
 
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: "column",
-            marginTop: "auto",
-            marginLeft: { xs: "2px", md: "-8px" },
-            marginRight: { xs: "2px", md: "-8px" },
-          }}
-        >
-          {verifiedOnly ? (
-            <Box
+        <Box sx={CtaAreaStyle}>
+          <Box
+            aria-hidden={!verifiedOnly}
+            sx={{
+              ...VerifiedOnlyTabStyle,
+              ...(!verifiedOnly && { visibility: "hidden" }),
+            }}
+          >
+            <SvgIcon
+              viewBox="0 0 8 8"
+              aria-hidden
+              sx={{ width: "10px", height: "10px", flexShrink: 0 }}
+            >
+              <ShieldIcon />
+            </SvgIcon>
+            <Typography
+              variant="caption"
               sx={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "3px",
-                width: "100%",
-                boxSizing: "border-box",
-                border: `1px solid ${COLORS.hawkesBlue}`,
-                borderRadius: "8px",
-                padding: "2px 4px 26px 2px",
-                marginBottom: "-24px",
+                color: COLORS.ultramarineBlue,
+                fontSize: pxToRem(9),
+                fontWeight: 500,
+                lineHeight: lh(12, 9),
+                whiteSpace: "nowrap",
               }}
             >
-              <SvgIcon
-                viewBox="0 0 8 8"
-                aria-hidden
-                sx={{ width: "10px", height: "10px", flexShrink: 0 }}
-              >
-                <ShieldIcon />
-              </SvgIcon>
-              <Typography
-                sx={{
-                  fontSize: "9px",
-                  lineHeight: "12px",
-                  fontWeight: 500,
-                  color: COLORS.ultramarineBlue,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {t("marketList.lender.explore.verifiedOnly")}
-              </Typography>
-            </Box>
-          ) : (
-            <Box sx={{ height: "16px", flexShrink: 0 }} />
-          )}
+              {t("marketList.lender.explore.verifiedOnly")}
+            </Typography>
+          </Box>
 
           <Box
             {...ctaProps}
             sx={{
               ...MarketContainerStyle,
-              border: 0,
-              ...(pending && { cursor: "default" }),
-              position: "relative",
-              zIndex: 1,
-              marginTop: 0,
-              justifyContent: "space-between",
+              ...(pending && VerificationPendingCtaStyle),
             }}
           >
             <Typography
               variant="text4"
               sx={{
-                color: COLORS.white,
+                ...CardTextStyle,
+                color: ctaTextColor,
                 opacity: 0.8,
-                fontSize: "11px",
-                lineHeight: "16px",
                 whiteSpace: "nowrap",
               }}
             >
@@ -478,9 +412,8 @@ export const TrendingMarketCard = ({
             <Typography
               variant="text4Highlighted"
               sx={{
-                color: COLORS.white,
-                fontSize: "11px",
-                lineHeight: "16px",
+                ...CardTextStyle,
+                color: ctaTextColor,
                 whiteSpace: "nowrap",
               }}
             >

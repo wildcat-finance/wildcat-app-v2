@@ -1998,6 +1998,7 @@
     },
     "lender": {
       "explore": {
+        "allTime": "All Time",
         "apr": "% APR",
         "aprNow": "▴ {{apr}}% APR now",
         "aprShort": "{{apr}}% APR",
