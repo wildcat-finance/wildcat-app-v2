@@ -2060,7 +2060,7 @@
         },
         "other": {
           "depositBTN": "Deposit",
-          "manual": "Managed Access",
+          "manual": "Onboard by Borrower",
           "requestBTN": "Request",
           "selfOnboard": "Self-Onboard",
           "terminated": "Terminated",

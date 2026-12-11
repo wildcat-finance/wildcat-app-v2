@@ -68,11 +68,11 @@ import {
 } from "@/utils/marketCapabilities"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
 import {
-  isSelfServiceMarketOnboardingMode,
   getLenderMarketAction,
   getKnownMarketOnboardingMode,
+  isManualMarketListBucket,
+  isSelfOnboardMarketListBucket,
   LenderMarketAction,
-  MarketOnboardingMode,
 } from "@/utils/marketOnboarding"
 import { getMarketStatusChip, MarketStatus } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
@@ -232,10 +232,10 @@ export const OtherMarketsTable = ({
   })
 
   const selfOnboard = activeRows.filter((market) =>
-    isSelfServiceMarketOnboardingMode(market.onboardingMode),
+    isSelfOnboardMarketListBucket(market.onboardingMode, market.verifiedOnly),
   )
-  const manual = activeRows.filter(
-    (market) => market.onboardingMode === MarketOnboardingMode.Managed,
+  const manual = activeRows.filter((market) =>
+    isManualMarketListBucket(market.onboardingMode, market.verifiedOnly),
   )
 
   const tabTables = {

@@ -95,6 +95,8 @@ import { getMarketTotalDebt } from "@/utils/marketDebt"
 import {
   getLenderMarketAction,
   getKnownMarketOnboardingMode,
+  isManualMarketListBucket,
+  isSelfOnboardMarketListBucket,
   isSelfServiceMarketOnboardingMode,
   LenderMarketAction,
   MARKET_ACCESS_SECTION,
@@ -470,11 +472,12 @@ export const ExploreMarketsTable = ({
         account.market.address,
         onboardingByMarket,
       )
+      const verifiedOnly = isVerifiedOnlyMarket(account.market)
 
-      if (isSelfServiceMarketOnboardingMode(onboardingMode)) {
+      if (isSelfOnboardMarketListBucket(onboardingMode, verifiedOnly)) {
         return showSelfOnboard
       }
-      if (onboardingMode === MarketOnboardingMode.Managed) {
+      if (isManualMarketListBucket(onboardingMode, verifiedOnly)) {
         return showOnboardByBorrower
       }
       return false

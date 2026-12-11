@@ -148,8 +148,14 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
     terminatedOther: terminatedOtherAmount,
     defaultedOther: defaultedOtherAmount,
   } = useMemo(
-    () => getAllMarketsAmounts(othersMarkets, onboardingByMarket, isDefaulted),
-    [othersMarkets, onboardingByMarket, isDefaulted],
+    () =>
+      getAllMarketsAmounts(
+        othersMarkets,
+        onboardingByMarket,
+        isDefaulted,
+        isVerifiedOnlyMarket,
+      ),
+    [othersMarkets, onboardingByMarket, isDefaulted, isVerifiedOnlyMarket],
   )
 
   useEffect(() => {

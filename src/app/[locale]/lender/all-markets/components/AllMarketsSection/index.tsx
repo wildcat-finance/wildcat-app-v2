@@ -279,8 +279,14 @@ export const AllMarketsSection = () => {
         otherMarketAccounts,
         onboardingByMarket,
         defaults.isDefaulted,
+        isVerifiedOnlyMarket,
       ),
-    [otherMarketAccounts, onboardingByMarket, defaults.isDefaulted],
+    [
+      otherMarketAccounts,
+      onboardingByMarket,
+      defaults.isDefaulted,
+      isVerifiedOnlyMarket,
+    ],
   )
 
   useEffect(() => {

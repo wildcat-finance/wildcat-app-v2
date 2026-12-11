@@ -44,8 +44,9 @@ import {
 import { getDisplayLenderAprBips } from "@/utils/marketApr"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
 import {
-  isSelfServiceMarketOnboardingMode,
   getKnownMarketOnboardingMode,
+  isManualMarketListBucket,
+  isSelfOnboardMarketListBucket,
   MarketOnboardingByAddress,
   MarketOnboardingMode,
 } from "@/utils/marketOnboarding"
@@ -162,10 +163,10 @@ export const OtherMarketsTables = ({
   })
 
   const selfOnboard = activeRows.filter((market) =>
-    isSelfServiceMarketOnboardingMode(market.onboardingMode),
+    isSelfOnboardMarketListBucket(market.onboardingMode, market.verifiedOnly),
   )
-  const manual = activeRows.filter(
-    (market) => market.onboardingMode === MarketOnboardingMode.Managed,
+  const manual = activeRows.filter((market) =>
+    isManualMarketListBucket(market.onboardingMode, market.verifiedOnly),
   )
 
   const columns: TypeSafeColDef<OtherMarketsTableModel>[] = [

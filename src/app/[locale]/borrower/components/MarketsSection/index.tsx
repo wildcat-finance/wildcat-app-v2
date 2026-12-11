@@ -39,9 +39,9 @@ import { COLORS } from "@/theme/colors"
 import { filterMarketAccounts } from "@/utils/filters"
 import { getMarketLiveDataStatus } from "@/utils/marketLiveData"
 import {
-  isSelfServiceMarketOnboardingMode,
   getKnownMarketOnboardingMode,
-  MarketOnboardingMode,
+  isManualMarketListBucket,
+  isSelfOnboardMarketListBucket,
 } from "@/utils/marketOnboarding"
 import { MarketStatus } from "@/utils/marketStatus"
 
@@ -352,23 +352,27 @@ export const MarketsSection = () => {
   const selfOnboardAmount = liveOthersMarkets.filter(
     (account) =>
       !account.market.isClosed &&
-      isSelfServiceMarketOnboardingMode(
+      isSelfOnboardMarketListBucket(
         getKnownMarketOnboardingMode(
           account.market.version,
           account.market.address,
           onboardingByMarket,
         ),
+        isVerifiedOnly(account.market),
       ),
   ).length
 
   const manualAmount = liveOthersMarkets.filter(
     (account) =>
       !account.market.isClosed &&
-      getKnownMarketOnboardingMode(
-        account.market.version,
-        account.market.address,
-        onboardingByMarket,
-      ) === MarketOnboardingMode.Managed,
+      isManualMarketListBucket(
+        getKnownMarketOnboardingMode(
+          account.market.version,
+          account.market.address,
+          onboardingByMarket,
+        ),
+        isVerifiedOnly(account.market),
+      ),
   ).length
 
   const terminatedOtherAmount = liveOthersMarkets.filter(

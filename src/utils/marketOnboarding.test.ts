@@ -10,6 +10,8 @@ import {
   getLenderOnboardingType,
   getLenderMarketAction,
   getSubgraphMarketOnboardingMode,
+  isManualMarketListBucket,
+  isSelfOnboardMarketListBucket,
   isSelfServiceMarketOnboardingMode,
   LenderOnboardingType,
   LenderMarketAction,
@@ -99,6 +101,29 @@ describe("marketOnboarding", () => {
     expect(
       isSelfServiceMarketOnboardingMode(MarketOnboardingMode.Managed),
     ).toBe(false)
+  })
+
+  it("places verified-only markets in the self-onboard list bucket instead of manual", () => {
+    expect(
+      isSelfOnboardMarketListBucket(MarketOnboardingMode.Managed, true),
+    ).toBe(true)
+    expect(isManualMarketListBucket(MarketOnboardingMode.Managed, true)).toBe(
+      false,
+    )
+    expect(
+      isSelfOnboardMarketListBucket(MarketOnboardingMode.Managed, false),
+    ).toBe(false)
+    expect(isManualMarketListBucket(MarketOnboardingMode.Managed, false)).toBe(
+      true,
+    )
+    expect(
+      isSelfOnboardMarketListBucket(MarketOnboardingMode.Open, false),
+    ).toBe(true)
+    expect(
+      isSelfOnboardMarketListBucket(MarketOnboardingMode.Self, false),
+    ).toBe(true)
+    expect(isSelfOnboardMarketListBucket(undefined, true)).toBe(false)
+    expect(isManualMarketListBucket(undefined, false)).toBe(false)
   })
 
   it("shows deposit whenever the lender is currently eligible", () => {

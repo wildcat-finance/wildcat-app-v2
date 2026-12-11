@@ -72,6 +72,19 @@ export const isSelfServiceMarketOnboardingMode = (
   onboardingMode === MarketOnboardingMode.Open ||
   onboardingMode === MarketOnboardingMode.Self
 
+export const isSelfOnboardMarketListBucket = (
+  onboardingMode: MarketOnboardingMode | undefined,
+  verifiedOnly = false,
+): boolean =>
+  isSelfServiceMarketOnboardingMode(onboardingMode) ||
+  (verifiedOnly && onboardingMode === MarketOnboardingMode.Managed)
+
+export const isManualMarketListBucket = (
+  onboardingMode: MarketOnboardingMode | undefined,
+  verifiedOnly = false,
+): boolean =>
+  onboardingMode === MarketOnboardingMode.Managed && !verifiedOnly
+
 export const getLenderOnboardingType = (
   onboardingMode: MarketOnboardingMode | undefined,
 ): LenderOnboardingType => {
