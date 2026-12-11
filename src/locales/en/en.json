@@ -2046,7 +2046,9 @@
         },
         "filter": {
           "beginning": "No",
-          "ending": "markets found."
+          "composable": "composable",
+          "ending": "markets found.",
+          "verifiedOnly": "verified-only"
         }
       },
       "noMarketsHere": "No Markets Here",

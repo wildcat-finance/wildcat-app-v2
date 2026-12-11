@@ -610,13 +610,7 @@ export const OtherMarketsTable = ({
   let noMarketsSubtitle: string | undefined = t(
     "marketList.lender.explore.noMarkets.subtitle",
   )
-  if (verifiedOnly) {
-    noMarketsTitle = t("marketDetails.lender.kyc.noVerifiedMarkets")
-    noMarketsSubtitle = undefined
-  } else if (composableOnly) {
-    noMarketsTitle = t("marketDetails.destinations.noComposableMarkets")
-    noMarketsSubtitle = undefined
-  } else if (isDefaultedTab && isDefaultsError) {
+  if (isDefaultedTab && isDefaultsError) {
     noMarketsTitle = t("marketDetails.defaults.unavailable.title")
     noMarketsSubtitle = t("marketDetails.defaults.unavailable.subtitle")
   } else if (isDefaultedTab) {
@@ -649,11 +643,7 @@ export const OtherMarketsTable = ({
           composableOnly,
           verifiedOnly,
         ])}
-        emptyTitle={
-          verifiedOnly || composableOnly || showDefaultedEmpty
-            ? noMarketsTitle
-            : undefined
-        }
+        emptyTitle={showDefaultedEmpty ? noMarketsTitle : undefined}
         emptySubtitle={showDefaultedEmpty ? noMarketsSubtitle : undefined}
       />
     )
@@ -683,6 +673,8 @@ export const OtherMarketsTable = ({
           nameFilter={filters.nameFilter}
           assetFilter={filters.assetFilter}
           statusFilter={filters.statusFilter}
+          composableFilter={composableOnly}
+          verifiedFilter={verifiedOnly}
           showNoFilteredMarkets
           noMarketsTitle={noMarketsTitle}
           noMarketsSubtitle={noMarketsSubtitle}

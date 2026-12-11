@@ -385,12 +385,6 @@ export const TerminatedMarketsTables = ({
           composableOnly,
           verifiedOnly,
         ])}
-        emptyTitle={
-          (verifiedOnly && t("marketDetails.lender.kyc.noVerifiedMarkets")) ||
-          (composableOnly &&
-            t("marketDetails.destinations.noComposableMarkets")) ||
-          undefined
-        }
       />
     )
 
@@ -418,18 +412,11 @@ export const TerminatedMarketsTables = ({
           nameFilter={filters.nameFilter}
           assetFilter={filters.assetFilter}
           statusFilter={filters.statusFilter}
+          composableFilter={composableOnly}
+          verifiedFilter={verifiedOnly}
           showNoFilteredMarkets
-          noMarketsTitle={
-            (verifiedOnly && t("marketDetails.lender.kyc.noVerifiedMarkets")) ||
-            (composableOnly &&
-              t("marketDetails.destinations.noComposableMarkets")) ||
-            t("marketList.shared.noMarkets.closed.title")
-          }
-          noMarketsSubtitle={
-            verifiedOnly || composableOnly
-              ? undefined
-              : t("marketList.shared.noMarkets.closed.subtitle")
-          }
+          noMarketsTitle={t("marketList.shared.noMarkets.closed.title")}
+          noMarketsSubtitle={t("marketList.shared.noMarkets.closed.subtitle")}
         >
           <DataGrid
             disableVirtualization
