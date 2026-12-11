@@ -82,8 +82,7 @@ export const isSelfOnboardMarketListBucket = (
 export const isManualMarketListBucket = (
   onboardingMode: MarketOnboardingMode | undefined,
   verifiedOnly = false,
-): boolean =>
-  onboardingMode === MarketOnboardingMode.Managed && !verifiedOnly
+): boolean => onboardingMode === MarketOnboardingMode.Managed && !verifiedOnly
 
 export const getLenderOnboardingType = (
   onboardingMode: MarketOnboardingMode | undefined,

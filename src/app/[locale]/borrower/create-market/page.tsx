@@ -286,6 +286,12 @@ export default function CreateMarketPage() {
   })
 
   const [finalOpen, setFinalOpen] = useState<boolean>(false)
+  const [hoveredGlossaryId, setHoveredGlossaryId] = useState<string | null>(
+    null,
+  )
+  useEffect(() => {
+    setHoveredGlossaryId(null)
+  }, [currentStep])
   const [activeDraftId, setActiveDraftId] = useState<string>()
   const [draftToResumeId, setDraftToResumeId] = useState<string>()
   const [signatureRequested, setSignatureRequested] = useState(false)
@@ -1465,6 +1471,7 @@ export default function CreateMarketPage() {
             tokenAsset={tokenAsset}
             repaymentChainId={targetChainId}
             repaymentConstraints={selectedHooksInstance?.constraints}
+            onFieldHover={setHoveredGlossaryId}
           />
         )}
 
@@ -1733,6 +1740,7 @@ export default function CreateMarketPage() {
         <GlossarySidebar
           items={glossaryItems}
           hideGlossary={!currentNumber || glossaryItems.length === 0}
+          highlightedId={hoveredGlossaryId}
         />
       </Box>
     </Box>

@@ -7,7 +7,7 @@ export const endDecorator = { color: COLORS.santasGrey }
 export const repaymentField = {
   height: "auto",
   minWidth: 0,
-  "& .MuiInputBase-root": {
+  "& > .MuiInputBase-root": {
     height: "52px",
     flexShrink: 0,
   },

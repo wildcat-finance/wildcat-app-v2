@@ -14,6 +14,7 @@ export const GlossarySidebar = ({
   items,
   marketType,
   step,
+  highlightedId,
 }: GlossarySidebarProps) => {
   const { t } = useTranslation()
   const glossaryItems =
@@ -23,6 +24,10 @@ export const GlossarySidebar = ({
       t,
       marketType,
     )
+  const hasActiveHighlight = Boolean(
+    highlightedId && glossaryItems.some((item) => item.id === highlightedId),
+  )
+
   if (hideGlossary)
     return (
       <Box
@@ -40,19 +45,40 @@ export const GlossarySidebar = ({
         <Info />
       </SvgIcon>
 
-      <Typography variant="text1" sx={{ margin: "12px 0 32px" }}>
+      <Typography variant="text1" sx={{ margin: "12px 0 26px" }}>
         {t("borrower.createMarket.glossary")}
       </Typography>
 
-      {glossaryItems.map((block) => (
-        <Box key={`${block.title}-${block.description}`} sx={GlossaryItemStyle}>
-          <Typography variant="text3">{`‣ ${block.title}`}</Typography>
+      {glossaryItems.map((block) => {
+        const isHighlighted = hasActiveHighlight && block.id === highlightedId
+        return (
+          <Box
+            key={`${block.title}-${block.description}`}
+            sx={{
+              ...GlossaryItemStyle,
+              opacity: hasActiveHighlight && !isHighlighted ? 0.45 : 1,
+              backgroundColor: isHighlighted
+                ? COLORS.whiteSmoke
+                : "transparent",
+            }}
+          >
+            <Typography
+              variant={isHighlighted ? "text3Highlighted" : "text3"}
+              color={COLORS.blackRock}
+            >
+              {`‣ ${block.title}`}
+            </Typography>
 
-          <Typography variant="text3" color={COLORS.santasGrey}>
-            {block.description}
-          </Typography>
-        </Box>
-      ))}
+            <Typography
+              variant="text3"
+              color={isHighlighted ? COLORS.manate : COLORS.santasGrey}
+              sx={{ transition: "color 160ms ease" }}
+            >
+              {block.description}
+            </Typography>
+          </Box>
+        )
+      })}
     </Box>
   )
 }

@@ -1035,7 +1035,8 @@
       "days": "Days",
       "hours": "Hours",
       "minutes": "Minutes",
-      "percent": "%"
+      "percent": "%",
+      "weeks": "Weeks"
     },
     "yesNo": {
       "no": "No",
