@@ -15,5 +15,8 @@ export const GlossaryItem = {
   display: "flex",
   flexDirection: "column",
   gap: "4px",
-  marginBottom: "16px",
+  margin: "0 -10px 8px",
+  padding: "6px 10px",
+  borderRadius: "8px",
+  transition: "opacity 160ms ease, background-color 160ms ease",
 }

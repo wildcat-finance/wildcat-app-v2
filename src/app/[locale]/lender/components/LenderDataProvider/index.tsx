@@ -10,6 +10,7 @@ import { useLenderPolicyMarkets } from "@/app/[locale]/lender/hooks/useLenderPol
 import { useLendersMarkets } from "@/app/[locale]/lender/hooks/useLendersMarkets"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { useAppDispatch } from "@/store/hooks"
 import { setLendersSectionAmount } from "@/store/slices/lenderDashboardAmountSlice/lenderDashboardAmountsSlice"
 import { EXCLUDED_MARKETS } from "@/utils/constants"
@@ -24,7 +25,7 @@ import { getAllMarketsAmounts } from "./allMarketsAmounts"
 
 export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
   const dispatch = useAppDispatch()
-  const { isWrongNetwork } = useCurrentNetwork()
+  const { isWrongNetwork, targetChainId } = useCurrentNetwork()
 
   const {
     data: marketAccounts,
@@ -35,6 +36,12 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
     hasLiveData,
     isErrorUpdate,
   } = useLendersMarkets()
+
+  const markets = useMemo(
+    () => marketAccounts.map(({ market }) => market),
+    [marketAccounts],
+  )
+  const isVerifiedOnlyMarket = useVerifiedOnlyMarkets(targetChainId, markets)
 
   const liveDataStatus = getMarketLiveDataStatus({
     hasLiveData,
@@ -141,8 +148,14 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
     terminatedOther: terminatedOtherAmount,
     defaultedOther: defaultedOtherAmount,
   } = useMemo(
-    () => getAllMarketsAmounts(othersMarkets, onboardingByMarket, isDefaulted),
-    [othersMarkets, onboardingByMarket, isDefaulted],
+    () =>
+      getAllMarketsAmounts(
+        othersMarkets,
+        onboardingByMarket,
+        isDefaulted,
+        isVerifiedOnlyMarket,
+      ),
+    [othersMarkets, onboardingByMarket, isDefaulted, isVerifiedOnlyMarket],
   )
 
   useEffect(() => {
@@ -247,6 +260,7 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
   const contextValue = useMemo(
     () => ({
       marketAccounts,
+      isVerifiedOnlyMarket,
       isLoadingInitial,
       isLoadingUpdate,
       onboardingByMarket,
@@ -259,6 +273,7 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
     }),
     [
       marketAccounts,
+      isVerifiedOnlyMarket,
       isLoadingInitial,
       isLoadingUpdate,
       onboardingByMarket,

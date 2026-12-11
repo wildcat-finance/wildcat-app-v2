@@ -11,6 +11,7 @@ export const EXTERNAL_LINKS = {
   DOCS_WITHDRAWAL_BATCH_INTEREST:
     "https://docs.wildcat.finance/technical-overview/security-developer-dives/known-issues#newer-withdrawals-lose-some-of-their-accrued-interest-to-previous-withdrawals-in-the-same-batch",
   JURIS: "https://wildcat-juris.vercel.app",
+  SOMA_FINANCE: "https://onboard.soma.finance",
   BUSINESS_INQUIRY:
     "https://docs.google.com/forms/d/e/1FAIpQLSfnCu3FjMtA48sWn28oRXxw71dc4ofnfaF1NdNnK62tkFxu7A/viewform?usp=send_form",
 } as const

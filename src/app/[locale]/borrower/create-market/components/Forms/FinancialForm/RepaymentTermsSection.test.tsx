@@ -8,6 +8,11 @@ import { getRepaymentDeploymentTerms } from "../../../validation/repaymentTerms"
 import { MarketValidationSchemaType } from "../../../validation/validationSchema"
 import { RepaymentTermsConfirmation } from "../ConfirmationForm/RepaymentTermsConfirmation"
 
+jest.mock("@/assets/icons/downArrow_icon.svg", () => ({
+  __esModule: true,
+  default: () => null,
+}))
+
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, values?: { count?: number; deadline?: string }) =>
@@ -66,13 +71,29 @@ describe("repayment form controls", () => {
     expect(
       screen.getAllByText("31/12/2030 23:30:00 UTC").length,
     ).toBeGreaterThan(0)
-    fireEvent.change(screen.getByLabelText("common.units.hours"), {
+    fireEvent.mouseDown(
+      screen.getByRole("combobox", {
+        name: "borrower.createMarket.policy.periodic.periodUnitLabel",
+      }),
+    )
+    fireEvent.click(screen.getByRole("option", { name: "common.units.hours" }))
+    fireEvent.change(screen.getByLabelText("marketDetails.repayment.period"), {
       target: { value: "1.25" },
     })
     expect(form.getValues("repaymentPeriod")).toBe(4500)
     expect(
       screen.getAllByText("01/01/2031 00:45:00 UTC").length,
     ).toBeGreaterThan(0)
+    fireEvent.mouseDown(
+      screen.getByRole("combobox", {
+        name: "borrower.createMarket.policy.periodic.periodUnitLabel",
+      }),
+    )
+    fireEvent.click(screen.getByRole("option", { name: "common.units.weeks" }))
+    fireEvent.change(screen.getByLabelText("marketDetails.repayment.period"), {
+      target: { value: "1" },
+    })
+    expect(form.getValues("repaymentPeriod")).toBe(604_800)
   })
 
   it("supports zero periods, distinguishes an empty input, and clears disabled terms from calldata", async () => {
@@ -81,7 +102,7 @@ describe("repayment form controls", () => {
       form.setValue("repaymentDate", 1_893_499_200)
     })
     expect(screen.getByText("0 hours")).toBeTruthy()
-    fireEvent.change(screen.getByLabelText("common.units.hours"), {
+    fireEvent.change(screen.getByLabelText("marketDetails.repayment.period"), {
       target: { value: "" },
     })
     expect(form.getValues("repaymentPeriod")).toBeUndefined()

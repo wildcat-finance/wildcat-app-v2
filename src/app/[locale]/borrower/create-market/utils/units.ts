@@ -53,7 +53,12 @@ export const formatDurationFromHoursInput = (hours: number) =>
  * contract minimums (6-minute period, 1-minute window) are exactly enterable
  * for short-cycle testnet markets.
  */
-export const PERIODIC_DURATION_UNITS = ["Days", "Hours", "Minutes"] as const
+export const PERIODIC_DURATION_UNITS = [
+  "Weeks",
+  "Days",
+  "Hours",
+  "Minutes",
+] as const
 
 export type PeriodicDurationUnit = (typeof PERIODIC_DURATION_UNITS)[number]
 
@@ -61,6 +66,7 @@ export const PERIODIC_DURATION_UNIT_SECONDS: Record<
   PeriodicDurationUnit,
   number
 > = {
+  Weeks: 604_800,
   Days: 86_400,
   Hours: 3_600,
   Minutes: 60,

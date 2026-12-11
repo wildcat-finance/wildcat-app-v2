@@ -96,6 +96,9 @@ export const MarketActions = ({
   isLiveMarketReady,
   isMarketDefaulted,
   isDefaultStatusUnknown,
+  verifiedOnly,
+  kycRequirements,
+  verificationPrompt,
 }: MarketActionsProps) => {
   const { t } = useTranslation()
   const { market } = marketAccount
@@ -254,6 +257,22 @@ export const MarketActions = ({
       }),
   })
 
+  if (kycRequirements) {
+    const deposit = acceptsKycForDeposit(market)
+    const accessRows = deposit ? depositRows : withdrawRows
+    accessRows.push({
+      label: t(
+        deposit
+          ? "marketParameters.depositAccess.label"
+          : "marketParameters.withdrawalAccess.label",
+      ),
+      value: t(
+        verifiedOnly ? "common.kyc.verifiedLenders" : "borrower.kyc.policies",
+      ),
+      details: kycRequirements,
+    })
+  }
+
   return (
     <>
       <Box display="flex" columnGap="6px" flexWrap="wrap" rowGap="6px">
@@ -296,6 +315,22 @@ export const MarketActions = ({
               rows={depositRows}
             >
               {(() => {
+                if (verificationPrompt) {
+                  return (
+                    <Button
+                      size="small"
+                      variant="contained"
+                      color="secondary"
+                      disabled
+                    >
+                      {t(
+                        verificationPrompt === "pending"
+                          ? "common.kyc.inProgress"
+                          : "common.kyc.required",
+                      )}
+                    </Button>
+                  )
+                }
                 if (showFaucet) {
                   return <FaucetButton marketAccount={marketAccount} />
                 }

@@ -292,6 +292,7 @@ export const PENDING_APR_REDUCTION_BODY_KEY: Record<
 }
 
 export const POLICY_ACCESS_CONTROL_KEY = {
+  existingKycPolicies: "borrower.kyc.policies",
   defaultPullProvider: "marketParameters.roleProviders.defaultPullProvider",
   manualApproval: "marketParameters.roleProviders.manualApproval",
   sharedKyc: "marketParameters.roleProviders.sharedKyc",

@@ -5,6 +5,8 @@ import {
   MarketVersion,
 } from "@wildcatfi/wildcat-sdk"
 
+import type { LenderVerificationStatus } from "@/lib/kyc/lenderPolicyStatus"
+
 import { hasActiveLenderOnboardingRoleProvider } from "./marketCapabilities"
 
 export { MarketOnboardingMode }
@@ -17,6 +19,8 @@ export enum LenderMarketAction {
   RequestAccess = "request-access",
   DepositUnavailable = "deposit-unavailable",
   Unavailable = "unavailable",
+  GetVerified = "get-verified",
+  VerificationInProgress = "verification-in-progress",
 }
 
 // Catalogue rows are indexed data. Derive their stable onboarding policy from
@@ -68,6 +72,18 @@ export const isSelfServiceMarketOnboardingMode = (
   onboardingMode === MarketOnboardingMode.Open ||
   onboardingMode === MarketOnboardingMode.Self
 
+export const isSelfOnboardMarketListBucket = (
+  onboardingMode: MarketOnboardingMode | undefined,
+  verifiedOnly = false,
+): boolean =>
+  isSelfServiceMarketOnboardingMode(onboardingMode) ||
+  (verifiedOnly && onboardingMode === MarketOnboardingMode.Managed)
+
+export const isManualMarketListBucket = (
+  onboardingMode: MarketOnboardingMode | undefined,
+  verifiedOnly = false,
+): boolean => onboardingMode === MarketOnboardingMode.Managed && !verifiedOnly
+
 export const getLenderOnboardingType = (
   onboardingMode: MarketOnboardingMode | undefined,
 ): LenderOnboardingType => {
@@ -89,15 +105,38 @@ export const getLenderOnboardingType = (
  */
 export const MARKET_ACCESS_SECTION = "access-requirements"
 
+// A verified-only market prompts the lender to get verified. Once verified, the
+// policy's other flags decide, so the KYC access route applies.
+export const getVerifiedOnlyMarketAction = (
+  depositStatus: DepositStatus,
+  verification: LenderVerificationStatus | undefined,
+): LenderMarketAction | undefined => {
+  if (depositStatus !== DepositStatus.RequiresAccess) return undefined
+  if (verification === "notStarted") return LenderMarketAction.GetVerified
+  if (verification === "pending") {
+    return LenderMarketAction.VerificationInProgress
+  }
+  return undefined
+}
+
 export const getLenderMarketAction = (
   onboardingMode: MarketOnboardingMode | undefined,
   depositStatus: DepositStatus,
-  acceptsKyc = false,
-  canRequestFromBorrower = false,
+  acceptsKyc?: boolean,
+  canRequestFromBorrower?: boolean,
+  verification?: {
+    verifiedOnly: boolean
+    state: LenderVerificationStatus | undefined
+  },
 ): LenderMarketAction => {
   if (depositStatus === DepositStatus.Ready) {
     return LenderMarketAction.Deposit
   }
+
+  const verifiedOnlyAction = verification?.verifiedOnly
+    ? getVerifiedOnlyMarketAction(depositStatus, verification.state)
+    : undefined
+  if (verifiedOnlyAction) return verifiedOnlyAction
 
   if (acceptsKyc && depositStatus === DepositStatus.RequiresAccess)
     return canRequestFromBorrower

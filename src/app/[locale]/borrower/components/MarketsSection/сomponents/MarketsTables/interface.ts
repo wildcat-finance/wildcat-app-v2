@@ -9,6 +9,8 @@ export type MarketsTablesProps = {
   marketAccounts: MarketAccount[]
   isLoading: boolean
   liveDataStatus: MarketLiveDataStatus
+  isVerifiedOnly: (market: Market) => boolean
+  verifiedOnly: boolean
   filters: {
     nameFilter: string
     assetFilter: SmallFilterSelectItem[]

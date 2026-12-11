@@ -1,10 +1,10 @@
-import { MarketAccount } from "@wildcatfi/wildcat-sdk"
+import { Market, MarketAccount } from "@wildcatfi/wildcat-sdk"
 
 import {
-  isSelfServiceMarketOnboardingMode,
   getKnownMarketOnboardingMode,
+  isManualMarketListBucket,
+  isSelfOnboardMarketListBucket,
   MarketOnboardingByAddress,
-  MarketOnboardingMode,
 } from "@/utils/marketOnboarding"
 
 export type AllMarketsAmounts = {
@@ -18,6 +18,7 @@ export const getAllMarketsAmounts = (
   accounts: MarketAccount[],
   onboardingByMarket: MarketOnboardingByAddress,
   isDefaulted: (marketAddress?: string) => boolean | undefined,
+  isVerifiedOnlyMarket?: (market: Market) => boolean,
 ): AllMarketsAmounts =>
   accounts.reduce(
     (amounts, { market }) => {
@@ -35,9 +36,11 @@ export const getAllMarketsAmounts = (
         market.address,
         onboardingByMarket,
       )
-      if (isSelfServiceMarketOnboardingMode(onboardingMode))
+      const verifiedOnly = isVerifiedOnlyMarket?.(market) ?? false
+      if (isSelfOnboardMarketListBucket(onboardingMode, verifiedOnly))
         amounts.selfOnboard += 1
-      if (onboardingMode === MarketOnboardingMode.Managed) amounts.manual += 1
+      if (isManualMarketListBucket(onboardingMode, verifiedOnly))
+        amounts.manual += 1
       return amounts
     },
     { selfOnboard: 0, manual: 0, terminatedOther: 0, defaultedOther: 0 },

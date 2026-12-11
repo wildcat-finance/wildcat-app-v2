@@ -203,6 +203,17 @@ const ADMIN_QUERY_KEYS = {
   ) => k(["admin", "GET_ALL_BORROWER_PROFILES", chainId, isAdmin, address]),
 } as const
 
+const LENDER_KYC_QUERY_KEYS = {
+  GET_WALLET_STATUS: (chainId: number, address?: string) =>
+    k(["lender-kyc", "GET_WALLET_STATUS", chainId, address?.toLowerCase()]),
+  GET_CURRENT_TERMS: () => k(["lender-kyc", "GET_CURRENT_TERMS"]),
+} as const
+
+const OPS_QUERY_KEYS = {
+  GET_LENDER_KYC_ROWS: (chainId: number, address?: string) =>
+    k(["ops", "GET_LENDER_KYC_ROWS", chainId, address]),
+} as const
+
 const USER_QUERY_KEYS = {
   // HAS_SIGNED_SLA_KEY
   HAS_SIGNED_SLA: (chainId: number, address?: string) =>
@@ -505,6 +516,8 @@ const DESTINATIONS_QUERY_KEYS = {
 export const QueryKeys = {
   Borrower: BORROWER_QUERY_KEYS,
   Admin: ADMIN_QUERY_KEYS,
+  Ops: OPS_QUERY_KEYS,
+  LenderKyc: LENDER_KYC_QUERY_KEYS,
   User: USER_QUERY_KEYS,
   Token: TOKEN_QUERY_KEYS,
   Lender: LENDER_QUERY_KEYS,

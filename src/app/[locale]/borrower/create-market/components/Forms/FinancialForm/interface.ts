@@ -9,4 +9,5 @@ export type FinancialFormProps = {
   tokenAsset: Token | undefined
   repaymentChainId?: SupportedChainId
   repaymentConstraints?: RepaymentConstraints
+  onFieldHover?: (fieldId: string | null) => void
 }

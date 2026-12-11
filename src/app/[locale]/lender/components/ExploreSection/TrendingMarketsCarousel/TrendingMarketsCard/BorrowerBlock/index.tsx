@@ -2,6 +2,7 @@ import * as React from "react"
 
 import { Box, Typography } from "@mui/material"
 import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
+import Link from "next/link"
 import { useTranslation } from "react-i18next"
 
 import { MarketStatusAndTermChip } from "@/components/@extended/MarketStatusAndTermChip"
@@ -15,6 +16,7 @@ import { SupplyProgressFillStyle, SupplyProgressTrackStyle } from "../style"
 
 export type TrendingMarketDetailsProps = {
   marketName: string
+  marketHref?: string
   borrower: string
   borrowerAddress: string
   asset: string
@@ -70,6 +72,7 @@ const AssetChip = ({
 
 export const TrendingMarketDetails = ({
   marketName,
+  marketHref,
   borrower,
   borrowerAddress,
   asset,
@@ -98,11 +101,21 @@ export const TrendingMarketDetails = ({
         borderTop: { xs: `1px solid ${COLORS.iron}`, md: "none" },
       }}
     >
-      <MarketStatusAndTermChip
-        status={status}
-        termLabel={termLabel}
-        size={isMobile ? "small" : "default"}
-      />
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "4px",
+        }}
+      >
+        {" "}
+        <MarketStatusAndTermChip
+          status={status}
+          termLabel={termLabel}
+          size={isMobile ? "small" : "default"}
+        />
+      </Box>
 
       <Box
         sx={{
@@ -124,7 +137,16 @@ export const TrendingMarketDetails = ({
               whiteSpace: "nowrap",
             }}
           >
-            {marketName}
+            {marketHref ? (
+              <Link
+                href={marketHref}
+                style={{ color: "inherit", textDecoration: "none" }}
+              >
+                {marketName}
+              </Link>
+            ) : (
+              marketName
+            )}
           </Typography>
           {currentAprBips !== undefined &&
             (isRevolving ? (

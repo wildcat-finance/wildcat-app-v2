@@ -167,6 +167,7 @@ const FIELD_TO_STEP: Partial<
   implementationType: CreateMarketSteps.POLICY,
   marketType: CreateMarketSteps.POLICY,
   accessControl: CreateMarketSteps.POLICY,
+  kycPolicies: CreateMarketSteps.POLICY,
   fixedTermEndTime: CreateMarketSteps.POLICY,
   firstWithdrawalWindowStart: CreateMarketSteps.POLICY,
   periodDuration: CreateMarketSteps.POLICY,
@@ -268,6 +269,10 @@ export default function CreateMarketPage() {
 
   const {
     deployNewMarket,
+    deployedMarketAddress,
+    kycAuthorized,
+    kycStep,
+    retryKyc,
     resumeSafeDeployment,
     completeDeployedMarket,
     isDeploying,
@@ -281,6 +286,12 @@ export default function CreateMarketPage() {
   })
 
   const [finalOpen, setFinalOpen] = useState<boolean>(false)
+  const [hoveredGlossaryId, setHoveredGlossaryId] = useState<string | null>(
+    null,
+  )
+  useEffect(() => {
+    setHoveredGlossaryId(null)
+  }, [currentStep])
   const [activeDraftId, setActiveDraftId] = useState<string>()
   const [draftToResumeId, setDraftToResumeId] = useState<string>()
   const [signatureRequested, setSignatureRequested] = useState(false)
@@ -1018,13 +1029,26 @@ export default function CreateMarketPage() {
       mlaSignature
     ) {
       if (!validateRepaymentTerms()) return
-      const roleProviderInputs = getCreateMarketRoleProviderInputs({
-        accessControl: marketParams.accessControl,
-        borrower: address,
-        chainId: targetChainId,
-        hasExistingHooks: !!selectedHooksInstance,
-        salt,
-      })
+      let roleProviderInputs: ReturnType<
+        typeof getCreateMarketRoleProviderInputs
+      >
+      try {
+        roleProviderInputs = getCreateMarketRoleProviderInputs({
+          accessControl: marketParams.accessControl,
+          borrower: address,
+          chainId: targetChainId,
+          hasExistingHooks: !!selectedHooksInstance,
+          kycPolicies: marketParams.kycPolicies,
+          salt,
+        })
+      } catch (error) {
+        toastError(
+          error instanceof Error
+            ? error.message
+            : t("borrower.createMarket.toasts.deploymentNotReady"),
+        )
+        return
+      }
       const realParams: DeployNewV2MarketParams = {
         timeSigned,
         deployFingerprint: getCreateMarketFormFingerprint(marketParams),
@@ -1051,6 +1075,10 @@ export default function CreateMarketPage() {
         hooksInstanceName: marketParams.policyName,
         salt,
         hooksAddress: selectedHooksInstance?.address,
+        kycPolicies:
+          !selectedHooksInstance && marketParams.accessControl === "kycPolicies"
+            ? marketParams.kycPolicies
+            : undefined,
         ...roleProviderInputs,
         minimumDeposit: marketParams.minimumDeposit,
         deployWrapper: marketParams.deployWrapper,
@@ -1293,7 +1321,11 @@ export default function CreateMarketPage() {
   }
 
   const handleGoToMarkets = () => {
-    router.push(`${ROUTES.borrower.root}`)
+    router.push(
+      kycAuthorized && deployedMarketAddress
+        ? `${ROUTES.borrower.market}/${deployedMarketAddress}?chainId=${SupportedChainId.Sepolia}`
+        : ROUTES.borrower.root,
+    )
   }
 
   useEffect(() => {
@@ -1439,6 +1471,7 @@ export default function CreateMarketPage() {
             tokenAsset={tokenAsset}
             repaymentChainId={targetChainId}
             repaymentConstraints={selectedHooksInstance?.constraints}
+            onFieldHover={setHoveredGlossaryId}
           />
         )}
 
@@ -1542,7 +1575,11 @@ export default function CreateMarketPage() {
 
                   <Box sx={DeployTypoBox}>
                     <Typography variant="title3">
-                      {t("common.states.error")}
+                      {t(
+                        kycStep
+                          ? "borrower.kyc.deployInterrupted"
+                          : "common.states.error",
+                      )}
                     </Typography>
                     <Typography variant="text3" sx={DeploySubtitle}>
                       {deployError?.message || t("common.errors.reachOut")}
@@ -1557,11 +1594,21 @@ export default function CreateMarketPage() {
                     size="large"
                     fullWidth
                     onClick={() => {
+                      if (kycStep) {
+                        router.push(
+                          `${ROUTES.borrower.market}/${kycStep.marketAddress}?chainId=${SupportedChainId.Sepolia}`,
+                        )
+                        return
+                      }
                       handleResetModal()
                       setFinalOpen(false)
                     }}
                   >
-                    {t("borrower.createMarket.deploy.error.back")}
+                    {t(
+                      kycStep
+                        ? "borrower.kyc.viewMarket"
+                        : "borrower.createMarket.deploy.error.back",
+                    )}
                   </Button>
                   <Button
                     variant="contained"
@@ -1569,10 +1616,15 @@ export default function CreateMarketPage() {
                     fullWidth
                     onClick={() => {
                       handleResetModal()
-                      handleDeployMarket()
+                      if (kycStep) retryKyc()
+                      else handleDeployMarket()
                     }}
                   >
-                    {t("common.buttons.tryAgain")}
+                    {t(
+                      kycStep
+                        ? "borrower.kyc.retryAuthorization"
+                        : "common.buttons.tryAgain",
+                    )}
                   </Button>
                 </Box>
               </Box>
@@ -1599,7 +1651,11 @@ export default function CreateMarketPage() {
                     {t("borrower.createMarket.deploy.success.title")}
                   </Typography>
                   <Typography variant="text3" sx={DeploySubtitle}>
-                    {t("borrower.createMarket.deploy.success.message")}
+                    {t(
+                      kycAuthorized
+                        ? "borrower.kyc.authorized"
+                        : "borrower.createMarket.deploy.success.message",
+                    )}
                   </Typography>
                 </Box>
               </Box>
@@ -1621,7 +1677,11 @@ export default function CreateMarketPage() {
                   size="large"
                   fullWidth
                 >
-                  {t("borrower.createMarket.deploy.success.markets")}
+                  {t(
+                    kycAuthorized
+                      ? "borrower.kyc.viewMarket"
+                      : "borrower.createMarket.deploy.success.markets",
+                  )}
                 </Button>
               </Box>
             </Box>
@@ -1631,12 +1691,21 @@ export default function CreateMarketPage() {
             <Box sx={DeployContentContainer} rowGap="24px">
               <Loader />
 
-              <Box sx={DeployTypoBox}>
+              <Box sx={DeployTypoBox} role="status">
                 <Typography variant="text1">
-                  {t("borrower.createMarket.deploy.loading.title")}
+                  {kycStep
+                    ? t("borrower.kyc.deployStep", {
+                        current: kycStep.current,
+                        total: kycStep.total,
+                      })
+                    : t("borrower.createMarket.deploy.loading.title")}
                 </Typography>
                 <Typography variant="text3" sx={DeploySubtitle}>
-                  {t("borrower.createMarket.deploy.loading.message")}
+                  {t(
+                    kycStep
+                      ? "borrower.kyc.deployPending"
+                      : "borrower.createMarket.deploy.loading.message",
+                  )}
                 </Typography>
               </Box>
             </Box>
@@ -1671,6 +1740,7 @@ export default function CreateMarketPage() {
         <GlossarySidebar
           items={glossaryItems}
           hideGlossary={!currentNumber || glossaryItems.length === 0}
+          highlightedId={hoveredGlossaryId}
         />
       </Box>
     </Box>

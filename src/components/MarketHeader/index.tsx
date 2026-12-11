@@ -29,6 +29,7 @@ import {
 } from "@/components/BorrowerProfileChip"
 import { MarketCycleChip } from "@/components/MarketCycleChip"
 import { MobileMoreButton } from "@/components/Mobile/MobileMoreButton"
+import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
 import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { ROUTES } from "@/routes"
@@ -62,6 +63,7 @@ export const MarketHeader = ({
   hasMarketDescription,
   isLiveMarketReady = true,
   variant = "lender",
+  verifiedOnly = false,
 }: MarketHeaderProps) => {
   const { t } = useTranslation()
 
@@ -186,7 +188,10 @@ export const MarketHeader = ({
           padding: "12px 16px",
         }}
       >
-        <Box sx={MarketHeaderStatusContainer(theme)}>{statusChips}</Box>
+        <Box sx={MarketHeaderStatusContainer(theme)}>
+          {statusChips}
+          {verifiedOnly && <VerifiedOnlyChip size="mobile" />}
+        </Box>
 
         <Box
           sx={{
@@ -654,6 +659,7 @@ export const MarketHeader = ({
               )}
             </Box>
           </Box>
+          {verifiedOnly && <VerifiedOnlyChip size="medium" />}
 
           {isRevolving && !isBorrowerView && (
             <Box

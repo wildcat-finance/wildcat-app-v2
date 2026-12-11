@@ -28,6 +28,7 @@ import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
 import { MarketDirectoryList } from "@/components/Mobile/MobileMarketList/MarketDirectoryList"
 import { TablePagination } from "@/components/TablePagination"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
+import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
 import { useMarketHref } from "@/hooks/useMarketHref"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { ROUTES } from "@/routes"
@@ -86,6 +87,7 @@ export const TerminatedMarketsTables = ({
   isLoading,
   destinations,
   composableOnly,
+  verifiedOnly,
   filters,
   mobileHeader,
 }: TerminatedMarketsTableProps) => {
@@ -93,6 +95,7 @@ export const TerminatedMarketsTables = ({
   const { t } = useTranslation()
   const { markets: destinationsByMarket } = destinations
   const {
+    isVerifiedOnlyMarket,
     defaults: { isDefaulted, defaultedMarketsOfBorrower },
   } = useLenderMarketsContext()
 
@@ -112,6 +115,7 @@ export const TerminatedMarketsTables = ({
     nameFilter,
     withdrawalCycleFilter,
     composableOnly,
+    verifiedOnly,
   ])
 
   const rows: GridRowsProp<TerminatedMarketsTableModel> = marketAccounts.map(
@@ -141,6 +145,7 @@ export const TerminatedMarketsTables = ({
         status: getMarketStatusChip(market, isDefaulted(address)),
         term: getMarketTypeChip(market),
         name,
+        verifiedOnly: isVerifiedOnlyMarket(market),
         borrower: borrowerName,
         borrowerAddress,
         borrowerDefaultedCount:
@@ -191,19 +196,30 @@ export const TerminatedMarketsTables = ({
             paddingLeft: params.row.loan.gt(0) ? "10px" : 0,
           }}
         >
-          <Typography
-            variant="text3"
+          <Box
             sx={{
-              display: "block",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
               width: "100%",
               minWidth: 0,
-              overflow: "hidden",
-              whiteSpace: "nowrap",
-              textOverflow: "ellipsis",
             }}
           >
-            {params.value}
-          </Typography>
+            <Typography
+              variant="text3"
+              sx={{
+                display: "block",
+                width: "100%",
+                minWidth: 0,
+                overflow: "hidden",
+                whiteSpace: "nowrap",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {params.value}
+            </Typography>
+            {params.row.verifiedOnly && <VerifiedOnlyChip />}
+          </Box>
 
           {params.row.borrowerAddress ? (
             <Link
@@ -373,11 +389,13 @@ export const TerminatedMarketsTables = ({
           statusFilter,
           withdrawalCycleFilter?.map((cycle) => cycle.id),
           composableOnly,
+          verifiedOnly,
         ])}
         emptyTitle={
-          composableOnly
-            ? t("marketDetails.destinations.noComposableMarkets")
-            : undefined
+          (verifiedOnly && t("marketDetails.lender.kyc.noVerifiedMarkets")) ||
+          (composableOnly &&
+            t("marketDetails.destinations.noComposableMarkets")) ||
+          undefined
         }
       />
     )
@@ -408,12 +426,13 @@ export const TerminatedMarketsTables = ({
           statusFilter={filters.statusFilter}
           showNoFilteredMarkets
           noMarketsTitle={
-            composableOnly
-              ? t("marketDetails.destinations.noComposableMarkets")
-              : t("marketList.shared.noMarkets.closed.title")
+            (verifiedOnly && t("marketDetails.lender.kyc.noVerifiedMarkets")) ||
+            (composableOnly &&
+              t("marketDetails.destinations.noComposableMarkets")) ||
+            t("marketList.shared.noMarkets.closed.title")
           }
           noMarketsSubtitle={
-            composableOnly
+            verifiedOnly || composableOnly
               ? undefined
               : t("marketList.shared.noMarkets.closed.subtitle")
           }

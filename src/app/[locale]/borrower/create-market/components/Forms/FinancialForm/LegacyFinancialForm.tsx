@@ -22,6 +22,7 @@ export const LegacyFinancialForm = ({
   tokenAsset,
   repaymentChainId,
   repaymentConstraints,
+  onFieldHover,
 }: FinancialFormProps) => {
   const { t } = useTranslation()
   const {
@@ -42,16 +43,28 @@ export const LegacyFinancialForm = ({
           gap: "38px 10px",
         }}
       >
-        <CapacityField form={form} tokenAsset={tokenAsset} />
-        <BaseAprField form={form} label={t("common.fields.baseApr")} />
-        <PenaltyAprField form={form} />
-        <ReserveRatioField form={form} />
-        <GracePeriodField form={form} />
-        <WithdrawalCycleField form={form} />
+        <CapacityField
+          form={form}
+          tokenAsset={tokenAsset}
+          onFieldHover={onFieldHover}
+        />
+        <BaseAprField
+          form={form}
+          label={t("common.fields.baseApr")}
+          onFieldHover={onFieldHover}
+        />
+        <PenaltyAprField form={form} onFieldHover={onFieldHover} />
+        <ReserveRatioField form={form} onFieldHover={onFieldHover} />
+        <WithdrawalCycleField form={form} onFieldHover={onFieldHover} />
+        <GracePeriodField form={form} onFieldHover={onFieldHover} />
+        <MinimumDepositField
+          form={form}
+          tokenAsset={tokenAsset}
+          onFieldHover={onFieldHover}
+        />
         <GraceVsWithdrawalWarning show={showGraceVsWithdrawalWarning} />
       </Box>
 
-      <MinimumDepositField form={form} tokenAsset={tokenAsset} />
       <RepaymentTermsSection
         form={form}
         repaymentChainId={repaymentChainId}

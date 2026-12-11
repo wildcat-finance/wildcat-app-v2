@@ -23,6 +23,7 @@ export const RevolvingFinancialForm = ({
   tokenAsset,
   repaymentChainId,
   repaymentConstraints,
+  onFieldHover,
 }: FinancialFormProps) => {
   const { t } = useTranslation()
   const commitmentFeePercent = form.watch("commitmentFeePercent")
@@ -47,17 +48,29 @@ export const RevolvingFinancialForm = ({
           gap: "38px 10px",
         }}
       >
-        <CapacityField form={form} tokenAsset={tokenAsset} />
-        <BaseAprField form={form} label={t("common.fields.utilizationApr")} />
-        <PenaltyAprField form={form} />
-        <ReserveRatioField form={form} />
-        <CommitmentFeeField form={form} />
-        <GracePeriodField form={form} />
-        <WithdrawalCycleField form={form} />
+        <CapacityField
+          form={form}
+          tokenAsset={tokenAsset}
+          onFieldHover={onFieldHover}
+        />
+        <BaseAprField
+          form={form}
+          label={t("common.fields.utilizationApr")}
+          onFieldHover={onFieldHover}
+        />
+        <CommitmentFeeField form={form} onFieldHover={onFieldHover} />
+        <PenaltyAprField form={form} onFieldHover={onFieldHover} />
+        <ReserveRatioField form={form} onFieldHover={onFieldHover} />
+        <WithdrawalCycleField form={form} onFieldHover={onFieldHover} />
+        <GracePeriodField form={form} onFieldHover={onFieldHover} />
+        <MinimumDepositField
+          form={form}
+          tokenAsset={tokenAsset}
+          onFieldHover={onFieldHover}
+        />
         <GraceVsWithdrawalWarning show={showGraceVsWithdrawalWarning} />
       </Box>
 
-      <MinimumDepositField form={form} tokenAsset={tokenAsset} />
       <RepaymentTermsSection
         form={form}
         repaymentChainId={repaymentChainId}

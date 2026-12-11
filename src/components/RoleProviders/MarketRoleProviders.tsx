@@ -40,15 +40,14 @@ export function MarketRoleProviders({ policy }: { policy: Policy }) {
   const { t } = useTranslation()
   const { chainId } = policy
   const hooks = getAddress(policy.address)
-  const known = ["KYCRoleProvider", "OpenAccessRoleProvider"] as const
   const attachedProviders = policy.roleProviders.filter(
     (provider) => provider.isApproved,
   )
   const choices = Array.from(
     new Set([
-      ...known
-        .filter((name) => hasDeploymentAddress(chainId, name))
-        .map((name) => getAddress(getDeploymentAddress(chainId, name))),
+      ...(hasDeploymentAddress(chainId, "OpenAccessRoleProvider")
+        ? [getAddress(getDeploymentAddress(chainId, "OpenAccessRoleProvider"))]
+        : []),
       ...attachedProviders.map(({ providerAddress }) =>
         getAddress(providerAddress),
       ),

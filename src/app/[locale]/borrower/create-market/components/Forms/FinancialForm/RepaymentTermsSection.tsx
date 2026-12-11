@@ -1,7 +1,11 @@
+import { useState } from "react"
+
 import {
   Box,
   Divider,
   FormControlLabel,
+  MenuItem,
+  Select,
   styled,
   SvgIcon,
   Switch,
@@ -13,18 +17,80 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs"
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider"
 import { useTranslation } from "react-i18next"
 
+import DownArrowIcon from "@/assets/icons/downArrow_icon.svg"
 import ArrowLeftIcon from "@/assets/icons/sharpArrow_icon.svg"
 import { InputLabel } from "@/components/InputLabel"
 import { NumberTextField } from "@/components/NumberTextfield"
 import { COLORS } from "@/theme/colors"
+import { lh, pxToRem } from "@/theme/units"
 import { dayjs } from "@/utils/dayjs"
 
 import { FinancialFormProps } from "./interface"
 import { repaymentField, repaymentPickerLayout } from "./style"
 import {
+  PERIODIC_DURATION_UNIT_SECONDS,
+  PERIODIC_DURATION_UNITS,
+  PeriodicDurationUnit,
+} from "../../../utils/units"
+import {
   getRepaymentTermIssues,
   supportsRepaymentSchedule,
 } from "../../../validation/repaymentTerms"
+
+const DURATION_DECIMAL_SCALE = 2
+const durationUnitLabels: Record<PeriodicDurationUnit, string> = {
+  Weeks: "common.units.weeks",
+  Days: "common.units.days",
+  Hours: "common.units.hours",
+  Minutes: "common.units.minutes",
+}
+
+const UnitSelectArrow = (props: { className?: string }) => (
+  <SvgIcon
+    {...props}
+    sx={{
+      fontSize: "14px",
+      pointerEvents: "none",
+      "& path": { fill: COLORS.manate },
+    }}
+  >
+    <DownArrowIcon />
+  </SvgIcon>
+)
+
+const inlineUnitSelectSx = {
+  fontSize: pxToRem(14),
+  lineHeight: lh(20, 14),
+  fontWeight: 500,
+  color: COLORS.blackRock,
+  borderRadius: "8px",
+  "&.MuiInputBase-root": {
+    height: "auto",
+    border: "none !important",
+    backgroundColor: "transparent",
+    paddingRight: "0 !important",
+    "&:hover": {
+      border: "none !important",
+      backgroundColor: COLORS.whiteSmoke,
+    },
+    "&.Mui-focused": {
+      border: "none !important",
+      backgroundColor: COLORS.whiteSmoke,
+    },
+  },
+  "& .MuiSelect-select": {
+    padding: "4px 22px 4px 8px !important",
+    minHeight: "unset",
+    cursor: "pointer",
+  },
+  "& .MuiOutlinedInput-notchedOutline": {
+    border: "none !important",
+  },
+  "& .MuiSelect-icon": {
+    color: COLORS.manate,
+    right: "4px",
+  },
+}
 
 // Filter the picker's ownerState so TextField can apply its own theme variants.
 const RepaymentDateTextField = styled(TextField)(repaymentField)
@@ -47,6 +113,8 @@ export const RepaymentTermsSection = ({
   repaymentConstraints,
 }: Omit<FinancialFormProps, "tokenAsset">) => {
   const { t } = useTranslation()
+  const [periodUnit, setPeriodUnit] = useState<PeriodicDurationUnit>("Days")
+  const periodUnitSeconds = PERIODIC_DURATION_UNIT_SECONDS[periodUnit]
   const values = form.watch()
   const { scheduleRepayment, repaymentDate, repaymentPeriod } = values
   const supported =
@@ -161,15 +229,40 @@ export const RepaymentTermsSection = ({
               <InputLabel label={t("marketDetails.repayment.period")}>
                 <NumberTextField
                   sx={repaymentField}
-                  label={t("common.units.hours")}
+                  label={t("marketDetails.repayment.period")}
                   value={
-                    repaymentPeriod === undefined ? "" : repaymentPeriod / 3600
+                    repaymentPeriod === undefined
+                      ? ""
+                      : Number(
+                          (repaymentPeriod / periodUnitSeconds).toFixed(
+                            DURATION_DECIMAL_SCALE,
+                          ),
+                        )
                   }
-                  decimalScale={2}
+                  decimalScale={DURATION_DECIMAL_SCALE}
                   endAdornment={
-                    <Typography variant="text2" color={COLORS.santasGrey}>
-                      {t("common.units.hours")}
-                    </Typography>
+                    <Select
+                      variant="standard"
+                      disableUnderline
+                      size="small"
+                      IconComponent={UnitSelectArrow}
+                      value={periodUnit}
+                      onChange={(e) =>
+                        setPeriodUnit(e.target.value as PeriodicDurationUnit)
+                      }
+                      SelectDisplayProps={{
+                        "aria-label": t(
+                          "borrower.createMarket.policy.periodic.periodUnitLabel",
+                        ),
+                      }}
+                      sx={inlineUnitSelectSx}
+                    >
+                      {PERIODIC_DURATION_UNITS.map((unit) => (
+                        <MenuItem key={unit} value={unit}>
+                          {t(durationUnitLabels[unit]).toLowerCase()}
+                        </MenuItem>
+                      ))}
+                    </Select>
                   }
                   error={!!periodError}
                   helperText={periodError?.message}
@@ -178,7 +271,7 @@ export const RepaymentTermsSection = ({
                       "repaymentPeriod",
                       floatValue === undefined
                         ? undefined
-                        : Math.round(floatValue * 3600),
+                        : Math.round(floatValue * periodUnitSeconds),
                       { shouldDirty: true, shouldValidate: true },
                     )
                   }}

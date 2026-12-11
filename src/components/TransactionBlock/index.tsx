@@ -1,4 +1,5 @@
 import * as React from "react"
+import { Fragment } from "react"
 
 import { Box, Divider, Typography } from "@mui/material"
 
@@ -142,53 +143,56 @@ export const TransactionBlock = ({
 
         <Box sx={RowsContainer}>
           {rows.map((row) => (
-            <Box key={row.label} sx={RowContainer}>
-              <Typography
-                variant="text3"
-                sx={{
-                  color: COLORS.manate,
-                  whiteSpace: "nowrap",
-                  flexShrink: 0,
-                }}
-              >
-                {row.label}
-              </Typography>
-              <Box
-                sx={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "flex-end",
-                  minWidth: 0,
-                }}
-              >
+            <Fragment key={row.label}>
+              <Box sx={RowContainer}>
                 <Typography
                   variant="text3"
                   sx={{
-                    color: COLORS.blackRock,
+                    color: COLORS.manate,
                     whiteSpace: "nowrap",
-                    minWidth: 0,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
+                    flexShrink: 0,
                   }}
-                  title={row.value}
                 >
-                  {row.value}
+                  {row.label}
                 </Typography>
-                {row.subvalue && (
+                <Box
+                  sx={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-end",
+                    minWidth: 0,
+                  }}
+                >
                   <Typography
-                    variant="text4"
+                    variant="text3"
                     sx={{
-                      color: COLORS.manate,
-                      fontSize: "11px",
-                      lineHeight: "14px",
+                      color: COLORS.blackRock,
                       whiteSpace: "nowrap",
+                      minWidth: 0,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
                     }}
+                    title={row.value}
                   >
-                    {row.subvalue}
+                    {row.value}
                   </Typography>
-                )}
+                  {row.subvalue && (
+                    <Typography
+                      variant="text4"
+                      sx={{
+                        color: COLORS.manate,
+                        fontSize: "11px",
+                        lineHeight: "14px",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {row.subvalue}
+                    </Typography>
+                  )}
+                </Box>
               </Box>
-            </Box>
+              {row.details}
+            </Fragment>
           ))}
         </Box>
       </>

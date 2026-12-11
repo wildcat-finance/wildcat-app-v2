@@ -98,7 +98,7 @@ export default function PolicyPage() {
 
   const policy = data?.hooksInstance
   const supportsProviders =
-    !!policy && hasDeploymentAddress(policy.chainId, "KYCRoleProvider")
+    !!policy && hasDeploymentAddress(policy.chainId, "KYCRoleProviderFactory")
   const activeTab =
     tab === PolicyTabs.PROVIDERS && !supportsProviders
       ? PolicyTabs.DETAILS

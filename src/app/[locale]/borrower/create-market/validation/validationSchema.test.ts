@@ -45,6 +45,21 @@ const baseData = {
 }
 
 describe("create market validation schema", () => {
+  it("requires at least one policy and credential-gated deposits for a new KYC market", () => {
+    const values = {
+      ...baseData,
+      accessControl: "kycPolicies",
+      kycPolicies: [{ address: baseData.asset, name: "Verified" }],
+    }
+    expect(schema.safeParse(values).success).toBe(true)
+    expect(schema.safeParse({ ...values, kycPolicies: [] }).success).toBe(false)
+    expect(
+      schema.safeParse({ ...values, depositRequiresAccess: false }).success,
+    ).toBe(false)
+    expect(
+      schema.safeParse({ ...baseData, depositRequiresAccess: false }).success,
+    ).toBe(true)
+  })
   it.each([
     [SupportedChainId.Sepolia, undefined, 730],
     [SupportedChainId.PlasmaTestnet, undefined, 730],

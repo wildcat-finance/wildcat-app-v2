@@ -32,6 +32,7 @@ import {
 
 const DURATION_DECIMAL_SCALE = 2
 const durationUnitLabels: Record<PeriodicDurationUnit, string> = {
+  Weeks: "common.units.weeks",
   Days: "common.units.days",
   Hours: "common.units.hours",
   Minutes: "common.units.minutes",
@@ -132,9 +133,9 @@ export const PeriodicTermsSection = ({
   const periodDurationWatch = watch("periodDuration")
   const withdrawalWindowDurationWatch = watch("withdrawalWindowDuration")
 
-  // Each duration field manages its own display unit independently (e.g. period in days, window in hours).
+  // Each duration field manages its own display unit independently, both defaulting to days.
   const [periodUnit, setPeriodUnit] = useState<PeriodicDurationUnit>("Days")
-  const [windowUnit, setWindowUnit] = useState<PeriodicDurationUnit>("Hours")
+  const [windowUnit, setWindowUnit] = useState<PeriodicDurationUnit>("Days")
 
   const periodUnitSeconds = PERIODIC_DURATION_UNIT_SECONDS[periodUnit]
   const windowUnitSeconds = PERIODIC_DURATION_UNIT_SECONDS[windowUnit]

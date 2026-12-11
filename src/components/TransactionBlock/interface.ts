@@ -3,6 +3,7 @@ import { ReactNode } from "react"
 export type TransactionBlockRow = {
   label: string
   value: string
+  details?: ReactNode
   subvalue?: string
 }
 

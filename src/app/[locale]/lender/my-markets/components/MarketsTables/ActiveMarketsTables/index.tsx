@@ -35,9 +35,15 @@ import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
 import { MarketDirectoryList } from "@/components/Mobile/MobileMarketList/MarketDirectoryList"
 import { TablePagination } from "@/components/TablePagination"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
+import {
+  isVerificationAction,
+  VerificationActionButton,
+  VerifiedOnlyChip,
+} from "@/components/VerifiedOnly"
 import { EXTERNAL_LINKS } from "@/constants/external-links"
 import { useMarketHref } from "@/hooks/useMarketHref"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
 import { LenderMyMarketsTab } from "@/store/slices/lenderDashboardSlice/lenderDashboardSlice"
 import {
@@ -54,6 +60,7 @@ import {
 } from "@/utils/formatters"
 import { getDisplayLenderAprBips } from "@/utils/marketApr"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
+import { getVerifiedOnlyMarketAction } from "@/utils/marketOnboarding"
 import { getMarketStatusChip } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
 
@@ -99,13 +106,16 @@ export const ActiveMarketsTables = ({
   isLoading,
   destinations,
   composableOnly,
+  verifiedOnly,
   filters,
   mobileHeader,
 }: ActiveMarketsTableProps) => {
   const isMobile = useMobileResolution()
   const { t } = useTranslation()
+  const verification = useLenderVerificationStatus()
   const { markets: destinationsByMarket } = destinations
   const {
+    isVerifiedOnlyMarket,
     defaults: {
       isDefaulted,
       defaultedMarketsOfBorrower,
@@ -131,6 +141,7 @@ export const ActiveMarketsTables = ({
     nameFilter,
     withdrawalCycleFilter,
     composableOnly,
+    verifiedOnly,
   ])
 
   const rows: GridRowsProp<ActiveMarketsTableModel> = marketAccounts.map(
@@ -161,6 +172,8 @@ export const ActiveMarketsTables = ({
         status: getMarketStatusChip(market, isDefaulted(address)),
         term: getMarketTypeChip(market),
         name,
+        verifiedOnly: isVerifiedOnlyMarket(market),
+        depositStatus: account.depositAvailability,
         borrower: borrowerName,
         borrowerAddress,
         borrowerDefaultedCount:
@@ -279,8 +292,17 @@ export const ActiveMarketsTables = ({
       sortComparator: typeComparator,
       renderCell: (params) => (
         <Box sx={{ ...LinkCell, justifyContent: "flex-start" }}>
-          <Box minWidth="170px">
+          <Box
+            minWidth="170px"
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "flex-start",
+              gap: "4px",
+            }}
+          >
             <MarketTypeChip type="table" {...params.value} />
+            {params.row.verifiedOnly && <VerifiedOnlyChip />}
           </Box>
         </Box>
       ),
@@ -435,9 +457,13 @@ export const ActiveMarketsTables = ({
         : { minWidth: 100, flex: 1 }),
       headerAlign: "right",
       align: "right",
-      renderCell: () => (
-        <Box sx={{ ...LinkCell, justifyContent: "flex-end" }}>
-          {isDefaultedTab ? (
+      renderCell: (params) => {
+        const verificationAction = params.row.verifiedOnly
+          ? getVerifiedOnlyMarketAction(params.row.depositStatus, verification)
+          : undefined
+        let action
+        if (isDefaultedTab) {
+          action = (
             <Button
               size="small"
               variant="contained"
@@ -454,7 +480,11 @@ export const ActiveMarketsTables = ({
             >
               {t("marketDetails.defaults.jurisButton")}
             </Button>
-          ) : (
+          )
+        } else if (isVerificationAction(verificationAction)) {
+          action = <VerificationActionButton action={verificationAction} />
+        } else {
+          action = (
             <Button
               size="small"
               variant="contained"
@@ -463,9 +493,12 @@ export const ActiveMarketsTables = ({
             >
               {t("marketList.shared.tables.other.depositBTN")}
             </Button>
-          )}
-        </Box>
-      ),
+          )
+        }
+        return (
+          <Box sx={{ ...LinkCell, justifyContent: "flex-end" }}>{action}</Box>
+        )
+      },
     },
   ]
   const columns = isDefaultedTab
@@ -478,7 +511,10 @@ export const ActiveMarketsTables = ({
   let noMarketsSubtitle: string | undefined = t(
     "marketList.shared.noMarkets.active.lenderSubtitle",
   )
-  if (composableOnly) {
+  if (verifiedOnly) {
+    noMarketsTitle = t("marketDetails.lender.kyc.noVerifiedMarkets")
+    noMarketsSubtitle = undefined
+  } else if (composableOnly) {
     noMarketsTitle = t("marketDetails.destinations.noComposableMarkets")
     noMarketsSubtitle = undefined
   } else if (isDefaultedTab && isDefaultsError) {
@@ -522,9 +558,12 @@ export const ActiveMarketsTables = ({
           statusFilter,
           withdrawalCycleFilter?.map((cycle) => cycle.id),
           composableOnly,
+          verifiedOnly,
         ])}
         emptyTitle={
-          composableOnly || showDefaultedEmpty ? noMarketsTitle : undefined
+          verifiedOnly || composableOnly || showDefaultedEmpty
+            ? noMarketsTitle
+            : undefined
         }
         emptySubtitle={showDefaultedEmpty ? noMarketsSubtitle : undefined}
       />

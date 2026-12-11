@@ -12,6 +12,10 @@ import {
   getMaxFixedTermDays,
   PERIODIC_TERM_LIMITS,
 } from "@/config/market-duration"
+import {
+  type SelectedKycPolicy,
+  validKycSelection,
+} from "@/lib/kyc/policyCatalog"
 import { WRAPPER_TRANSFERS_DISABLED_ERROR } from "@/utils/createMarketDeploy"
 import {
   pickerDateToUtcMaturity,
@@ -96,6 +100,9 @@ export const baseMarketSchemaFields = {
   marketName: z.string().min(1),
   mla: z.string().optional(),
   accessControl: z.string().min(1),
+  kycPolicies: z
+    .array(z.object({ address: z.string(), name: z.string() }))
+    .optional(),
   marketType: z.string().min(1),
   asset: z.string().refine((value) => isAddress(value), {
     message: "Invalid address: please ensure you have the correct token.",
@@ -253,6 +260,9 @@ export const getPeriodicTermIssues = (
 
 export const marketRefinementCallback = (
   data: {
+    policy?: string
+    accessControl?: string
+    kycPolicies?: SelectedKycPolicy[]
     implementationType: "standard" | "revolving"
     marketType: string
     fixedTermEndTime?: number
@@ -268,6 +278,18 @@ export const marketRefinementCallback = (
   } & RepaymentFormValues,
   ctx: z.RefinementCtx,
 ) => {
+  if (
+    data.policy === "createNewPolicy" &&
+    data.accessControl === "kycPolicies" &&
+    (!validKycSelection(data.kycPolicies ?? []) || !data.depositRequiresAccess)
+  ) {
+    ctx.addIssue({
+      message:
+        "Choose at least one KYC policy and require credentials for deposits.",
+      path: ["kycPolicies"],
+      code: "custom",
+    })
+  }
   if (
     data.implementationType === "revolving" &&
     data.commitmentFeePercent === undefined

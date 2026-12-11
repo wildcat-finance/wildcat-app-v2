@@ -18,36 +18,44 @@ const getGlossaryItems = (
 
   return [
     {
+      id: "maxTotalSupply",
       title: t("borrower.createMarket.financial.maxCapacity.label"),
       description: t("common.labels.maximumLimitFundsBorrowersCan"),
     },
     {
+      id: "annualInterestBips",
       title: t("common.fields.utilizationApr"),
       description: t(
         "borrower.createMarket.financial.baseAPR.glossaryRevolving",
       ),
     },
     {
-      title: t("common.fields.penaltyApr"),
-      description: t("borrower.createMarket.financial.penaltyAPR.glossary"),
-    },
-    {
-      title: t("common.fields.reserveRatio"),
-      description: t("common.labels.requiredPercentageMarketFundsMust"),
-    },
-    {
+      id: "commitmentFeePercent",
       title: t("borrower.createMarket.financial.commitmentFee.label"),
       description: t("borrower.createMarket.financial.commitmentFee.glossary"),
     },
     {
-      title: t("borrower.createMarket.periods.grace.label"),
-      description: t("common.labels.durationBorrowersHaveResolveReserve"),
+      id: "delinquencyFeeBips",
+      title: t("common.fields.penaltyApr"),
+      description: t("borrower.createMarket.financial.penaltyAPR.glossary"),
     },
     {
+      id: "reserveRatioBips",
+      title: t("common.fields.reserveRatio"),
+      description: t("common.labels.requiredPercentageMarketFundsMust"),
+    },
+    {
+      id: "withdrawalBatchDuration",
       title: t("common.fields.withdrawalCycleDuration"),
       description: t("common.labels.fixedPeriodDuringWhichWithdrawal"),
     },
     {
+      id: "delinquencyGracePeriod",
+      title: t("borrower.createMarket.periods.grace.label"),
+      description: t("common.labels.durationBorrowersHaveResolveReserve"),
+    },
+    {
+      id: "minimumDeposit",
       title: t("common.fields.minimumDeposit"),
       description: t("borrower.createMarket.financial.minDeposit.glossary"),
     },

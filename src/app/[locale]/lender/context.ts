@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react"
 
-import { MarketAccount } from "@wildcatfi/wildcat-sdk"
+import { type Market, MarketAccount } from "@wildcatfi/wildcat-sdk"
 
 import { BorrowerWithName } from "@/app/[locale]/borrower/hooks/useBorrowerNames"
 import { LenderMarketsOnboardingStatus } from "@/app/[locale]/lender/hooks/useLendersMarkets"
@@ -22,6 +22,7 @@ export type LenderMarketsDefaults = {
 
 export type LenderMarketsContextType = {
   marketAccounts: MarketAccount[]
+  isVerifiedOnlyMarket: (market: Market) => boolean
   isLoadingInitial: boolean
   isLoadingUpdate: boolean
   onboardingByMarket: MarketOnboardingByAddress
@@ -35,6 +36,7 @@ export type LenderMarketsContextType = {
 
 const defaultContext: LenderMarketsContextType = {
   marketAccounts: [],
+  isVerifiedOnlyMarket: () => false,
   isLoadingInitial: false,
   isLoadingUpdate: false,
   onboardingByMarket: {},

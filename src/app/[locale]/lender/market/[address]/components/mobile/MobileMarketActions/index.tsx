@@ -11,6 +11,7 @@ import humanizeDuration from "humanize-duration"
 import { useTranslation } from "react-i18next"
 import { useAccount } from "wagmi"
 
+import { LenderKycMobileCard } from "@/app/[locale]/lender/components/LenderKyc/LenderKycMobileCard"
 import { ClaimModal } from "@/app/[locale]/lender/market/[address]/components/Modals/ClaimModal"
 import { SwitchChainAlert } from "@/app/[locale]/lender/market/[address]/components/SwitchChainAlert"
 import { useFaucet } from "@/app/[locale]/lender/market/[address]/hooks/useFaucet"
@@ -29,6 +30,7 @@ import { useEthersProvider } from "@/hooks/useEthersSigner"
 import { useLivePeriodicNowSeconds } from "@/hooks/useLiveNowSeconds"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
 import { useWrapperAccountState } from "@/hooks/wrapper/useWrapperAccountState"
+import type { LenderVerificationStatus } from "@/lib/kyc/lenderPolicyStatus"
 import { COLORS } from "@/theme/colors"
 import { hasManuallyDisabledMarketActions } from "@/utils/constants"
 import { formatTokenWithCommas } from "@/utils/formatters"
@@ -43,6 +45,7 @@ import {
 } from "@/utils/periodicWithdrawalWindow"
 
 export type MobileMarketActionsProps = {
+  verificationPrompt?: Exclude<LenderVerificationStatus, "verified">
   marketAccount: MarketAccount
   withdrawals: LenderWithdrawalsForMarketResult
   accessState: LenderAccessState
@@ -185,6 +188,7 @@ export const MobileMarketActions = ({
   isLiveMarketReady,
   isMarketDefaulted,
   isDefaultStatusUnknown,
+  verificationPrompt,
 }: MobileMarketActionsProps) => {
   const { t } = useTranslation()
   const { market } = marketAccount
@@ -401,7 +405,17 @@ export const MobileMarketActions = ({
       ↓ {depositButtonText}
     </Button>
   )
-  if (kycDepositDenied) {
+  if (verificationPrompt) {
+    depositAction = (
+      <Button size="small" variant="contained" disabled fullWidth>
+        {t(
+          verificationPrompt === "pending"
+            ? "common.kyc.inProgress"
+            : "common.kyc.required",
+        )}
+      </Button>
+    )
+  } else if (kycDepositDenied) {
     depositAction = (
       <MobileDepositStatus text={t("marketDetails.lender.kyc.lenderHint")} />
     )
@@ -487,140 +501,144 @@ export const MobileMarketActions = ({
         </Box>
       )}
 
-      {showActionContainer && (
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: "column",
-            padding: "12px",
-            backgroundColor: COLORS.bunker,
-            borderRadius: "14px",
-
-            width: "100%",
-          }}
-        >
+      {verificationPrompt && (
+        <LenderKycMobileCard state={verificationPrompt} placement="sticky" />
+      )}
+      {showActionContainer &&
+        (!verificationPrompt || combinedAvailable.gt(0)) && (
           <Box
             sx={{
-              width: "100%",
               display: "flex",
-              flexDirection:
-                actionState.surface === "switch-network" ? "column" : "row",
-              gap: actionState.surface === "switch-network" ? 0 : "8px",
+              flexDirection: "column",
+              padding: "12px",
+              backgroundColor: COLORS.bunker,
+              borderRadius: "14px",
+
+              width: "100%",
             }}
           >
-            {actionState.surface === "switch-network" && (
-              <SwitchChainAlert desiredChainId={market.chainId} />
-            )}
+            <Box
+              sx={{
+                width: "100%",
+                display: "flex",
+                flexDirection:
+                  actionState.surface === "switch-network" ? "column" : "row",
+                gap: actionState.surface === "switch-network" ? 0 : "8px",
+              }}
+            >
+              {actionState.surface === "switch-network" && (
+                <SwitchChainAlert desiredChainId={market.chainId} />
+              )}
 
-            {actionState.surface !== "switch-network" &&
-              showQueueWithdrawalBlock && (
+              {actionState.surface !== "switch-network" &&
+                showQueueWithdrawalBlock && (
+                  <Box
+                    sx={{
+                      flex: 1,
+                      minWidth: 0,
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "flex-start",
+                    }}
+                  >
+                    <MobileMarketTransactionItem
+                      title={t(
+                        "marketDetails.lender.transactions.withdraw.mobileTitle",
+                      )}
+                      tooltip={withdrawTooltip}
+                      amount={formatTokenWithCommas(combinedAvailable)}
+                      asset={market.underlyingToken.symbol}
+                    />
+
+                    {hasWrappedPosition && wrappedAvailable && (
+                      <Box sx={{ marginTop: "4px" }}>
+                        <Typography
+                          variant="mobText3"
+                          sx={{ color: COLORS.white06, display: "block" }}
+                        >
+                          {t(
+                            "marketDetails.lender.transactions.withdraw.splitDirect",
+                            {
+                              amount: formatTokenWithCommas(
+                                marketAccount.marketBalance,
+                              ),
+                            },
+                          )}
+                        </Typography>
+                        <Typography
+                          variant="mobText3"
+                          sx={{ color: COLORS.white06, display: "block" }}
+                        >
+                          {t(
+                            "marketDetails.lender.transactions.withdraw.splitWrapped",
+                            { amount: formatTokenWithCommas(wrappedAvailable) },
+                          )}
+                        </Typography>
+                      </Box>
+                    )}
+
+                    <Box sx={{ width: "100%", marginTop: "auto" }}>
+                      <Button
+                        variant="contained"
+                        color="secondary"
+                        size="large"
+                        fullWidth
+                        onClick={() =>
+                          setIsMobileWithdrawalOpen(!isMobileWithdrawalOpen)
+                        }
+                        disabled={!actionState.canWithdraw}
+                        sx={{ padding: "10px 20px", marginTop: "16px" }}
+                      >
+                        ↑{" "}
+                        {withdrawalActionState === "fixed-term"
+                          ? t(
+                              "marketDetails.lender.transactions.withdraw.buttonLocked",
+                            )
+                          : t(
+                              "marketDetails.lender.transactions.withdraw.button",
+                            )}
+                      </Button>
+                    </Box>
+                  </Box>
+                )}
+
+              {actionState.surface === "actions" && (
                 <Box
                   sx={{
                     flex: 1,
                     minWidth: 0,
                     display: "flex",
                     flexDirection: "column",
-                    alignItems: "flex-start",
+                    alignItems: "flex-end",
                   }}
                 >
                   <MobileMarketTransactionItem
-                    title={t(
-                      "marketDetails.lender.transactions.withdraw.mobileTitle",
-                    )}
-                    tooltip={withdrawTooltip}
-                    amount={formatTokenWithCommas(combinedAvailable)}
+                    title={t("marketDetails.lender.transactions.deposit.title")}
+                    tooltip={depositTooltip}
+                    amount={formatTokenWithCommas(marketAccount.maximumDeposit)}
                     asset={market.underlyingToken.symbol}
                   />
 
-                  {hasWrappedPosition && wrappedAvailable && (
-                    <Box sx={{ marginTop: "4px" }}>
-                      <Typography
-                        variant="mobText3"
-                        sx={{ color: COLORS.white06, display: "block" }}
-                      >
-                        {t(
-                          "marketDetails.lender.transactions.withdraw.splitDirect",
-                          {
-                            amount: formatTokenWithCommas(
-                              marketAccount.marketBalance,
-                            ),
-                          },
-                        )}
-                      </Typography>
-                      <Typography
-                        variant="mobText3"
-                        sx={{ color: COLORS.white06, display: "block" }}
-                      >
-                        {t(
-                          "marketDetails.lender.transactions.withdraw.splitWrapped",
-                          { amount: formatTokenWithCommas(wrappedAvailable) },
-                        )}
-                      </Typography>
-                    </Box>
-                  )}
-
                   <Box sx={{ width: "100%", marginTop: "auto" }}>
-                    <Button
-                      variant="contained"
-                      color="secondary"
-                      size="large"
-                      fullWidth
-                      onClick={() =>
-                        setIsMobileWithdrawalOpen(!isMobileWithdrawalOpen)
-                      }
-                      disabled={!actionState.canWithdraw}
-                      sx={{ padding: "10px 20px", marginTop: "16px" }}
-                    >
-                      ↑{" "}
-                      {withdrawalActionState === "fixed-term"
-                        ? t(
-                            "marketDetails.lender.transactions.withdraw.buttonLocked",
-                          )
-                        : t(
-                            "marketDetails.lender.transactions.withdraw.button",
-                          )}
-                    </Button>
+                    {depositAction}
                   </Box>
                 </Box>
               )}
+            </Box>
 
-            {actionState.surface === "actions" && (
-              <Box
-                sx={{
-                  flex: 1,
-                  minWidth: 0,
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "flex-end",
-                }}
-              >
-                <MobileMarketTransactionItem
-                  title={t("marketDetails.lender.transactions.deposit.title")}
-                  tooltip={depositTooltip}
-                  amount={formatTokenWithCommas(marketAccount.maximumDeposit)}
-                  asset={market.underlyingToken.symbol}
-                />
-
-                <Box sx={{ width: "100%", marginTop: "auto" }}>
-                  {depositAction}
-                </Box>
-              </Box>
-            )}
+            {actionState.surface !== "switch-network" &&
+              showQueueWithdrawalBlock &&
+              withdrawalActionState !== "ready" && (
+                <Typography
+                  variant="mobText3"
+                  color={COLORS.white06}
+                  marginTop="12px"
+                >
+                  {withdrawalUnavailableText}
+                </Typography>
+              )}
           </Box>
-
-          {actionState.surface !== "switch-network" &&
-            showQueueWithdrawalBlock &&
-            withdrawalActionState !== "ready" && (
-              <Typography
-                variant="mobText3"
-                color={COLORS.white06}
-                marginTop="12px"
-              >
-                {withdrawalUnavailableText}
-              </Typography>
-            )}
-        </Box>
-      )}
+        )}
     </Box>
   )
 }

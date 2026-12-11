@@ -1,3 +1,5 @@
+import type { ReactNode } from "react"
+
 import { Market, TokenWrapper } from "@wildcatfi/wildcat-sdk"
 
 export type AdditionalParameterItem = {
@@ -10,6 +12,7 @@ export type MarketParametersProps = {
   market: Market
 
   viewerType: "lender" | "borrower"
+  lenderKycRequirements?: ReactNode
   hasWrapper?: boolean
   wrapper?: TokenWrapper | undefined
   additionalItems?: AdditionalParameterItem[]

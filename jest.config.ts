@@ -11,6 +11,8 @@ const config: Config = {
   coverageProvider: "v8",
   testEnvironment: "jsdom",
   moduleNameMapper: {
+    "^.+\\.svg\\?url$":
+      "<rootDir>/node_modules/next/dist/build/jest/__mocks__/fileMock.js",
     "^server-only$": "<rootDir>/node_modules/server-only/empty.js",
     "^@/(.*)$": "<rootDir>/src/$1",
     // ...

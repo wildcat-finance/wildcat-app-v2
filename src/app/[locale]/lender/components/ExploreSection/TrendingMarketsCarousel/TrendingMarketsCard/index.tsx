@@ -1,7 +1,7 @@
 "use client"
 
 import { Box, SvgIcon, Tooltip, Typography } from "@mui/material"
-import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
+import { type DepositStatus, SupportedChainId } from "@wildcatfi/wildcat-sdk"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
 
@@ -14,10 +14,16 @@ import TopFundedIcon from "@/assets/icons/topFundedCard_icon.svg"
 import TrendingIcon from "@/assets/icons/trendingCard_icon.svg"
 import { ComposableCardFooter } from "@/components/Destinations"
 import { NetworkIcon } from "@/components/NetworkIcon"
+import { useOpenVerificationDialog } from "@/components/VerifiedOnly"
 import { useMarketHref } from "@/hooks/useMarketHref"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { COLORS } from "@/theme/colors"
 import { lh, pxToRem } from "@/theme/units"
 import { formatBps } from "@/utils/formatters"
+import {
+  getVerifiedOnlyMarketAction,
+  LenderMarketAction,
+} from "@/utils/marketOnboarding"
 import { getMarketStatusChip } from "@/utils/marketStatus"
 
 import {
@@ -103,6 +109,8 @@ type TrendingMarketCardProps = {
   secondaryValue?: string
   context?: string
   marketName: string
+  verifiedOnly?: boolean
+  depositStatus: DepositStatus
   marketAddress: string
   chainId?: number
   borrowerName: string
@@ -111,7 +119,6 @@ type TrendingMarketCardProps = {
   apr: number
   isRevolving?: boolean
   maxAprBips?: number
-  requiresVerification?: boolean
   needsVerification?: boolean
   supplied: string
   capacity: string
@@ -134,6 +141,8 @@ export const TrendingMarketCard = ({
   secondaryValue,
   context,
   marketName,
+  verifiedOnly,
+  depositStatus,
   marketAddress,
   chainId,
   borrowerName,
@@ -142,7 +151,6 @@ export const TrendingMarketCard = ({
   apr,
   isRevolving = false,
   maxAprBips,
-  requiresVerification = false,
   needsVerification = false,
   supplied,
   capacity,
@@ -159,6 +167,35 @@ export const TrendingMarketCard = ({
 }: TrendingMarketCardProps) => {
   const { t } = useTranslation()
   const buildMarketHref = useMarketHref()
+  const verification = useLenderVerificationStatus()
+  const verificationAction = verifiedOnly
+    ? getVerifiedOnlyMarketAction(depositStatus, verification)
+    : undefined
+  const openVerificationDialog = useOpenVerificationDialog()
+
+  const getVerified =
+    verificationAction === LenderMarketAction.GetVerified ||
+    (verifiedOnly && !verification && needsVerification)
+  const pending =
+    verificationAction === LenderMarketAction.VerificationInProgress
+  const marketLink = {
+    component: Link,
+    href: buildMarketHref(marketAddress, chainId),
+  }
+  const marketCta = pending ? { component: "div" as const } : marketLink
+  const ctaProps = getVerified
+    ? {
+        component: "button" as const,
+        type: "button" as const,
+        onClick: openVerificationDialog,
+        "aria-haspopup": "dialog" as const,
+      }
+    : marketCta
+  let ctaLabel = t("common.labels.deposit")
+  if (getVerified) ctaLabel = t("lender.kyc.markets.getVerified")
+  else if (pending) ctaLabel = t("lender.kyc.markets.inProgress")
+  else if (needsVerification)
+    ctaLabel = t("marketList.lender.explore.getVerified")
 
   const badge = VARIANT_BADGE[variant]
   const badgeContext = context ?? badge.context
@@ -344,6 +381,9 @@ export const TrendingMarketCard = ({
 
         <TrendingMarketDetails
           marketName={marketName}
+          marketHref={
+            verifiedOnly ? buildMarketHref(marketAddress, chainId) : undefined
+          }
           borrower={borrowerName}
           borrowerAddress={borrowerAddress}
           asset={asset}
@@ -367,7 +407,7 @@ export const TrendingMarketCard = ({
             marginRight: { xs: "2px", md: "-8px" },
           }}
         >
-          {requiresVerification ? (
+          {verifiedOnly ? (
             <Box
               sx={{
                 display: "flex",
@@ -406,10 +446,11 @@ export const TrendingMarketCard = ({
           )}
 
           <Box
-            component={Link}
-            href={buildMarketHref(marketAddress, chainId)}
+            {...ctaProps}
             sx={{
               ...MarketContainerStyle,
+              border: 0,
+              ...(pending && { cursor: "default" }),
               position: "relative",
               zIndex: 1,
               marginTop: 0,
@@ -443,9 +484,7 @@ export const TrendingMarketCard = ({
                 whiteSpace: "nowrap",
               }}
             >
-              {needsVerification
-                ? t("marketList.lender.explore.getVerified")
-                : t("common.labels.deposit")}
+              {ctaLabel}
             </Typography>
           </Box>
         </Box>
