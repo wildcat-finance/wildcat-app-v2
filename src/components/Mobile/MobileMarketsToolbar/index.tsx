@@ -12,15 +12,15 @@ export type MobileMarketsToolbarProps = {
 
 const VARIANT_SX = {
   page: {
-    padding: "4px 0",
+    padding: "4px 0 0",
     "&:not(:last-child)": {
       paddingBottom: "11px",
       borderBottom: `1px solid ${COLORS.whiteLilac}`,
     },
   },
   embedded: {
-    minHeight: "48px",
-    padding: "7px 0",
+    minHeight: "41px",
+    padding: "7px 0 0",
     borderTop: `1px solid ${COLORS.whiteLilac}`,
     "&:not(:last-child)": {
       borderBottom: `1px solid ${COLORS.whiteLilac}`,
