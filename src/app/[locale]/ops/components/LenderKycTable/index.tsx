@@ -97,8 +97,6 @@ export const LenderKycTable = () => {
 
   const notProvided = t("ops.lenderKyc.values.notProvided")
   const unreadable = t("ops.lenderKyc.values.unreadable")
-  const missingDetailsLabel = (row: LenderKycTableRow) =>
-    row.detailsUnreadable ? unreadable : notProvided
 
   const liveData = isForbidden ? undefined : data
   const loadFailed = !liveData && errorUpdateCount > 0
@@ -128,80 +126,96 @@ export const LenderKycTable = () => {
 
   const emptyStateKey = liveData?.length ? "filteredEmpty" : "empty"
 
-  const columns: TypeSafeColDef<LenderKycTableRow>[] = [
-    {
-      field: "address",
-      headerName: t("ops.lenderKyc.columns.wallet"),
-      minWidth: 176,
-      flex: 1,
-      sortable: false,
-      renderCell: ({ value }) => (
-        <Box sx={MarketWithdrawalRequetstCell}>
-          <Typography sx={{ minWidth: "92px" }} variant="text3">
-            {trimAddress(value)}
-          </Typography>
-          <LinkGroup linkValue={getAddressUrl(value)} copyValue={value} />
-        </Box>
-      ),
-    },
-    {
-      field: "firstSignedAt",
-      headerName: t("ops.lenderKyc.columns.firstSigned"),
-      minWidth: 150,
-      flex: 1,
-      renderCell: ({ value }) => <CellText value={formatUtcDateTime(value)} />,
-    },
-    {
-      field: "lastSignedAt",
-      headerName: t("ops.lenderKyc.columns.lastSigned"),
-      minWidth: 150,
-      flex: 1,
-      renderCell: ({ value }) => <CellText value={formatUtcDateTime(value)} />,
-    },
-    {
-      field: "termsLabel",
-      headerName: t("ops.lenderKyc.columns.termsVersion"),
-      minWidth: 110,
-      flex: 0.6,
-      renderCell: ({ value }) => <CellText value={value} />,
-    },
-    {
-      field: "name",
-      headerName: t("ops.lenderKyc.columns.name"),
-      minWidth: 130,
-      flex: 1,
-      renderCell: ({ value, row }) => (
-        <CellText value={value ?? missingDetailsLabel(row)} muted={!value} />
-      ),
-    },
-    {
-      field: "email",
-      headerName: t("ops.lenderKyc.columns.email"),
-      minWidth: 190,
-      flex: 1,
-      renderCell: ({ value, row }) => (
-        <CellText value={value ?? missingDetailsLabel(row)} muted={!value} />
-      ),
-    },
-    {
-      field: "company",
-      headerName: t("ops.lenderKyc.columns.company"),
-      minWidth: 130,
-      flex: 1,
-      renderCell: ({ value, row }) => (
-        <CellText value={value ?? missingDetailsLabel(row)} muted={!value} />
-      ),
-    },
-    {
-      field: "lenderType",
-      headerName: t("ops.lenderKyc.columns.lenderType"),
-      minWidth: 200,
-      flex: 1.5,
-      renderCell: ({ value }) => (
-        <CellText value={value ?? notProvided} muted={!value} />
-      ),
-    },
-  ]
+  const columns: TypeSafeColDef<LenderKycTableRow>[] = useMemo(
+    () => [
+      {
+        field: "address",
+        headerName: t("ops.lenderKyc.columns.wallet"),
+        minWidth: 176,
+        flex: 1,
+        sortable: false,
+        renderCell: ({ value }) => (
+          <Box sx={MarketWithdrawalRequetstCell}>
+            <Typography sx={{ minWidth: "92px" }} variant="text3">
+              {trimAddress(value)}
+            </Typography>
+            <LinkGroup linkValue={getAddressUrl(value)} copyValue={value} />
+          </Box>
+        ),
+      },
+      {
+        field: "firstSignedAt",
+        headerName: t("ops.lenderKyc.columns.firstSigned"),
+        minWidth: 150,
+        flex: 1,
+        renderCell: ({ value }) => (
+          <CellText value={formatUtcDateTime(value)} />
+        ),
+      },
+      {
+        field: "lastSignedAt",
+        headerName: t("ops.lenderKyc.columns.lastSigned"),
+        minWidth: 150,
+        flex: 1,
+        renderCell: ({ value }) => (
+          <CellText value={formatUtcDateTime(value)} />
+        ),
+      },
+      {
+        field: "termsLabel",
+        headerName: t("ops.lenderKyc.columns.termsVersion"),
+        minWidth: 110,
+        flex: 0.6,
+        renderCell: ({ value }) => <CellText value={value} />,
+      },
+      {
+        field: "name",
+        headerName: t("ops.lenderKyc.columns.name"),
+        minWidth: 130,
+        flex: 1,
+        renderCell: ({ value, row }) => (
+          <CellText
+            value={value ?? (row.detailsUnreadable ? unreadable : notProvided)}
+            muted={!value}
+          />
+        ),
+      },
+      {
+        field: "email",
+        headerName: t("ops.lenderKyc.columns.email"),
+        minWidth: 190,
+        flex: 1,
+        renderCell: ({ value, row }) => (
+          <CellText
+            value={value ?? (row.detailsUnreadable ? unreadable : notProvided)}
+            muted={!value}
+          />
+        ),
+      },
+      {
+        field: "company",
+        headerName: t("ops.lenderKyc.columns.company"),
+        minWidth: 130,
+        flex: 1,
+        renderCell: ({ value, row }) => (
+          <CellText
+            value={value ?? (row.detailsUnreadable ? unreadable : notProvided)}
+            muted={!value}
+          />
+        ),
+      },
+      {
+        field: "lenderType",
+        headerName: t("ops.lenderKyc.columns.lenderType"),
+        minWidth: 200,
+        flex: 1.5,
+        renderCell: ({ value }) => (
+          <CellText value={value ?? notProvided} muted={!value} />
+        ),
+      },
+    ],
+    [getAddressUrl, notProvided, t, unreadable],
+  )
 
   const handleExport = () => {
     const headers = [
@@ -239,6 +253,7 @@ export const LenderKycTable = () => {
         display: "flex",
         flexDirection: "column",
         width: "100%",
+        minWidth: 0,
         gap: "20px",
         marginTop: "32px",
         paddingBottom: "32px",
@@ -339,9 +354,9 @@ export const LenderKycTable = () => {
 
           {!showSkeleton && !!rows.length && (
             <DataGrid
+              autoHeight
               sx={{
-                overflow: "auto",
-                maxWidth: "calc(100vw - 267px)",
+                width: "100%",
                 "& .MuiDataGrid-cell": {
                   minHeight: "52px",
                   height: "auto",
