@@ -1348,8 +1348,10 @@ export const ExploreMarketsTable = ({
               display: "flex",
               flexWrap: "wrap",
               alignItems: "center",
-              gap: "4px",
-              marginRight: "6px",
+              gap: "6px",
+              "& > .MuiFormControlLabel-root:first-of-type": {
+                paddingRight: 0,
+              },
             }}
           >
             <ComposableOnlySwitch

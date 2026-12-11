@@ -409,7 +409,15 @@ export const AllMarketsSection = () => {
               marginTop: "24px",
             }}
           >
-            <Box sx={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                "& > .MuiFormControlLabel-root:has(+ .MuiFormControlLabel-root)":
+                  { paddingRight: 0 },
+              }}
+            >
               <MarketsFilterSelect
                 placeholder={t("common.fields.asset")}
                 options={
