@@ -243,27 +243,32 @@ describe.each([false, true])(
       expect(screen.getByText("Available market")).toBeTruthy()
     })
 
-    it("resets the verified-only filter when the last market no longer qualifies", () => {
-      const context = jest.mocked(useLenderMarketsContext)()
-      jest.mocked(useLenderMarketsContext).mockReturnValue({
-        ...context,
-        isVerifiedOnlyMarket: () => true,
-      })
-      const { rerender } = render(<ExploreMarketsTable />)
-      fireEvent.click(
-        screen.getByRole("checkbox", {
-          name: "lender.kyc.markets.filter",
-        }),
-      )
-      expect(screen.getByText("Available market")).toBeTruthy()
-      jest.mocked(useLenderMarketsContext).mockReturnValue(context)
-      rerender(<ExploreMarketsTable />)
-      expect(screen.queryByText("Available market")).toBeNull()
-      fireEvent.click(
-        screen.getByRole("button", { name: "common.buttons.resetFilters" }),
-      )
-      expect(screen.getByText("Available market")).toBeTruthy()
-    })
+    const desktopIt = mobile ? it.skip : it
+
+    desktopIt(
+      "resets the verified-only filter when the last market no longer qualifies",
+      () => {
+        const context = jest.mocked(useLenderMarketsContext)()
+        jest.mocked(useLenderMarketsContext).mockReturnValue({
+          ...context,
+          isVerifiedOnlyMarket: () => true,
+        })
+        const { rerender } = render(<ExploreMarketsTable />)
+        fireEvent.click(
+          screen.getByRole("checkbox", {
+            name: "lender.kyc.markets.filter",
+          }),
+        )
+        expect(screen.getByText("Available market")).toBeTruthy()
+        jest.mocked(useLenderMarketsContext).mockReturnValue(context)
+        rerender(<ExploreMarketsTable />)
+        expect(screen.queryByText("Available market")).toBeNull()
+        fireEvent.click(
+          screen.getByRole("button", { name: "common.buttons.resetFilters" }),
+        )
+        expect(screen.getByText("Available market")).toBeTruthy()
+      },
+    )
 
     it("clears the composability filter when resetting an empty result", () => {
       const { rerender } = render(<ExploreMarketsTable />)

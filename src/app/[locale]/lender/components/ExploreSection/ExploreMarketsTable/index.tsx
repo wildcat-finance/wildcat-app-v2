@@ -337,6 +337,7 @@ export const ExploreMarketsTable = ({
   >([])
   const [showComposableOnly, setShowComposableOnly] = useState(false)
   const [showVerifiedOnly, setShowVerifiedOnly] = useState(false)
+  const verifiedFilterActive = showVerifiedOnly && !isMobile
 
   const { data: recentDeposits } = useRecentDeposits()
   const destinations = useDestinations(targetChainId)
@@ -462,7 +463,7 @@ export const ExploreMarketsTable = ({
     const composableCandidates = showComposableOnly
       ? composableFiltered
       : onboardFiltered
-    const candidates = showVerifiedOnly
+    const candidates = verifiedFilterActive
       ? composableCandidates.filter(({ market }) =>
           isVerifiedOnlyMarket(market),
         )
@@ -499,7 +500,8 @@ export const ExploreMarketsTable = ({
     )
 
     let visibleRows = isMobile ? EXPLORE_PAGE_SIZE : paginationModel.pageSize
-    if (showComposableOnly || showVerifiedOnly) visibleRows = MAX_GRID_PAGE_SIZE
+    if (showComposableOnly || verifiedFilterActive)
+      visibleRows = MAX_GRID_PAGE_SIZE
     const accountsToMap = sorted.slice(0, visibleRows)
 
     return {
@@ -620,7 +622,7 @@ export const ExploreMarketsTable = ({
     composableMarkets,
     destinationsByMarket,
     showComposableOnly,
-    showVerifiedOnly,
+    verifiedFilterActive,
     isVerifiedOnlyMarket,
     defaults,
   ])
@@ -1186,23 +1188,10 @@ export const ExploreMarketsTable = ({
               <MobileMarketsToolbar
                 variant="embedded"
                 left={
-                  <Box
-                    sx={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                      gap: "4px",
-                    }}
-                  >
-                    <ComposableOnlySwitch
-                      checked={showComposableOnly}
-                      onChange={setShowComposableOnly}
-                    />
-                    <VerifiedOnlySwitch
-                      checked={showVerifiedOnly}
-                      onChange={setShowVerifiedOnly}
-                    />
-                  </Box>
+                  <ComposableOnlySwitch
+                    checked={showComposableOnly}
+                    onChange={setShowComposableOnly}
+                  />
                 }
                 right={
                   <>

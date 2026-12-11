@@ -95,7 +95,7 @@ export const AllMarketsSection = () => {
   } = marketFilters
 
   const composableFilterActive = composableOnly && !isDefaultedTab
-  const verifiedFilterActive = verifiedOnly && !isDefaultedTab
+  const verifiedFilterActive = verifiedOnly && !isDefaultedTab && !isMobile
 
   const setComposableOnly = useCallback(
     (value: boolean) =>
@@ -485,28 +485,11 @@ export const AllMarketsSection = () => {
               <MobileMarketsToolbar
                 variant="page"
                 left={
-                  (showComposableSwitch || showVerifiedSwitch) && (
-                    <Box
-                      sx={{
-                        display: "flex",
-                        flexWrap: "wrap",
-                        alignItems: "center",
-                        gap: "4px",
-                      }}
-                    >
-                      {showComposableSwitch && (
-                        <ComposableOnlySwitch
-                          checked={composableOnly}
-                          onChange={setComposableOnly}
-                        />
-                      )}
-                      {showVerifiedSwitch && (
-                        <VerifiedOnlySwitch
-                          checked={verifiedOnly}
-                          onChange={setVerifiedOnly}
-                        />
-                      )}
-                    </Box>
+                  showComposableSwitch && (
+                    <ComposableOnlySwitch
+                      checked={composableOnly}
+                      onChange={setComposableOnly}
+                    />
                   )
                 }
                 right={

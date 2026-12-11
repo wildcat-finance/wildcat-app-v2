@@ -274,7 +274,7 @@ export const MyMarketsSection = () => {
     (isPolicyMarketsLoading && myMarketAccounts.length === 0) ||
     (composableFilterActive && destinations.isPending)
   const showComposableSwitch = !isDefaultedTab
-  const verifiedFilterActive = verifiedOnly && !isDefaultedTab
+  const verifiedFilterActive = verifiedOnly && !isDefaultedTab && !isMobile
   const showVerifiedSwitch = !isDefaultedTab
 
   const visibleMarketAccounts = useMemo(() => {
@@ -339,28 +339,11 @@ export const MyMarketsSection = () => {
       <MobileMarketsToolbar
         variant="page"
         left={
-          (showComposableSwitch || showVerifiedSwitch) && (
-            <Box
-              sx={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                gap: "4px",
-              }}
-            >
-              {showComposableSwitch && (
-                <ComposableOnlySwitch
-                  checked={composableOnly}
-                  onChange={setComposableOnly}
-                />
-              )}
-              {showVerifiedSwitch && (
-                <VerifiedOnlySwitch
-                  checked={verifiedOnly}
-                  onChange={setVerifiedOnly}
-                />
-              )}
-            </Box>
+          showComposableSwitch && (
+            <ComposableOnlySwitch
+              checked={composableOnly}
+              onChange={setComposableOnly}
+            />
           )
         }
         right={
