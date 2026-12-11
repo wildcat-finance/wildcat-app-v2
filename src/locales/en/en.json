@@ -1996,11 +1996,15 @@
       }
     }
   },
+  "trendingMarkets": {
+    "allTime": "All Time"
+  },
   "destinations": {
     "column": "Composability",
     "chip_one": "{{count}} integration",
     "chip_other": "{{count}} integrations",
     "composableOnly": "Composable only",
+    "onlyInWildcat": "Only in Wildcat",
     "noComposableMarkets": "No composable markets match these filters",
     "panel": {
       "stale": "Couldn't refresh. Showing the last data we have.",
