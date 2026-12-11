@@ -14,6 +14,7 @@ import {
 } from "@/utils/formatters"
 import {
   formatCompactDuration,
+  formatWindowCountdown,
   getPeriodicScheduleTiming,
 } from "@/utils/periodicWithdrawalWindow"
 
@@ -21,6 +22,12 @@ import { MarketTypeChipProps } from "./interface"
 
 const ClockIcon = () => (
   <SvgIcon fontSize="tiny" sx={{ "& path": { fill: COLORS.santasGrey } }}>
+    <Clock />
+  </SvgIcon>
+)
+
+const TableClockIcon = () => (
+  <SvgIcon sx={{ fontSize: "12px", "& path": { fill: COLORS.santasGrey } }}>
     <Clock />
   </SvgIcon>
 )
@@ -61,12 +68,16 @@ export const MarketTypeChip = ({
   const hasLivePeriodicWindow =
     isPeriodicTerm && !!periodicWindow && !periodicWindow.isTermClosed
   const nowSec = useLiveNowSeconds(hasLivePeriodicWindow)
+  const periodicTiming =
+    hasLivePeriodicWindow && periodicWindow
+      ? getPeriodicScheduleTiming(periodicWindow, nowSec)
+      : undefined
 
   let periodicChipConfig:
     | { label: string; backgroundColor: string; color: string }
     | undefined
-  if (hasLivePeriodicWindow && periodicWindow) {
-    const timing = getPeriodicScheduleTiming(periodicWindow, nowSec)
+  if (periodicTiming) {
+    const timing = periodicTiming
     periodicChipConfig = timing.isOpen
       ? {
           label: t("marketParameters.marketTypeChip.windowOpen"),
@@ -83,9 +94,7 @@ export const MarketTypeChip = ({
         }
   }
 
-  const tableLabel = isFixedTerm
-    ? chipTimeLabel
-    : periodicChipConfig?.label ?? t(MARKET_TYPE_CHIP_KEY[kind])
+  const tableLabel = isFixedTerm ? chipTimeLabel : t(MARKET_TYPE_CHIP_KEY[kind])
 
   let additionalChipConfig
 
@@ -104,26 +113,59 @@ export const MarketTypeChip = ({
     }
   }
 
-  if (type === "table")
+  if (type === "table") {
+    const tableTextVariant = isMobile ? "mobText4" : "text4"
+
+    if (periodicTiming) {
+      const countdown =
+        periodicTiming.isOpen && periodicTiming.currentWindowEnd !== undefined
+          ? t("marketParameters.marketTypeChip.closesIn", {
+              countdown: formatWindowCountdown(
+                periodicTiming.currentWindowEnd - nowSec,
+              ),
+            })
+          : t("marketParameters.marketTypeChip.opensIn", {
+              countdown: formatWindowCountdown(
+                periodicTiming.nextWindowStart - nowSec,
+              ),
+            })
+
+      return (
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-start",
+            gap: "2px",
+          }}
+        >
+          <Typography variant={tableTextVariant} color={COLORS.blackRock}>
+            {tableLabel}
+          </Typography>
+          <Box sx={{ display: "flex", alignItems: "center", gap: "4px" }}>
+            <TableClockIcon />
+            <Typography
+              variant={tableTextVariant}
+              color={COLORS.blackRock}
+              whiteSpace="nowrap"
+            >
+              {countdown}
+            </Typography>
+          </Box>
+        </Box>
+      )
+    }
+
     return (
       <Box sx={{ display: "flex", alignItems: "center", gap: "4px" }}>
-        {isFixedTerm && (
-          <SvgIcon
-            sx={{
-              fontSize: "11px",
-              mt: "-1px",
-              "& path": { fill: COLORS.santasGrey },
-            }}
-          >
-            <ClockIcon />
-          </SvgIcon>
-        )}
+        {isFixedTerm && <TableClockIcon />}
 
-        <Typography variant={isMobile ? "mobText4" : "text3"}>
+        <Typography variant={tableTextVariant} color={COLORS.blackRock}>
           {tableLabel}
         </Typography>
       </Box>
     )
+  }
 
   return (
     <Box sx={{ display: "flex", gap: "4px 2px", flexWrap: "wrap" }}>

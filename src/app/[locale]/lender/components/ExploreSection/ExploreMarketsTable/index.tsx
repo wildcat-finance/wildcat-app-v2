@@ -3,14 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import * as React from "react"
 
-import {
-  Box,
-  Button,
-  ButtonBase,
-  Skeleton,
-  SvgIcon,
-  Typography,
-} from "@mui/material"
+import { Box, Button, ButtonBase, Skeleton, Typography } from "@mui/material"
 import {
   DataGrid,
   GridRow,
@@ -28,7 +21,6 @@ import { TypeSafeColDef } from "@/app/[locale]/borrower/components/MarketsSectio
 import { LinkCell } from "@/app/[locale]/borrower/components/MarketsTables/style"
 import { useLenderMarketsContext } from "@/app/[locale]/lender/context"
 import { useRecentDeposits } from "@/app/[locale]/lender/hooks/useRecentDeposits"
-import Clock from "@/assets/icons/clock_icon.svg"
 import { MarketStatusChip } from "@/components/@extended/MarketStatusChip"
 import { MarketTypeChip } from "@/components/@extended/MarketTypeChip"
 import {
@@ -109,10 +101,6 @@ import {
   MarketStatus,
 } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
-import {
-  formatWindowCountdown,
-  getPeriodicWindowTiming,
-} from "@/utils/periodicWithdrawalWindow"
 
 import { rankMarketsByActivity } from "./activityRanking"
 
@@ -249,7 +237,6 @@ export type LenderOtherMarketsTableModel = {
   apr: number
   isRevolving?: boolean
   maxAprBips?: number
-  periodicWindowCountdown?: string
   periodicSchedule?: {
     withdrawalWindowDuration: number
     periodDuration: number
@@ -528,37 +515,6 @@ export const ExploreMarketsTable = ({
           : trimAddress(borrowerAddress)
 
         const isRevolving = isRevolvingAprMarket(market)
-        const nowSec = Math.floor(Date.now() / 1000)
-        const periodicTiming = getPeriodicWindowTiming(market, nowSec)
-        let periodicWindowCountdown: string | undefined
-        if (periodicTiming && !periodicTiming.isTermClosed) {
-          if (
-            periodicTiming.isOpen &&
-            periodicTiming.currentWindowEnd !== undefined &&
-            periodicTiming.currentWindowEnd > nowSec
-          ) {
-            periodicWindowCountdown = t(
-              "marketList.lender.explore.periodicClosesIn",
-              {
-                countdown: formatWindowCountdown(
-                  periodicTiming.currentWindowEnd - nowSec,
-                ),
-              },
-            )
-          } else if (
-            !periodicTiming.isOpen &&
-            periodicTiming.nextWindowStart > nowSec
-          ) {
-            periodicWindowCountdown = t(
-              "marketList.lender.explore.periodicOpensIn",
-              {
-                countdown: formatWindowCountdown(
-                  periodicTiming.nextWindowStart - nowSec,
-                ),
-              },
-            )
-          }
-        }
         const periodicConfig = market.periodicHooksConfig
         const periodicSchedule =
           periodicConfig?.periodDuration &&
@@ -585,7 +541,6 @@ export const ExploreMarketsTable = ({
           apr: getDisplayLenderAprBips(market),
           isRevolving,
           maxAprBips: isRevolving ? annualInterestBips : undefined,
-          periodicWindowCountdown,
           periodicSchedule,
           withdrawalBatchDuration,
           debt: getMarketTotalDebt(market),
@@ -750,42 +705,9 @@ export const ExploreMarketsTable = ({
                 params.value.kind === HooksKind.OpenTerm ? "6px" : "4px",
             }}
           >
-            {params.value.kind === HooksKind.PeriodicTerm &&
-            params.row.periodicWindowCountdown ? (
-              <Box
-                sx={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "flex-start",
-                  gap: "2px",
-                  minWidth: "130px",
-                }}
-              >
-                <Typography variant="text4" color={COLORS.blackRock}>
-                  {t("marketParameters.marketTypeChip.PeriodicTerm")}
-                </Typography>
-                <Box sx={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                  <SvgIcon
-                    sx={{
-                      fontSize: "12px",
-                      "& path": { fill: COLORS.manate },
-                    }}
-                  >
-                    <Clock />
-                  </SvgIcon>
-                  <Typography
-                    variant="text4"
-                    sx={{ color: COLORS.blackRock, whiteSpace: "nowrap" }}
-                  >
-                    {params.row.periodicWindowCountdown}
-                  </Typography>
-                </Box>
-              </Box>
-            ) : (
-              <Box minWidth="170px">
-                <MarketTypeChip type="table" {...params.value} />
-              </Box>
-            )}
+            <Box minWidth="170px">
+              <MarketTypeChip type="table" {...params.value} />
+            </Box>
             {params.row.verifiedOnly && <VerifiedOnlyChip />}
           </Box>
         ),
@@ -825,11 +747,10 @@ export const ExploreMarketsTable = ({
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "flex-end",
-                    gap: "1px",
                   }}
                 >
                   <Typography
-                    variant="text4"
+                    variant="text3"
                     sx={{
                       color: "#18AC64",
                       fontWeight: 500,

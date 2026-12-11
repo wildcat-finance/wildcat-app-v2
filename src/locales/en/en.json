@@ -2011,8 +2011,6 @@
           "title": "No Markets Available"
         },
         "now": "{{apr}}% now",
-        "periodicClosesIn": "Closes in {{countdown}}",
-        "periodicOpensIn": "Opens in {{countdown}}",
         "topMarkets": "Top Markets",
         "trendingMarketPosition": "Trending market position",
         "trendingMarkets": "Trending Markets",
@@ -2174,7 +2172,9 @@
       "PeriodicTerm": "Periodic Term",
       "Unknown": "Unknown Term",
       "windowOpen": "Window open",
-      "windowOpensIn": "Opens in {{duration}}"
+      "windowOpensIn": "Opens in {{duration}}",
+      "closesIn": "Closes in {{countdown}}",
+      "opensIn": "Opens in {{countdown}}"
     },
     "maxBorrowingCapacity": "Max. Borrowing Capacity",
     "maximumGracePeriod": "Maximum Grace Period",
