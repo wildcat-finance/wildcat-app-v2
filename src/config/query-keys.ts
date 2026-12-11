@@ -175,6 +175,123 @@ const ADMIN_QUERY_KEYS = {
   ) => k(["admin", "GET_ALL_BORROWER_PROFILES", chainId, isAdmin, address]),
 } as const
 
+const LENDER_KYC_QUERY_KEYS = {
+  GET_WALLET_STATUS: (chainId: number, address?: string) =>
+    k(["lender-kyc", "GET_WALLET_STATUS", chainId, address?.toLowerCase()]),
+  GET_CURRENT_TERMS: () => k(["lender-kyc", "GET_CURRENT_TERMS"]),
+  GET_REGISTRY_STATUS: (chainId: number, address?: string) =>
+    k(["lender-kyc", "GET_REGISTRY_STATUS", chainId, address?.toLowerCase()]),
+  GET_VERIFIED_POLICIES: (chainId: number, providers: readonly string[]) =>
+    k([
+      "lender-kyc",
+      "GET_VERIFIED_POLICIES",
+      chainId,
+      providers.map((provider) => provider.toLowerCase()),
+    ]),
+} as const
+
+const KYC_QUERY_KEYS = {
+  GET_KYC_HOOKS_AUTHORITY: (chainId: number, hooks?: string) =>
+    k(["kyc", "GET_KYC_HOOKS_AUTHORITY", chainId, hooks?.toLowerCase()]),
+  GET_KYC_CAPACITY: (chainId: number, borrower?: string) =>
+    k(["kyc", "GET_KYC_CAPACITY", chainId, borrower?.toLowerCase()]),
+  GET_KYC_BORROWER_ALLOWANCE: (
+    chainId: number,
+    factory?: string,
+    borrower?: string,
+  ) =>
+    k([
+      "kyc",
+      "GET_KYC_BORROWER_ALLOWANCE",
+      chainId,
+      factory?.toLowerCase(),
+      borrower?.toLowerCase(),
+    ]),
+  GET_KYC_REGISTERED_BORROWERS: (chainId: number, controller?: string) =>
+    k([
+      "kyc",
+      "GET_KYC_REGISTERED_BORROWERS",
+      chainId,
+      controller?.toLowerCase(),
+    ]),
+  GET_ATTACHABLE_KYC_POLICIES: (chainId: number) =>
+    k(["kyc", "GET_ATTACHABLE_KYC_POLICIES", chainId]),
+  GET_KYC_HOOKS_AUTHORIZATION: (
+    chainId: number,
+    hooks?: string,
+    reserveNext?: boolean,
+  ) =>
+    k([
+      "kyc",
+      "GET_KYC_HOOKS_AUTHORIZATION",
+      chainId,
+      hooks?.toLowerCase(),
+      reserveNext,
+    ]),
+  GET_KYC_ROLE_PROVIDERS: (chainId: number, providers: readonly string[]) =>
+    k([
+      "kyc",
+      "GET_KYC_ROLE_PROVIDERS",
+      chainId,
+      providers.map((provider) => provider.toLowerCase()).sort(),
+    ]),
+  GET_ROLE_PROVIDER_ATTACHMENT: (
+    chainId: number,
+    hooks?: string,
+    provider?: string,
+  ) =>
+    k([
+      "kyc",
+      "GET_ROLE_PROVIDER_ATTACHMENT",
+      chainId,
+      hooks?.toLowerCase(),
+      provider?.toLowerCase(),
+    ]),
+  GET_KYC_ADMIN_AUTHORITY: (
+    chainId: number,
+    kind?: string,
+    contract?: string,
+    account?: string,
+  ) =>
+    k([
+      "kyc",
+      "GET_KYC_ADMIN_AUTHORITY",
+      chainId,
+      kind,
+      contract?.toLowerCase(),
+      account?.toLowerCase(),
+    ]),
+  GET_KYC_POLICY_PAGE: (chainId: number, factory?: string, page?: number) =>
+    k(["kyc", "GET_KYC_POLICY_PAGE", chainId, factory?.toLowerCase(), page]),
+  GET_KYC_POLICY_PROVIDER: (
+    chainId: number,
+    factory?: string,
+    policyHash?: string,
+  ) =>
+    k([
+      "kyc",
+      "GET_KYC_POLICY_PROVIDER",
+      chainId,
+      factory?.toLowerCase(),
+      policyHash,
+    ]),
+  GET_KYC_REGISTERED_LENDERS: (chainId: number, registry?: string) =>
+    k(["kyc", "GET_KYC_REGISTERED_LENDERS", chainId, registry?.toLowerCase()]),
+  GET_KYC_LENDER_BANK: (chainId: number, registry?: string, account?: string) =>
+    k([
+      "kyc",
+      "GET_KYC_LENDER_BANK",
+      chainId,
+      registry?.toLowerCase(),
+      account?.toLowerCase(),
+    ]),
+} as const
+
+const OPS_QUERY_KEYS = {
+  GET_LENDER_KYC_ROWS: (chainId: number, address?: string) =>
+    k(["ops", "GET_LENDER_KYC_ROWS", chainId, address]),
+} as const
+
 const USER_QUERY_KEYS = {
   // HAS_SIGNED_SLA_KEY
   HAS_SIGNED_SLA: (chainId: number, address?: string) =>
@@ -435,6 +552,9 @@ const DESTINATIONS_QUERY_KEYS = {
 export const QueryKeys = {
   Borrower: BORROWER_QUERY_KEYS,
   Admin: ADMIN_QUERY_KEYS,
+  Ops: OPS_QUERY_KEYS,
+  LenderKyc: LENDER_KYC_QUERY_KEYS,
+  Kyc: KYC_QUERY_KEYS,
   User: USER_QUERY_KEYS,
   Token: TOKEN_QUERY_KEYS,
   Lender: LENDER_QUERY_KEYS,

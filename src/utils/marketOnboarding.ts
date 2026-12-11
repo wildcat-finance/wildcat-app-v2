@@ -1,4 +1,11 @@
-import { DepositStatus, Market, MarketVersion } from "@wildcatfi/wildcat-sdk"
+import {
+  DepositStatus,
+  Market,
+  MarketVersion,
+  ReadStateSource,
+} from "@wildcatfi/wildcat-sdk"
+
+import { LenderKycVerificationState } from "@/lib/lenderKyc/types"
 
 import { hasActivePullRoleProvider } from "./marketCapabilities"
 
@@ -14,6 +21,8 @@ export enum LenderMarketAction {
   RequestAccess = "request-access",
   DepositUnavailable = "deposit-unavailable",
   Unavailable = "unavailable",
+  GetVerified = "get-verified",
+  VerificationInProgress = "verification-in-progress",
 }
 
 export const getMarketOnboardingMode = (
@@ -60,13 +69,46 @@ export const getKnownMarketOnboardingMode = (
   return getMarketOnboardingMode(onboardingByMarket, marketAddress)
 }
 
+export const getVerifiedOnlyMarketAction = (
+  depositStatus: DepositStatus,
+  verificationState: LenderKycVerificationState | undefined,
+  stateSource: ReadStateSource,
+): LenderMarketAction | undefined => {
+  if (depositStatus === DepositStatus.Ready) return LenderMarketAction.Deposit
+  if (depositStatus !== DepositStatus.RequiresAccess) return undefined
+  if (verificationState === "notStarted") return LenderMarketAction.GetVerified
+  if (verificationState === "pending") {
+    return LenderMarketAction.VerificationInProgress
+  }
+  if (verificationState === "verified") {
+    return stateSource === "live"
+      ? LenderMarketAction.DepositUnavailable
+      : LenderMarketAction.Deposit
+  }
+  return undefined
+}
+
 export const getLenderMarketAction = (
   onboardingMode: MarketOnboardingMode | undefined,
   depositStatus: DepositStatus,
+  verification?: {
+    verifiedOnly: boolean
+    state: LenderKycVerificationState | undefined
+    stateSource: ReadStateSource
+  },
 ): LenderMarketAction => {
   if (depositStatus === DepositStatus.Ready) {
     return LenderMarketAction.Deposit
   }
+
+  const verifiedOnlyAction = verification?.verifiedOnly
+    ? getVerifiedOnlyMarketAction(
+        depositStatus,
+        verification.state,
+        verification.stateSource,
+      )
+    : undefined
+  if (verifiedOnlyAction) return verifiedOnlyAction
 
   if (
     onboardingMode === MarketOnboardingMode.BorrowerApproval &&

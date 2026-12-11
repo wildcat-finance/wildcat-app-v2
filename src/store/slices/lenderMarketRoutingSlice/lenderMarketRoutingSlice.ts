@@ -16,6 +16,7 @@ export type LenderMarketRoutingSliceType = {
   hasSelectedSection: boolean
   isLoading: boolean
   isLender: boolean
+  isVerifiedOnly: boolean
   withdrawalsCount: number
   destinationsCount: number
 }
@@ -25,6 +26,7 @@ const initialState: LenderMarketRoutingSliceType = {
   hasSelectedSection: false,
   isLoading: true,
   isLender: false,
+  isVerifiedOnly: false,
   withdrawalsCount: 0,
   destinationsCount: 0,
 }
@@ -55,6 +57,9 @@ const lenderMarketRoutingSlice = createSlice({
     setIsLender: (state, action: PayloadAction<boolean>) => {
       state.isLender = action.payload
     },
+    setIsVerifiedOnly: (state, action: PayloadAction<boolean>) => {
+      state.isVerifiedOnly = action.payload
+    },
     setWithdrawalsCount: (state, action: PayloadAction<number>) => {
       state.withdrawalsCount = action.payload
     },
@@ -70,6 +75,7 @@ export const {
   setDefaultSection,
   setIsLoading,
   setIsLender,
+  setIsVerifiedOnly,
   setWithdrawalsCount,
   setDestinationsCount,
   resetPageState,

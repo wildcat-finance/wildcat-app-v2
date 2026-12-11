@@ -10,7 +10,14 @@ import { MarketHeader } from "./index"
 
 let mockDefaultStatus: boolean | undefined = false
 let mockDisplayStatus: boolean | undefined = false
+let mockVerifiedOnly = false
 
+jest.mock("@/hooks/useVerifiedOnlyMarkets", () => ({
+  useVerifiedOnlyMarkets: () => () => mockVerifiedOnly,
+}))
+jest.mock("@/app/[locale]/lender/hooks/useLenderKyc", () => ({
+  useLenderKycEntryAvailable: jest.fn(),
+}))
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn() }),
 }))
@@ -87,6 +94,7 @@ describe("MarketHeader", () => {
     jest.clearAllMocks()
     mockDefaultStatus = false
     mockDisplayStatus = false
+    mockVerifiedOnly = false
     jest.mocked(useMobileResolution).mockReturnValue(false)
   })
 
@@ -113,6 +121,20 @@ describe("MarketHeader", () => {
     expect(humanizeDuration).not.toHaveBeenCalled()
     expect(screen.queryByTestId("market-cycle")).toBeNull()
   })
+
+  it.each([false, true])(
+    "labels verified-only markets when the policy is known (mobile: %s)",
+    (isMobile) => {
+      jest.mocked(useMobileResolution).mockReturnValue(isMobile)
+      const market = makeMarket(0)
+      const { rerender } = render(<MarketHeader market={market} />)
+      expect(screen.queryByText("lenderKyc.markets.verifiedOnly")).toBeNull()
+
+      mockVerifiedOnly = true
+      rerender(<MarketHeader market={market} />)
+      expect(screen.getByText("lenderKyc.markets.verifiedOnly")).toBeTruthy()
+    },
+  )
 
   it.each([false, true])(
     "does not label an unknown default status healthy (mobile: %s)",

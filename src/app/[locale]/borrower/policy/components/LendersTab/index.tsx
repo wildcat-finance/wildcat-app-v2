@@ -15,6 +15,8 @@ import { useSubmitUpdates } from "@/app/[locale]/borrower/policy/hooks/useSubmit
 import useTrackPolicyLendersChanges from "@/app/[locale]/borrower/policy/hooks/useTrackLendersChanges"
 import Cross from "@/assets/icons/cross_icon.svg"
 import Search from "@/assets/icons/search_icon.svg"
+import { useKycClosedPolicies } from "@/hooks/useKycClosedPolicies"
+import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 import { useAppSelector } from "@/store/hooks"
 import { COLORS } from "@/theme/colors"
 import { hasActivePullRoleProvider } from "@/utils/marketCapabilities"
@@ -35,6 +37,12 @@ export const LendersTab = ({
 
   const isSelfOnboardPolicy = hasActivePullRoleProvider(
     policy?.roleProviders ?? [],
+  )
+
+  const { chainId } = useSelectedNetwork()
+  const isKycClosedPolicy = useKycClosedPolicies(
+    chainId,
+    policy ? [policy] : [],
   )
 
   const initialLendersList = useAppSelector(
@@ -172,7 +180,9 @@ export const LendersTab = ({
         {isSelfOnboardPolicy ? (
           <Box sx={{ display: "flex", alignItems: "center" }}>
             <Typography variant="text3" color={COLORS.santasGrey}>
-              {t("policy.lenders.selfOnboardNotice")}
+              {isKycClosedPolicy(policy?.roleProviders ?? [])
+                ? t("borrower.kyc.policies")
+                : t("policy.lenders.selfOnboardNotice")}
             </Typography>
           </Box>
         ) : (

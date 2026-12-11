@@ -9,6 +9,10 @@ import { z } from "zod"
 import { ExtendedSelectOptionItem } from "@/components/@extended/ExtendedSelect/type"
 import { getMaxFixedTermDays } from "@/config/market-duration"
 import {
+  type SelectedKycPolicy,
+  validKycSelection,
+} from "@/lib/kyc/policyCatalog"
+import {
   pickerDateToUtcMaturity,
   utcTodayAsPickerDate,
 } from "@/utils/formatters"
@@ -78,6 +82,9 @@ export const baseMarketSchemaFields = {
   marketName: z.string().min(1),
   mla: z.string().optional(),
   accessControl: z.string().min(1),
+  kycPolicies: z
+    .array(z.object({ address: z.string(), name: z.string() }))
+    .optional(),
   marketType: z.string().min(1),
   asset: z.string().refine((value) => isAddress(value), {
     message: "Invalid address: please ensure you have the correct token.",
@@ -110,6 +117,27 @@ export const baseMarketSchemaFields = {
   withdrawalRequiresAccess: z.boolean(),
   deployWrapper: z.boolean().optional(),
 }
+
+export const kycSelectionRefinement =
+  (message: string) =>
+  (
+    data: {
+      policy?: string
+      accessControl?: string
+      kycPolicies?: SelectedKycPolicy[]
+      depositRequiresAccess: boolean
+    },
+    ctx: z.RefinementCtx,
+  ) => {
+    if (
+      data.policy === "createNewPolicy" &&
+      data.accessControl === "kycPolicies" &&
+      (!validKycSelection(data.kycPolicies ?? []) ||
+        !data.depositRequiresAccess)
+    ) {
+      ctx.addIssue({ message, path: ["kycPolicies"], code: "custom" })
+    }
+  }
 
 export const marketRefinementCallback = (
   data: { marketType: string; fixedTermEndTime?: number },

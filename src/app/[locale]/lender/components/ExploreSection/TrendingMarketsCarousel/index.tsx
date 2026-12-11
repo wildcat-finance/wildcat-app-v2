@@ -4,7 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import * as React from "react"
 
 import { Box, Collapse, Fade, Skeleton, Typography } from "@mui/material"
-import { HooksKind, Market, MarketAccount } from "@wildcatfi/wildcat-sdk"
+import {
+  HooksKind,
+  Market,
+  MarketAccount,
+  SupportedChainId,
+} from "@wildcatfi/wildcat-sdk"
 import { useTranslation } from "react-i18next"
 import { formatUnits } from "viem"
 
@@ -20,10 +25,13 @@ import {
 import { useDestinations } from "@/hooks/destinations/useDestinations"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { isStale } from "@/lib/destinations/freshness"
 import { toHuman } from "@/lib/protocol-stats/format"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { COLORS } from "@/theme/colors"
 import { formatBps, formatCompactNumber, trimAddress } from "@/utils/formatters"
+import { getVerifiedOnlyMarketAction } from "@/utils/marketOnboarding"
 import { compareByCurrentAprBestInMarket } from "@/utils/marketSort"
 import {
   getMarketStatusChip,
@@ -133,11 +141,9 @@ const isBelowProjectedCapacity = (market: Market): boolean => {
 const formatMaturityDate = (millisecondsFromNow: number) =>
   new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
-    month: "2-digit",
-    year: "2-digit",
-  })
-    .format(Date.now() + millisecondsFromNow)
-    .replaceAll("/", ".")
+    month: "short",
+    year: "numeric",
+  }).format(Date.now() + millisecondsFromNow)
 
 const formatWithdrawalCycle = (seconds: number) => {
   const hours = Math.floor(seconds / 3600)
@@ -361,6 +367,12 @@ export const TrendingMarketsCarousel = () => {
   )
 
   const { chainId } = useSelectedNetwork()
+  const verificationState = useLenderVerificationStatus()
+  const marketList = useMemo(
+    () => marketAccounts.map((account) => account.market),
+    [marketAccounts],
+  )
+  const isVerifiedOnly = useVerifiedOnlyMarkets(chainId, marketList)
   const destinationsState = useDestinations(chainId)
   const { markets: destinationsByMarket } = destinationsState
   const [expandedSlotKey, setExpandedSlotKey] = useState<string | null>(null)
@@ -604,7 +616,8 @@ export const TrendingMarketsCarousel = () => {
     !isMobile && !isLoading && slots.length > 0,
   )
 
-  const showComposableFooter = destinationsState.showDestinations
+  const showComposableFooter =
+    destinationsState.showDestinations || chainId === SupportedChainId.Sepolia
 
   const expandedSlot =
     showComposableFooter && !isLoading && expandedSlotKey !== null
@@ -660,7 +673,15 @@ export const TrendingMarketsCarousel = () => {
     const isOpenTerm = term.kind === HooksKind.OpenTerm
     const termLabel = isOpenTerm
       ? `Open Term • ${formatWithdrawalCycle(market.withdrawalBatchDuration)}`
-      : `Fixed Term • ${formatMaturityDate(term.fixedPeriod ?? 0)}`
+      : `Fixed Term: ${formatMaturityDate(term.fixedPeriod ?? 0)}`
+    const verifiedOnly = isVerifiedOnly(market)
+    const verificationAction = verifiedOnly
+      ? getVerifiedOnlyMarketAction(
+          slot.account.depositAvailability,
+          verificationState,
+          slot.account.stateSource,
+        )
+      : undefined
 
     return (
       <TrendingMarketCard
@@ -683,7 +704,6 @@ export const TrendingMarketsCarousel = () => {
           defaults.isDefaultedForDisplay(market.address),
         )}
         termLabel={termLabel}
-        isMobile={isMobile}
         composableCount={
           destinationsByMarket[market.address.toLowerCase()]?.length ?? 0
         }
@@ -698,6 +718,8 @@ export const TrendingMarketsCarousel = () => {
         showComposableFooter={showComposableFooter}
         composablePending={destinationsState.isPending}
         composableControls={TRENDING_PANEL_ID}
+        verifiedOnly={verifiedOnly}
+        verificationAction={verificationAction}
       />
     )
   }
@@ -740,7 +762,7 @@ export const TrendingMarketsCarousel = () => {
                 (key, index) => (
                   <Skeleton
                     key={key}
-                    height={showComposableFooter ? "313px" : "277px"}
+                    height={showComposableFooter ? "335px" : "307px"}
                     sx={{
                       flex: "0 0 222px",
                       borderRadius: "12px",
@@ -868,7 +890,7 @@ export const TrendingMarketsCarousel = () => {
               (key, index) => (
                 <Skeleton
                   key={key}
-                  height={showComposableFooter ? "323px" : "297px"}
+                  height={showComposableFooter ? "335px" : "307px"}
                   sx={{
                     flex: "1 0 222px",
                     minWidth: "222px",

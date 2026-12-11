@@ -46,6 +46,7 @@ const walletIcons = {
 export const ConnectWalletDialog = ({
   open,
   handleClose,
+  onDismiss,
 }: ConnectWalletDialogProps) => {
   const [activeConnectors, setActiveConnectors] = useState<Connector[]>([])
   const { connectors, connect } = useConnect()
@@ -84,13 +85,13 @@ export const ConnectWalletDialog = ({
   }
 
   return (
-    <Dialog open={open} onClose={handleClose} sx={DialogContainer}>
+    <Dialog open={open} onClose={onDismiss ?? handleClose} sx={DialogContainer}>
       <Box sx={TitleContainer}>
         <Box width="16px" height="16px" />
         <Typography variant="text1" textAlign="center">
           {t("header.modal.title")}
         </Typography>
-        <IconButton disableRipple onClick={handleClose}>
+        <IconButton disableRipple onClick={onDismiss ?? handleClose}>
           <SvgIcon fontSize="medium" sx={CloseButtonIcon}>
             <Cross />
           </SvgIcon>

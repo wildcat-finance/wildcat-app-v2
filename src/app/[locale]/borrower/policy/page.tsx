@@ -21,7 +21,11 @@ import { LendersTab } from "@/app/[locale]/borrower/policy/components/LendersTab
 import { EditLenderFlowStatuses } from "@/app/[locale]/borrower/policy/components/LendersTab/interface"
 import { MarketsTab } from "@/app/[locale]/borrower/policy/components/MarketsTab"
 import { PolicySelect } from "@/app/[locale]/borrower/policy/components/PolicySelect"
+import { MarketRoleProviders } from "@/components/RoleProviders/MarketRoleProviders"
 import { NetworkMismatchGate } from "@/components/WrongNetworkAlert"
+import { useKycClosedPolicies } from "@/hooks/useKycClosedPolicies"
+import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
+import { getKycFactoryAddress } from "@/lib/kyc/deployments"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { CreateMarketSteps } from "@/store/slices/createMarketSidebarSlice/createMarketSidebarSlice"
 import {
@@ -52,6 +56,7 @@ enum PolicyTabs {
   DETAILS = "details",
   MARKETS = "markets",
   LENDERS = "lenders",
+  PROVIDERS = "providers",
 }
 
 export default function PolicyPage() {
@@ -103,13 +108,29 @@ export default function PolicyPage() {
     }
   }, [data, policyName, policyAddress])
 
-  const accessControl = hasActivePullRoleProvider(
-    data?.hooksInstance?.roleProviders ?? [],
+  const { chainId } = useSelectedNetwork()
+  const isKycClosedPolicy = useKycClosedPolicies(
+    chainId,
+    data?.hooksInstance ? [data.hooksInstance] : [],
   )
-    ? t("roleProviders.defaultPullProvider")
+  const policyRoleProviders = data?.hooksInstance?.roleProviders ?? []
+
+  const accessControl = hasActivePullRoleProvider(policyRoleProviders)
+    ? t(
+        isKycClosedPolicy(policyRoleProviders)
+          ? "borrower.kyc.policies"
+          : "roleProviders.defaultPullProvider",
+      )
     : t("roleProviders.manualApproval")
 
   const [tab, setTab] = useState<PolicyTabs>(PolicyTabs.DETAILS)
+
+  const policy = data?.hooksInstance
+  const supportsProviders = !!policy && !!getKycFactoryAddress(policy.chainId)
+  const activeTab =
+    tab === PolicyTabs.PROVIDERS && !supportsProviders
+      ? PolicyTabs.DETAILS
+      : tab
 
   const handleTabsChange = (
     event: React.SyntheticEvent,
@@ -196,7 +217,7 @@ export default function PolicyPage() {
         </Box>
 
         <Tabs
-          value={tab}
+          value={activeTab}
           onChange={handleTabsChange}
           sx={{
             marginTop: "16px",
@@ -219,6 +240,13 @@ export default function PolicyPage() {
           <Tab value={PolicyTabs.DETAILS} label="Details" sx={TabStyle} />
           <Tab value={PolicyTabs.MARKETS} label="Markets" sx={TabStyle} />
           <Tab value={PolicyTabs.LENDERS} label="Lenders" sx={TabStyle} />
+          {supportsProviders && (
+            <Tab
+              value={PolicyTabs.PROVIDERS}
+              label={t("borrower.kyc.providers")}
+              sx={TabStyle}
+            />
+          )}
           <Box
             sx={{
               width: "100%",
@@ -229,7 +257,7 @@ export default function PolicyPage() {
         </Tabs>
 
         <Box sx={{ width: "100%", padding: "0 24px" }}>
-          {tab === PolicyTabs.DETAILS && (
+          {activeTab === PolicyTabs.DETAILS && (
             <DetailsTab
               name={policyName}
               type={
@@ -243,11 +271,20 @@ export default function PolicyPage() {
             />
           )}
 
-          {tab === PolicyTabs.MARKETS && (
+          {activeTab === PolicyTabs.MARKETS && (
             <MarketsTab markets={markets} isLoading={isLoading} />
           )}
 
-          {tab === PolicyTabs.LENDERS && (
+          {activeTab === PolicyTabs.PROVIDERS &&
+            policy &&
+            policyAddress?.toLowerCase() === policy.address.toLowerCase() && (
+              <MarketRoleProviders
+                key={`${policy.chainId}-${policy.address}`}
+                policy={policy}
+              />
+            )}
+
+          {activeTab === PolicyTabs.LENDERS && (
             <LendersTab
               isLoading={isLoading}
               policyName={selectedPolicy.name}
@@ -258,7 +295,7 @@ export default function PolicyPage() {
         </Box>
       </Box>
 
-      {tab === PolicyTabs.DETAILS && (
+      {activeTab === PolicyTabs.DETAILS && (
         <GlossarySidebar step={CreateMarketSteps.POLICY} />
       )}
     </NetworkMismatchGate>

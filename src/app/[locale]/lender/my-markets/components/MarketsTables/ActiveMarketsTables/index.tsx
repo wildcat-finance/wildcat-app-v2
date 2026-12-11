@@ -35,8 +35,16 @@ import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
 import { MobileMarketList } from "@/components/Mobile/MobileMarketList"
 import { TablePagination } from "@/components/TablePagination"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
+import {
+  isVerificationAction,
+  VerificationActionButton,
+  VerifiedOnlyChip,
+} from "@/components/VerifiedOnly"
 import { EXTERNAL_LINKS } from "@/constants/external-links"
+import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
 import { LenderMyMarketsTab } from "@/store/slices/lenderDashboardSlice/lenderDashboardSlice"
 import {
@@ -53,6 +61,10 @@ import {
   trimAddress,
 } from "@/utils/formatters"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
+import {
+  getVerifiedOnlyMarketAction,
+  LenderMarketAction,
+} from "@/utils/marketOnboarding"
 import { getMarketStatusChip } from "@/utils/marketStatus"
 import { getMarketTypeChip } from "@/utils/marketType"
 
@@ -95,13 +107,16 @@ export const ActiveMarketsTables = ({
   isLoading,
   destinations,
   composableOnly,
+  verifiedOnly,
   filters,
   mobileHeader,
 }: ActiveMarketsTableProps) => {
   const isMobile = useMobileResolution()
   const { t } = useTranslation()
+  const verificationState = useLenderVerificationStatus()
   const { markets: destinationsByMarket } = destinations
   const {
+    marketAccounts: allMarketAccounts,
     defaults: {
       isDefaulted,
       defaultedMarketsOfBorrower,
@@ -111,6 +126,12 @@ export const ActiveMarketsTables = ({
     getLoan,
     hasUnavailableWrappedPositions,
   } = useLenderMarketsContext()
+  const { targetChainId } = useCurrentNetwork()
+  const marketList = React.useMemo(
+    () => allMarketAccounts.map((account) => account.market),
+    [allMarketAccounts],
+  )
+  const isVerifiedOnly = useVerifiedOnlyMarkets(targetChainId, marketList)
   const isDefaultedTab = tab === LenderMyMarketsTab.DEFAULTED
 
   const [paginationModel, setPaginationModel] = React.useState({
@@ -130,6 +151,7 @@ export const ActiveMarketsTables = ({
     nameFilter,
     withdrawalCycleFilter,
     composableOnly,
+    verifiedOnly,
   ])
 
   const rows: GridRowsProp<ActiveMarketsTableModel> = marketAccounts.map(
@@ -176,6 +198,9 @@ export const ActiveMarketsTables = ({
         destinationsCount:
           destinationsByMarket[address.toLowerCase()]?.length ?? 0,
         marketTokenSymbol: marketToken.symbol,
+        depositStatus: account.depositAvailability,
+        verifiedOnly: isVerifiedOnly(market),
+        stateSource: account.stateSource,
       }
     },
   )
@@ -280,8 +305,17 @@ export const ActiveMarketsTables = ({
       sortComparator: typeComparator,
       renderCell: (params) => (
         <Box sx={{ ...LinkCell, justifyContent: "flex-start" }}>
-          <Box minWidth="170px">
+          <Box
+            sx={{
+              minWidth: "170px",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "flex-start",
+              gap: "4px",
+            }}
+          >
             <MarketTypeChip type="table" {...params.value} />
+            {params.row.verifiedOnly && <VerifiedOnlyChip />}
           </Box>
         </Box>
       ),
@@ -436,37 +470,56 @@ export const ActiveMarketsTables = ({
         : { minWidth: 100, flex: 1 }),
       headerAlign: "right",
       align: "right",
-      renderCell: () => (
-        <Box sx={{ ...LinkCell, justifyContent: "flex-end" }}>
-          {isDefaultedTab ? (
-            <Button
-              size="small"
-              variant="contained"
-              color="secondary"
-              onClick={(e: React.MouseEvent) => {
-                e.preventDefault()
-                e.stopPropagation()
-                window.open(
-                  EXTERNAL_LINKS.JURIS,
-                  "_blank",
-                  "noopener,noreferrer",
-                )
-              }}
-            >
-              {t("defaultedMarkets.jurisButton")}
-            </Button>
-          ) : (
-            <Button
-              size="small"
-              variant="contained"
-              color="secondary"
-              onClick={(e: React.MouseEvent) => e.stopPropagation()}
-            >
-              {t("dashboard.markets.tables.other.depositBTN")}
-            </Button>
-          )}
-        </Box>
-      ),
+      renderCell: (params) => {
+        const action =
+          !isDefaultedTab && params.row.verifiedOnly
+            ? getVerifiedOnlyMarketAction(
+                params.row.depositStatus,
+                verificationState,
+                params.row.stateSource,
+              )
+            : undefined
+
+        if (action && isVerificationAction(action))
+          return (
+            <Box sx={{ ...LinkCell, justifyContent: "flex-end" }}>
+              <VerificationActionButton action={action} />
+            </Box>
+          )
+
+        return (
+          <Box sx={{ ...LinkCell, justifyContent: "flex-end" }}>
+            {isDefaultedTab ? (
+              <Button
+                size="small"
+                variant="contained"
+                color="secondary"
+                onClick={(e: React.MouseEvent) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  window.open(
+                    EXTERNAL_LINKS.JURIS,
+                    "_blank",
+                    "noopener,noreferrer",
+                  )
+                }}
+              >
+                {t("defaultedMarkets.jurisButton")}
+              </Button>
+            ) : (
+              <Button
+                size="small"
+                variant="contained"
+                color="secondary"
+                disabled={action === LenderMarketAction.DepositUnavailable}
+                onClick={(e: React.MouseEvent) => e.stopPropagation()}
+              >
+                {t("dashboard.markets.tables.other.depositBTN")}
+              </Button>
+            )}
+          </Box>
+        )
+      },
     },
   ]
   const columns = isDefaultedTab
@@ -479,7 +532,10 @@ export const ActiveMarketsTables = ({
   let noMarketsSubtitle: string | undefined = t(
     "dashboard.markets.noMarkets.active.lenderSubtitle",
   )
-  if (composableOnly) {
+  if (verifiedOnly) {
+    noMarketsTitle = t("lenderKyc.markets.noVerifiedMarkets")
+    noMarketsSubtitle = undefined
+  } else if (composableOnly) {
     noMarketsTitle = t("destinations.noComposableMarkets")
     noMarketsSubtitle = undefined
   } else if (isDefaultedTab && isDefaultsError) {
@@ -527,9 +583,12 @@ export const ActiveMarketsTables = ({
           statusFilter,
           withdrawalCycleFilter?.map((cycle) => cycle.id),
           composableOnly,
+          verifiedOnly,
         ])}
         emptyTitle={
-          composableOnly || showDefaultedEmpty ? noMarketsTitle : undefined
+          composableOnly || verifiedOnly || showDefaultedEmpty
+            ? noMarketsTitle
+            : undefined
         }
         emptySubtitle={showDefaultedEmpty ? noMarketsSubtitle : undefined}
       />

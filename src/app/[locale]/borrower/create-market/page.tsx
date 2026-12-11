@@ -41,6 +41,7 @@ import { NETWORKS_BY_ID } from "@/config/network"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersSigner } from "@/hooks/useEthersSigner"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
+import type { SelectedKycPolicy } from "@/lib/kyc/policyCatalog"
 import { formatDate } from "@/lib/mla"
 import { ROUTES } from "@/routes"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
@@ -57,6 +58,7 @@ import {
 } from "@/store/slices/createMarketSigningDraftsSlice/createMarketSigningDraftsSlice"
 import { removePendingSafeMessage } from "@/store/slices/pendingSafeMessagesSlice/pendingSafeMessagesSlice"
 import { COLORS } from "@/theme/colors"
+import { buildMarketHref } from "@/utils/formatters"
 import { SERVICE_AGREEMENT_TIME_SIGNED_MAX_AGE_MS } from "@/utils/serviceAgreementMessage"
 
 import { BasicSetupForm } from "./components/Forms/BasicSetupForn"
@@ -167,11 +169,39 @@ export default function CreateMarketPage() {
 
   const newMarketForm = useNewMarketForm(isTestnet ?? false)
 
-  const { selectedHooksInstance, selectedHooksTemplate, hooksInstances } =
-    useNewMarketHooksData(newMarketForm)
+  const {
+    selectedHooksInstance,
+    selectedHooksTemplate,
+    hooksInstances,
+    existingKycTarget,
+  } = useNewMarketHooksData(newMarketForm)
 
-  const { deployNewMarket, isDeploying, isSuccess, isError } =
-    useDeployV2Market()
+  const {
+    deployNewMarket,
+    isDeploying,
+    isSuccess,
+    isError,
+    kycPending,
+    pendingKycMarket,
+    pendingKycSalt,
+    retryKyc,
+    kycAuthorized,
+    kycErrorMessage,
+    checkKycMarket,
+    getDeployedMarket,
+  } = useDeployV2Market()
+
+  const getNewKycPolicies = ({
+    accessControl,
+    kycPolicies,
+  }: {
+    accessControl: string
+    kycPolicies?: SelectedKycPolicy[]
+  }) =>
+    !selectedHooksInstance && accessControl === "kycPolicies"
+      ? kycPolicies ?? []
+      : undefined
+
   const canDismissFinalDialog = !isDeploying && !isSuccess
 
   const [finalOpen, setFinalOpen] = useState<boolean>(false)
@@ -191,6 +221,8 @@ export default function CreateMarketPage() {
     setSignatureRequested(false)
     setSignedFormFingerprint(undefined)
   }, [address, targetChainId])
+
+  const kycPendingForSalt = kycPending && pendingKycSalt === salt
 
   const paramsChangedSinceSigning =
     !!signedFormFingerprint &&
@@ -631,6 +663,7 @@ export default function CreateMarketPage() {
 
     // const deployedMarkets = selectedHooksTemplate?.totalMarkets
     if (assetData && tokenAsset && selectedHooksTemplate && mlaSignature) {
+      const kycPolicies = getNewKycPolicies(marketParams)
       const realParams: DeployNewV2MarketParams = {
         timeSigned,
         deployFingerprint: getCreateMarketFormFingerprint(marketParams),
@@ -664,8 +697,13 @@ export default function CreateMarketPage() {
         salt,
         hooksAddress: selectedHooksInstance?.address,
         // @todo proper solution
-        existingProviders:
-          marketParams.accessControl === "defaultPullProvider"
+        // eslint-disable-next-line no-nested-ternary
+        existingProviders: kycPolicies
+          ? kycPolicies.map(({ address: providerAddress }) => ({
+              providerAddress,
+              timeToLive: 0,
+            }))
+          : marketParams.accessControl === "defaultPullProvider"
             ? [
                 {
                   providerAddress: getDeploymentAddress(
@@ -676,6 +714,8 @@ export default function CreateMarketPage() {
                 },
               ]
             : [],
+        kycPolicies,
+        kycHooks: existingKycTarget?.hooks,
         allowClosureBeforeTerm: !!marketParams.allowClosureBeforeTerm,
         allowForceBuyBacks: !!marketParams.allowForceBuyBack,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -698,6 +738,10 @@ export default function CreateMarketPage() {
   })
 
   const handleClickDeploy = async () => {
+    if (kycPendingForSalt) {
+      setFinalOpen(true)
+      return
+    }
     if (
       touGateState !== "unblocked" ||
       !assetData ||
@@ -758,6 +802,15 @@ export default function CreateMarketPage() {
           "Market or borrower details changed. Review and sign the market agreement again.",
         )
         handleDiscardSignature(refreshedBorrowerProfile)
+        return
+      }
+
+      const kycPolicies = getNewKycPolicies(newMarketForm.getValues())
+      if (
+        kycPolicies &&
+        !getDeployedMarket(salt) &&
+        (!address || !(await checkKycMarket(kycPolicies, address)))
+      ) {
         return
       }
 
@@ -931,6 +984,7 @@ export default function CreateMarketPage() {
             form={newMarketForm}
             policyOptions={policyOptions}
             isTestnet={isTestnet ?? false}
+            existingKycTarget={existingKycTarget}
           />
         )}
 
@@ -1032,7 +1086,66 @@ export default function CreateMarketPage() {
           disableEscapeKeyDown={!canDismissFinalDialog}
           sx={FinalDialogContainer}
         >
-          {isError && !isDeploying && (
+          {kycPendingForSalt && !isDeploying && (
+            <>
+              <Box sx={DeployHeaderContainer}>
+                <Box width="20px" height="20px" />
+                <IconButton disableRipple onClick={handleClickClose}>
+                  <SvgIcon fontSize="big" sx={DeployCloseButtonIcon}>
+                    <Cross />
+                  </SvgIcon>
+                </IconButton>
+              </Box>
+              <Box padding="24px" sx={DeployContentContainer}>
+                <Box margin="auto" sx={DeployMainContainer}>
+                  <SvgIcon fontSize="colossal">
+                    <CircledCrossRed />
+                  </SvgIcon>
+
+                  <Box sx={DeployTypoBox}>
+                    <Typography variant="title3">
+                      {t("borrower.kyc.deployInterrupted")}
+                    </Typography>
+                    <Typography variant="text3" sx={DeploySubtitle}>
+                      {kycErrorMessage}
+                    </Typography>
+                  </Box>
+                </Box>
+
+                <Box sx={DeployButtonContainer}>
+                  <Button
+                    variant="contained"
+                    color="secondary"
+                    size="large"
+                    fullWidth
+                    onClick={() => {
+                      if (pendingKycMarket) {
+                        router.push(
+                          buildMarketHref(
+                            pendingKycMarket,
+                            targetChainId,
+                            ROUTES.borrower.market,
+                          ),
+                        )
+                      }
+                    }}
+                  >
+                    {t("borrower.kyc.viewMarket")}
+                  </Button>
+                  <Button
+                    variant="contained"
+                    size="large"
+                    fullWidth
+                    onClick={retryKyc}
+                  >
+                    {t("borrower.kyc.retryAuthorization")}
+                  </Button>
+                </Box>
+              </Box>
+            </>
+          )}
+
+          {isError && !isDeploying && !kycPendingForSalt && (
             <>
               <Box sx={DeployHeaderContainer}>
                 <Box width="20px" height="20px" />
@@ -1107,7 +1220,11 @@ export default function CreateMarketPage() {
                     {t("createNewMarket.deploy.success.title")}
                   </Typography>
                   <Typography variant="text3" sx={DeploySubtitle}>
-                    {t("createNewMarket.deploy.success.message")}
+                    {t(
+                      kycAuthorized
+                        ? "borrower.kyc.authorized"
+                        : "createNewMarket.deploy.success.message",
+                    )}
                   </Typography>
                 </Box>
               </Box>

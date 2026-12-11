@@ -1,8 +1,14 @@
 "use client"
 
-import { Box, useTheme } from "@mui/material"
+import { Box, Divider, useTheme } from "@mui/material"
 import { usePathname } from "next/navigation"
 
+import { LenderKycSidebarCard } from "@/app/[locale]/lender/components/LenderKyc/LenderKycSidebarCard"
+import { LenderKycVerifiedBadge } from "@/app/[locale]/lender/components/LenderKyc/LenderKycVerifiedBadge"
+import {
+  useLenderKycConnectEntry,
+  useLenderKycTermsOutdated,
+} from "@/app/[locale]/lender/hooks/useLenderKyc"
 import { Footer } from "@/components/Footer"
 import { BorrowerDashboardSidebar } from "@/components/Sidebar/BorrowerDashboardSidebar"
 import { BorrowerSidebar } from "@/components/Sidebar/BorrowerSidebar"
@@ -12,6 +18,8 @@ import { LenderMarketSidebar } from "@/components/Sidebar/LenderMarketSidebar"
 import { LenderNavSidebar } from "@/components/Sidebar/LenderNavSidebar"
 import { LenderListSidebar } from "@/components/Sidebar/LendersListSidebar"
 import { MarketSidebar } from "@/components/Sidebar/MarketSidebar"
+import { isLenderPath } from "@/hooks/useNetworkGate"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
 import { useAppSelector } from "@/store/hooks"
 import { COLORS } from "@/theme/colors"
@@ -24,6 +32,18 @@ export const Sidebar = () => {
   const pathname = usePathname()
   const theme = useTheme()
   const isAgreementPath = isServiceAgreementPath(pathname)
+  const verificationState = useLenderVerificationStatus()
+  const termsOutdated = useLenderKycTermsOutdated(isLenderPath(pathname))
+  const isVerifiedOnlyMarket = useAppSelector(
+    (state) => state.lenderMarketRouting.isVerifiedOnly,
+  )
+  const connectEntry = useLenderKycConnectEntry()
+  const kycCardState =
+    verificationState ?? (connectEntry ? "notStarted" : undefined)
+  const showKycCard =
+    !!kycCardState &&
+    kycCardState !== "verified" &&
+    !(pathname.includes(ROUTES.lender.market) && isVerifiedOnlyMarket)
 
   if (isAgreementPath) return null
 
@@ -61,7 +81,50 @@ export const Sidebar = () => {
       </Box>
 
       <Box sx={{ width: "100%", marginTop: "auto" }}>
-        <TelegramBanner />
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "4px",
+            "&:empty + hr": { display: "none" },
+          }}
+        >
+          <TelegramBanner />
+          {showKycCard && (
+            <Box sx={{ width: "232px", mx: "auto" }}>
+              <LenderKycSidebarCard state={kycCardState} />
+            </Box>
+          )}
+          {verificationState === "pending" && termsOutdated && (
+            <Box
+              sx={{
+                width: "232px",
+                mx: "auto",
+                mt: showKycCard ? "4px" : 0,
+              }}
+            >
+              <LenderKycVerifiedBadge resign />
+            </Box>
+          )}
+        </Box>
+
+        {kycCardState && (
+          <Divider
+            sx={{
+              width: "232px",
+              mx: "auto",
+              mt: "12px",
+              mb: showKycCard ? "16px" : "12px",
+              borderColor: COLORS.whiteLilac,
+            }}
+          />
+        )}
+
+        {verificationState === "verified" && termsOutdated !== undefined && (
+          <Box sx={{ width: "232px", mx: "auto", mb: "2px" }}>
+            <LenderKycVerifiedBadge resign={termsOutdated} />
+          </Box>
+        )}
 
         <Footer />
       </Box>

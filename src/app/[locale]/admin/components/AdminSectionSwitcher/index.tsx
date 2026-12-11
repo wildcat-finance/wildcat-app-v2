@@ -1,10 +1,7 @@
 import React from "react"
 
-import { Box, Button, Typography } from "@mui/material"
-import { useTranslation } from "react-i18next"
+import { Box, Button } from "@mui/material"
 
-import { useAppDispatch, useAppSelector } from "@/store/hooks"
-import { setMarketSection } from "@/store/slices/borrowerDashboardSlice/borrowerDashboardSlice"
 import { COLORS } from "@/theme/colors"
 
 const SwitcherButton = ({
@@ -39,24 +36,27 @@ export const AdminSectionSwitcher = ({
 }: {
   activeSection: string
   setActiveSection: (section: string) => void
-}) => {
-  const { t } = useTranslation()
+}) => (
+  <Box
+    sx={{
+      width: "fit-content",
+      display: "flex",
+      flexWrap: "wrap",
+      gap: "12px",
+    }}
+  >
+    <SwitcherButton
+      label="Pending Invitations"
+      section="invitations"
+      activeSection={activeSection}
+      onSetSection={setActiveSection}
+    />
 
-  return (
-    <Box sx={{ width: "fit-content", display: "flex", gap: "12px" }}>
-      <SwitcherButton
-        label="Pending Invitations"
-        section="invitations"
-        activeSection={activeSection}
-        onSetSection={setActiveSection}
-      />
-
-      <SwitcherButton
-        label="Registered Borrowers"
-        section="borrowers"
-        activeSection={activeSection}
-        onSetSection={setActiveSection}
-      />
-    </Box>
-  )
-}
+    <SwitcherButton
+      label="Registered Borrowers"
+      section="borrowers"
+      activeSection={activeSection}
+      onSetSection={setActiveSection}
+    />
+  </Box>
+)

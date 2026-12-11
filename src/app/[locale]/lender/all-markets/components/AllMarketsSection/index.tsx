@@ -17,10 +17,12 @@ import { MarketsTabs } from "@/components/MarketsTabs"
 import { MobileFilterButton } from "@/components/Mobile/MobileFilterButton"
 import { MobileMarketsToolbar } from "@/components/Mobile/MobileMarketsToolbar"
 import { MobileSearchButton } from "@/components/Mobile/MobileSearchButton"
+import { VerifiedOnlySwitch } from "@/components/VerifiedOnly"
 import { WrongNetworkAlert } from "@/components/WrongNetworkAlert"
 import { useDestinations } from "@/hooks/destinations/useDestinations"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { marketStatusesMock } from "@/mocks/mocks"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { setLendersSectionAmount } from "@/store/slices/lenderDashboardAmountSlice/lenderDashboardAmountsSlice"
@@ -87,9 +89,11 @@ export const AllMarketsSection = () => {
     statuses: marketStatuses,
     withdrawalCycles: marketWithdrawalCycles,
     composableOnly,
+    verifiedOnly,
   } = marketFilters
 
   const composableFilterActive = composableOnly && !isDefaultedTab
+  const verifiedFilterActive = verifiedOnly && !isDefaultedTab
 
   const setComposableOnly = useCallback(
     (value: boolean) =>
@@ -97,6 +101,17 @@ export const AllMarketsSection = () => {
         setMarketFilters({
           role: "lender",
           filters: { composableOnly: value },
+        }),
+      ),
+    [dispatch],
+  )
+
+  const setVerifiedOnly = useCallback(
+    (value: boolean) =>
+      dispatch(
+        setMarketFilters({
+          role: "lender",
+          filters: { verifiedOnly: value },
         }),
       ),
     [dispatch],
@@ -183,6 +198,7 @@ export const AllMarketsSection = () => {
       ) as MarketStatus[],
       withdrawalCycleFilter: marketWithdrawalCycles,
       composableOnly: composableFilterActive,
+      verifiedOnly: verifiedFilterActive,
     }),
     [
       marketSearch,
@@ -190,6 +206,7 @@ export const AllMarketsSection = () => {
       marketStatuses,
       marketWithdrawalCycles,
       composableFilterActive,
+      verifiedFilterActive,
     ],
   )
 
@@ -204,35 +221,55 @@ export const AllMarketsSection = () => {
     [marketAccounts, hasPosition],
   )
 
-  const { filteredMarketAccounts, composableCount } = useMemo(() => {
-    const filtered = filterMarketAccounts(
+  const policyInputMarkets = useMemo(
+    () => marketAccounts.map((account) => account.market),
+    [marketAccounts],
+  )
+  const isVerifiedOnly = useVerifiedOnlyMarkets(
+    selectedChainId,
+    policyInputMarkets,
+  )
+
+  const { filteredMarketAccounts, composableCount, verifiedCount } =
+    useMemo(() => {
+      const filtered = filterMarketAccounts(
+        otherMarketAccounts,
+        marketSearch,
+        marketStatuses,
+        marketAssets,
+        borrowers ?? [],
+        marketWithdrawalCycles,
+      )
+      const isComposable = (account: (typeof filtered)[number]) =>
+        composableSet.has(account.market.address.toLowerCase())
+      const isVerified = (account: (typeof filtered)[number]) =>
+        isVerifiedOnly(account.market)
+      return {
+        filteredMarketAccounts: filtered.filter(
+          (account) =>
+            (!composableFilterActive || isComposable(account)) &&
+            (!verifiedFilterActive || isVerified(account)),
+        ),
+        composableCount: filtered.filter(isComposable).length,
+        verifiedCount: filtered.filter(isVerified).length,
+      }
+    }, [
       otherMarketAccounts,
       marketSearch,
       marketStatuses,
       marketAssets,
-      borrowers ?? [],
+      borrowers,
       marketWithdrawalCycles,
-    )
-    const composable = filtered.filter((account) =>
-      composableSet.has(account.market.address.toLowerCase()),
-    )
-    return {
-      filteredMarketAccounts: composableFilterActive ? composable : filtered,
-      composableCount: composable.length,
-    }
-  }, [
-    otherMarketAccounts,
-    marketSearch,
-    marketStatuses,
-    marketAssets,
-    borrowers,
-    marketWithdrawalCycles,
-    composableSet,
-    composableFilterActive,
-  ])
+      composableSet,
+      composableFilterActive,
+      verifiedFilterActive,
+      isVerifiedOnly,
+    ])
 
   const showComposableSwitch =
     !isDefaultedTab && (composableCount > 0 || composableOnly)
+  const showVerifiedSwitch =
+    !isDefaultedTab && (verifiedCount > 0 || verifiedOnly)
   const isLoading =
     isLoadingInitial ||
     defaults.isLoading ||
@@ -398,6 +435,12 @@ export const AllMarketsSection = () => {
                   onChange={setComposableOnly}
                 />
               )}
+              {showVerifiedSwitch && (
+                <VerifiedOnlySwitch
+                  checked={verifiedOnly}
+                  onChange={setVerifiedOnly}
+                />
+              )}
             </Box>
 
             <FilterTextField
@@ -435,11 +478,28 @@ export const AllMarketsSection = () => {
               <MobileMarketsToolbar
                 variant="page"
                 left={
-                  showComposableSwitch && (
-                    <ComposableOnlySwitch
-                      checked={composableOnly}
-                      onChange={setComposableOnly}
-                    />
+                  (showComposableSwitch || showVerifiedSwitch) && (
+                    <Box
+                      sx={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      {showComposableSwitch && (
+                        <ComposableOnlySwitch
+                          checked={composableOnly}
+                          onChange={setComposableOnly}
+                        />
+                      )}
+                      {showVerifiedSwitch && (
+                        <VerifiedOnlySwitch
+                          checked={verifiedOnly}
+                          onChange={setVerifiedOnly}
+                        />
+                      )}
+                    </Box>
                   )
                 }
                 right={
