@@ -43,7 +43,6 @@ const market = {
   suppliedPct: 25,
   status: {} as TrendingMarketDetailsProps["status"],
   termLabel: "Open Term",
-  isMobile: false,
 }
 
 it("keeps the market name navigable while trending cards prompt for verification", () => {
@@ -82,7 +81,6 @@ it("keeps the market name navigable while trending cards prompt for verification
       {...market}
       verifiedOnly
       depositStatus={DepositStatus.Ready}
-      isMobile
     />,
   )
   expect(

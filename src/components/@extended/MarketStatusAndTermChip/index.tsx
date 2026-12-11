@@ -32,6 +32,18 @@ const SIZE_STYLES = {
     fontSize: "10px",
     lineHeight: "16px",
   },
+  card: {
+    height: "16px",
+    statusPadding: "0 14px 0 6px",
+    radius: "12px",
+    termPadding: "0 6px",
+    termOverlap: "-10px",
+    termRadius: "20px",
+    termRing: `0 0 0 1px ${COLORS.white}`,
+    termBackground: COLORS.blackHaze,
+    fontSize: "11px",
+    lineHeight: "16px",
+  },
 }
 
 export const MarketStatusAndTermChip = ({

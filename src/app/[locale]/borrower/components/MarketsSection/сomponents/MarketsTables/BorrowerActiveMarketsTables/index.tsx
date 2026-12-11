@@ -192,7 +192,7 @@ export const BorrowerActiveMarketsTables = ({
     {
       field: "term",
       headerName: t("common.fields.term"),
-      minWidth: 100,
+      minWidth: 120,
       flex: 1,
       headerAlign: "left",
       align: "left",

@@ -38,7 +38,6 @@ const details: TrendingMarketDetailsProps = {
   capacity: "100",
   status: {} as TrendingMarketDetailsProps["status"],
   termLabel: "Open Term",
-  isMobile: false,
 }
 
 describe("TrendingMarketDetails borrower profile navigation", () => {
