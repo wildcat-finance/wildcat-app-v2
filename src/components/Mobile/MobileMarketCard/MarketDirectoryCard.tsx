@@ -197,16 +197,15 @@ const MarketPointsChip = ({
   chainId,
   marketAddress,
   apr,
+  marginTop,
 }: {
   chainId: number
   marketAddress: string
   apr: number
+  marginTop?: string
 }) => {
   const containerRef = React.useRef<HTMLElement>(null)
   const measureRef = React.useRef<HTMLElement>(null)
-  // The labelled pill wraps into a two-line blob when the row runs out of
-  // room. Once the full chip is measured not to fit, drop the label and keep
-  // the multiplier + icon; the tooltip still carries the full program info.
   const [iconOnly, setIconOnly] = React.useState(false)
 
   const config = getAdsConfig(chainId, marketAddress)
@@ -262,31 +261,33 @@ const MarketPointsChip = ({
           event.stopPropagation()
         }}
         sx={{
-          position: "relative",
-          // Claim the row's leftover space so the fit check compares the full
-          // chip against what the row can actually offer it
-          flexGrow: 1,
+          alignSelf: "stretch",
           minWidth: 0,
           overflow: "hidden",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "flex-end",
-          gap: "4px",
+          marginTop,
           cursor: "help",
         }}
       >
-        {multiplierText}
-        <PointsPill
-          Icon={ProposalIcon}
-          label={iconOnly ? undefined : config.proposalChipLabel}
-        />
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            gap: "4px",
+          }}
+        >
+          {multiplierText}
+          <PointsPill
+            Icon={ProposalIcon}
+            label={iconOnly ? undefined : config.proposalChipLabel}
+          />
+        </Box>
         <Box
           ref={measureRef}
           aria-hidden
           sx={{
-            position: "absolute",
-            right: 0,
-            top: 0,
+            width: "max-content",
+            height: 0,
             visibility: "hidden",
             pointerEvents: "none",
             display: "flex",
@@ -332,6 +333,8 @@ export const MarketDirectoryCard = ({
       : 0
 
   const isOpenTerm = marketItem.term.kind === HooksKind.OpenTerm
+  const isRevolvingApr =
+    !!marketItem.isRevolving && marketItem.maxAprBips !== undefined
   const termLabel = getMobileMarketTermLabel(marketItem)
   const buildMarketHref = useMarketHref()
   const href = buildMarketHref(marketItem.id, marketItem.chainId, baseRoute)
@@ -372,7 +375,6 @@ export const MarketDirectoryCard = ({
             termLabel={termLabel}
             size="small"
           />
-          {marketItem.verifiedOnly && <VerifiedOnlyChip size="mobile" />}
           {!(
             marketItem.term.kind === HooksKind.PeriodicTerm &&
             marketItem.periodicSchedule
@@ -384,23 +386,25 @@ export const MarketDirectoryCard = ({
         <Box
           sx={{
             display: "flex",
-            flexDirection: "column",
+            alignItems: isRevolvingApr ? "flex-start" : "center",
             gap: "4px",
             padding: "2px 0",
           }}
         >
           <Box
             sx={{
+              flex: "1 1 0",
+              minWidth: 0,
               display: "flex",
+              flexDirection: "column",
               alignItems: "flex-start",
-              justifyContent: "space-between",
-              gap: "12px",
+              gap: "4px",
             }}
           >
             <Typography
               variant="mobText2"
               sx={{
-                minWidth: 0,
+                maxWidth: "100%",
                 overflow: "hidden",
                 color: COLORS.blackRock,
                 textOverflow: "ellipsis",
@@ -412,66 +416,7 @@ export const MarketDirectoryCard = ({
 
             <Box
               sx={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "flex-end",
-                flexShrink: 0,
-              }}
-            >
-              <Box
-                sx={{ display: "flex", alignItems: "baseline", flexShrink: 0 }}
-              >
-                <Typography
-                  variant="mobText2SemiBold"
-                  sx={{
-                    color: COLORS.blackRock,
-                    fontVariantNumeric: "tabular-nums",
-                  }}
-                >
-                  {marketItem.isRevolving && marketItem.maxAprBips !== undefined
-                    ? t("marketList.lender.explore.upToLower", {
-                        apr: formatBps(marketItem.maxAprBips),
-                      })
-                    : `${formatBps(marketItem.apr)}%`}
-                </Typography>
-                <Typography
-                  variant="mobText4"
-                  sx={{ color: COLORS.matteSilver, marginLeft: "4px" }}
-                >
-                  APR
-                </Typography>
-              </Box>
-              {marketItem.isRevolving &&
-                marketItem.maxAprBips !== undefined && (
-                  <Typography
-                    variant="mobText3"
-                    sx={{
-                      color: COLORS.blackRock,
-                      fontSize: "12px",
-                      lineHeight: "16px",
-                      fontVariantNumeric: "tabular-nums",
-                    }}
-                  >
-                    {t("marketList.lender.explore.now", {
-                      apr: formatBps(marketItem.apr),
-                    })}
-                  </Typography>
-                )}
-            </Box>
-          </Box>
-
-          <Box
-            sx={{
-              minWidth: 0,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "4px",
-            }}
-          >
-            <Box
-              sx={{
-                minWidth: 0,
+                maxWidth: "100%",
                 display: "flex",
                 flexWrap: "wrap",
                 alignItems: "center",
@@ -494,12 +439,65 @@ export const MarketDirectoryCard = ({
                 asset={marketItem.asset}
                 chainId={marketItem.chainId}
               />
+              {marketItem.verifiedOnly && <VerifiedOnlyChip size="mobile" />}
             </Box>
+          </Box>
 
+          <Box
+            sx={{
+              flex: "0 1 auto",
+              minWidth: 0,
+              maxWidth: "50%",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "flex-end",
+            }}
+          >
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "baseline",
+                gap: "4px",
+                whiteSpace: "nowrap",
+              }}
+            >
+              <Typography
+                variant="mobText2SemiBold"
+                sx={{
+                  color: COLORS.blackRock,
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
+                {isRevolvingApr
+                  ? t("marketList.lender.explore.upToLower", {
+                      apr: formatBps(marketItem.maxAprBips ?? 0),
+                    })
+                  : `${formatBps(marketItem.apr)}%`}
+              </Typography>
+              <Typography variant="mobText4" sx={{ color: COLORS.matteSilver }}>
+                APR
+              </Typography>
+            </Box>
+            {isRevolvingApr && (
+              <Typography
+                variant="mobText4"
+                sx={{
+                  marginTop: "-2px",
+                  color: COLORS.fruitSalad,
+                  whiteSpace: "nowrap",
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
+                {t("marketList.lender.explore.now", {
+                  apr: formatBps(marketItem.apr),
+                })}
+              </Typography>
+            )}
             <MarketPointsChip
               chainId={marketItem.chainId}
               marketAddress={marketItem.id}
               apr={marketItem.apr}
+              marginTop={isRevolvingApr ? "8px" : "4px"}
             />
           </Box>
         </Box>
@@ -508,8 +506,8 @@ export const MarketDirectoryCard = ({
           sx={{
             display: "flex",
             flexDirection: "column",
-            gap: "5px",
-            padding: "10px 2px 0",
+            gap: "6px",
+            padding: "12px 2px 0",
           }}
         >
           <Box

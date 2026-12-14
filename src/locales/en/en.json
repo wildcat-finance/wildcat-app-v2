@@ -2010,7 +2010,7 @@
           "subtitle": "There are no markets to display at the moment.",
           "title": "No Markets Available"
         },
-        "now": "{{apr}}% now",
+        "now": "▴ {{apr}}% now",
         "topMarkets": "Top Markets",
         "trendingMarketPosition": "Trending market position",
         "trendingMarkets": "Trending Markets",
