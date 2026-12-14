@@ -3,14 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import * as React from "react"
 
-import {
-  Box,
-  Button,
-  ButtonBase,
-  FormControlLabel,
-  Skeleton,
-  Typography,
-} from "@mui/material"
+import { Box, Button, ButtonBase, Skeleton, Typography } from "@mui/material"
 import {
   DataGrid,
   GridRow,
@@ -27,7 +20,6 @@ import { useTranslation } from "react-i18next"
 import { TypeSafeColDef } from "@/app/[locale]/borrower/components/MarketsSection/сomponents/MarketsTables/interface"
 import { LinkCell } from "@/app/[locale]/borrower/components/MarketsTables/style"
 import { useLenderMarketsContext } from "@/app/[locale]/lender/context"
-import ExtendedCheckbox from "@/components/@extended/ExtendedСheckbox"
 import { MarketStatusChip } from "@/components/@extended/MarketStatusChip"
 import { MarketTypeChip } from "@/components/@extended/MarketTypeChip"
 import {
@@ -299,8 +291,6 @@ export const ExploreMarketsTable = ({
   const [withdrawalCycles, setWithdrawalCycles] = useState<
     MarketsFilterSelectItem[]
   >([])
-  const [showSelfOnboard, setShowSelfOnboard] = useState(true)
-  const [showOnboardByBorrower, setShowOnboardByBorrower] = useState(false)
   const [showComposableOnly, setShowComposableOnly] = useState(false)
 
   const destinations = useDestinations(targetChainId)
@@ -321,8 +311,6 @@ export const ExploreMarketsTable = ({
     setAssets([])
     setStatuses([])
     setWithdrawalCycles([])
-    setShowSelfOnboard(true)
-    setShowOnboardByBorrower(true)
     setShowComposableOnly(false)
   }
 
@@ -381,8 +369,6 @@ export const ExploreMarketsTable = ({
     const penaltyBorrowers = getPenaltyBorrowers(
       marketAccounts.map((a) => a.market),
     )
-    // Count markets that could be shown before applying any user filters,
-    // including onboarding. Resetting cannot reveal ineligible markets.
     const availableMarkets = marketAccounts.filter(({ market }) => {
       const onboardingMode = getKnownMarketOnboardingMode(
         market.version,
@@ -394,11 +380,10 @@ export const ExploreMarketsTable = ({
         isExploreVisible(market) &&
         !penaltyBorrowers.has(market.borrower.toLowerCase()) &&
         defaults.defaultedMarketsOfBorrower(market.borrower).length === 0 &&
-        (onboardingMode === MarketOnboardingMode.SelfOnboard ||
-          onboardingMode === MarketOnboardingMode.BorrowerApproval)
+        onboardingMode === MarketOnboardingMode.SelfOnboard
       )
     })
-    const filtered = filterMarketAccounts(
+    const onboardFiltered = filterMarketAccounts(
       availableMarkets,
       search,
       statuses,
@@ -406,22 +391,6 @@ export const ExploreMarketsTable = ({
       borrowers,
       withdrawalCycles,
     )
-
-    const onboardFiltered = filtered.filter((account) => {
-      const onboardingMode = getKnownMarketOnboardingMode(
-        account.market.version,
-        account.market.address,
-        onboardingByMarket,
-      )
-
-      if (onboardingMode === MarketOnboardingMode.SelfOnboard) {
-        return showSelfOnboard
-      }
-      if (onboardingMode === MarketOnboardingMode.BorrowerApproval) {
-        return showOnboardByBorrower
-      }
-      return false
-    })
 
     const composableFiltered = onboardFiltered.filter((account) =>
       composableMarkets.has(account.market.address.toLowerCase()),
@@ -523,8 +492,6 @@ export const ExploreMarketsTable = ({
     assets,
     statuses,
     withdrawalCycles,
-    showSelfOnboard,
-    showOnboardByBorrower,
     onboardingByMarket,
     isTestnet,
     isMobile,
@@ -1013,10 +980,6 @@ export const ExploreMarketsTable = ({
                       setMarketAssets={setAssets}
                       setMarketStatuses={setStatuses}
                       setMarketWithdrawalCycles={setWithdrawalCycles}
-                      showSelfOnboard={showSelfOnboard}
-                      showOnboardByBorrower={showOnboardByBorrower}
-                      setShowSelfOnboard={setShowSelfOnboard}
-                      setShowOnboardByBorrower={setShowOnboardByBorrower}
                     />
 
                     <MobileSearchButton
@@ -1081,13 +1044,6 @@ export const ExploreMarketsTable = ({
         >
           Top Markets
         </Typography>
-
-        {showComposableToggle && (
-          <ComposableOnlySwitch
-            checked={showComposableOnly}
-            onChange={setShowComposableOnly}
-          />
-        )}
       </Box>
 
       <Box
@@ -1148,52 +1104,9 @@ export const ExploreMarketsTable = ({
             marginLeft: "auto",
           }}
         >
-          <FormControlLabel
-            label="Self-Onboard"
-            control={
-              <ExtendedCheckbox
-                checked={showSelfOnboard}
-                onChange={(e) => setShowSelfOnboard(e.target.checked)}
-                sx={{
-                  "& ::before": {
-                    transform: "translate(-3px, -3px) scale(0.75)",
-                  },
-                }}
-              />
-            }
-            sx={{
-              marginRight: "6px",
-              "& .MuiTypography-root": {
-                fontSize: pxToRem(13),
-                lineHeight: lh(20, 13),
-                color: COLORS.blackRock,
-                whiteSpace: "nowrap",
-              },
-            }}
-          />
-
-          <FormControlLabel
-            label="Onboard by Borrower"
-            control={
-              <ExtendedCheckbox
-                checked={showOnboardByBorrower}
-                onChange={(e) => setShowOnboardByBorrower(e.target.checked)}
-                sx={{
-                  "& ::before": {
-                    transform: "translate(-3px, -3px) scale(0.75)",
-                  },
-                }}
-              />
-            }
-            sx={{
-              marginRight: "12px",
-              "& .MuiTypography-root": {
-                fontSize: pxToRem(13),
-                lineHeight: lh(20, 13),
-                color: COLORS.blackRock,
-                whiteSpace: "nowrap",
-              },
-            }}
+          <ComposableOnlySwitch
+            checked={showComposableOnly}
+            onChange={setShowComposableOnly}
           />
 
           <Box sx={ExploreFilterSelectsSx}>
