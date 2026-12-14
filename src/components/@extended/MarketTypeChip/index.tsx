@@ -15,6 +15,12 @@ const ClockIcon = () => (
   </SvgIcon>
 )
 
+const TableClockIcon = () => (
+  <SvgIcon sx={{ fontSize: "12px", "& path": { fill: COLORS.santasGrey } }}>
+    <Clock />
+  </SvgIcon>
+)
+
 export const MarketTypeChip = ({
   type,
   kind,
@@ -59,19 +65,12 @@ export const MarketTypeChip = ({
   if (type === "table")
     return (
       <Box sx={{ display: "flex", alignItems: "center", gap: "4px" }}>
-        {!isOpenTerm && (
-          <SvgIcon
-            sx={{
-              fontSize: "11px",
-              mt: "-1px",
-              "& path": { fill: COLORS.santasGrey },
-            }}
-          >
-            <ClockIcon />
-          </SvgIcon>
-        )}
+        {!isOpenTerm && <TableClockIcon />}
 
-        <Typography variant={isMobile ? "mobText4" : "text3"}>
+        <Typography
+          variant={isMobile ? "mobText4" : "text4"}
+          color={COLORS.blackRock}
+        >
           {isOpenTerm ? "Open Term" : chipTimeLabel}
         </Typography>
       </Box>

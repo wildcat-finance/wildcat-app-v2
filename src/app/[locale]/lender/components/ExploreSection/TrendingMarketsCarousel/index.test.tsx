@@ -50,7 +50,7 @@ jest.mock("@/hooks/destinations/useDestinations", () => ({
     refreshFailed: false,
     stalePlatforms: [],
     isPending: false,
-    showDestinations: false,
+    isSettled: true,
   }),
 }))
 jest.mock("./TrendingMarketsCard", () => ({

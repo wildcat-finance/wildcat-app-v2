@@ -4,12 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import * as React from "react"
 
 import { Box, Collapse, Fade, Skeleton, Typography } from "@mui/material"
-import {
-  HooksKind,
-  Market,
-  MarketAccount,
-  SupportedChainId,
-} from "@wildcatfi/wildcat-sdk"
+import { HooksKind, Market, MarketAccount } from "@wildcatfi/wildcat-sdk"
 import { useTranslation } from "react-i18next"
 import { formatUnits } from "viem"
 
@@ -616,11 +611,8 @@ export const TrendingMarketsCarousel = () => {
     !isMobile && !isLoading && slots.length > 0,
   )
 
-  const showComposableFooter =
-    destinationsState.showDestinations || chainId === SupportedChainId.Sepolia
-
   const expandedSlot =
-    showComposableFooter && !isLoading && expandedSlotKey !== null
+    !isLoading && expandedSlotKey !== null
       ? slots.find((slot) => slot.key === expandedSlotKey)
       : undefined
   const expandedDestinations = expandedSlot
@@ -707,16 +699,16 @@ export const TrendingMarketsCarousel = () => {
         composableCount={
           destinationsByMarket[market.address.toLowerCase()]?.length ?? 0
         }
-        composableExpanded={
-          showComposableFooter && expandedSlotKey === slot.key
-        }
+        composableExpanded={expandedSlotKey === slot.key}
         onToggleComposable={() =>
           setExpandedSlotKey((current) =>
             current === slot.key ? null : slot.key,
           )
         }
-        showComposableFooter={showComposableFooter}
-        composablePending={destinationsState.isPending}
+        composablePending={
+          !destinationsState.isSettled &&
+          !destinationsByMarket[market.address.toLowerCase()]?.length
+        }
         composableControls={TRENDING_PANEL_ID}
         verifiedOnly={verifiedOnly}
         verificationAction={verificationAction}
@@ -762,7 +754,7 @@ export const TrendingMarketsCarousel = () => {
                 (key, index) => (
                   <Skeleton
                     key={key}
-                    height={showComposableFooter ? "335px" : "307px"}
+                    height="335px"
                     sx={{
                       flex: "0 0 222px",
                       borderRadius: "12px",
@@ -890,7 +882,7 @@ export const TrendingMarketsCarousel = () => {
               (key, index) => (
                 <Skeleton
                   key={key}
-                  height={showComposableFooter ? "335px" : "307px"}
+                  height="335px"
                   sx={{
                     flex: "1 0 222px",
                     minWidth: "222px",

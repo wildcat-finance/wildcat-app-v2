@@ -194,7 +194,7 @@ export const OtherMarketsTable = ({
     },
   )
 
-  const showComposableColumn = destinations.showDestinations && !isDefaultedTab
+  const showComposableColumn = !isDefaultedTab
 
   const defaulted = rows.filter(
     (market) => market.status.status === MarketStatus.DEFAULTED,
@@ -319,7 +319,7 @@ export const OtherMarketsTable = ({
     {
       field: "term",
       headerName: t("dashboard.markets.tables.header.term"),
-      minWidth: 100,
+      minWidth: 120,
       flex: 1,
       headerAlign: "left",
       align: "left",
@@ -581,13 +581,7 @@ export const OtherMarketsTable = ({
   let noMarketsSubtitle: string | undefined = t(
     "dashboard.markets.noMarkets.explore.subtitle",
   )
-  if (verifiedOnly) {
-    noMarketsTitle = t("lenderKyc.markets.noVerifiedMarkets")
-    noMarketsSubtitle = undefined
-  } else if (composableOnly) {
-    noMarketsTitle = t("destinations.noComposableMarkets")
-    noMarketsSubtitle = undefined
-  } else if (isDefaultedTab && isDefaultsError) {
+  if (isDefaultedTab && isDefaultsError) {
     noMarketsTitle = t("defaultedMarkets.unavailable.title")
     noMarketsSubtitle = t("defaultedMarkets.unavailable.subtitle")
   } else if (isDefaultedTab) {
@@ -624,11 +618,7 @@ export const OtherMarketsTable = ({
           composableOnly,
           verifiedOnly,
         ])}
-        emptyTitle={
-          composableOnly || verifiedOnly || showDefaultedEmpty
-            ? noMarketsTitle
-            : undefined
-        }
+        emptyTitle={showDefaultedEmpty ? noMarketsTitle : undefined}
         emptySubtitle={showDefaultedEmpty ? noMarketsSubtitle : undefined}
       />
     )
@@ -658,6 +648,8 @@ export const OtherMarketsTable = ({
           nameFilter={filters.nameFilter}
           assetFilter={filters.assetFilter}
           statusFilter={filters.statusFilter}
+          composableFilter={composableOnly}
+          verifiedFilter={verifiedOnly}
           showNoFilteredMarkets
           noMarketsTitle={noMarketsTitle}
           noMarketsSubtitle={noMarketsSubtitle}

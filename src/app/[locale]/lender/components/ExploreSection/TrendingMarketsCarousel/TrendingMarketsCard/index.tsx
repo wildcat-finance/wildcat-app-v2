@@ -116,7 +116,6 @@ type TrendingMarketCardProps = {
   composableCount?: number
   composableExpanded?: boolean
   onToggleComposable?: () => void
-  showComposableFooter?: boolean
   /** Destinations are still loading: hold the footer's space, show nothing */
   composablePending?: boolean
   composableControls?: string
@@ -241,7 +240,6 @@ export const TrendingMarketCard = ({
   composableCount = 0,
   composableExpanded = false,
   onToggleComposable,
-  showComposableFooter = false,
   composablePending = false,
   composableControls,
   verifiedOnly = false,
@@ -410,15 +408,13 @@ export const TrendingMarketCard = ({
           verificationAction={verificationAction}
         />
 
-        {showComposableFooter && (
-          <ComposableCardFooter
-            count={composableCount}
-            pending={composablePending}
-            expanded={composableExpanded}
-            onToggle={() => onToggleComposable?.()}
-            controls={composableControls}
-          />
-        )}
+        <ComposableCardFooter
+          count={composableCount}
+          pending={composablePending}
+          expanded={composableExpanded}
+          onToggle={() => onToggleComposable?.()}
+          controls={composableControls}
+        />
       </Box>
     </Box>
   )

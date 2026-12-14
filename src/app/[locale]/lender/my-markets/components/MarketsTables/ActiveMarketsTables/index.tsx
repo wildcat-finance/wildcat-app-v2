@@ -220,7 +220,7 @@ export const ActiveMarketsTables = ({
     tabLabel = t("defaultedMarkets.tab")
   }
 
-  const showComposableColumn = destinations.showDestinations && !isDefaultedTab
+  const showComposableColumn = !isDefaultedTab
 
   const actionColumnWidth = isDefaultedTab ? 135 : ACTION_COLUMN_WIDTH
 
@@ -298,7 +298,7 @@ export const ActiveMarketsTables = ({
     {
       field: "term",
       headerName: t("dashboard.markets.tables.header.term"),
-      minWidth: 100,
+      minWidth: 120,
       flex: 1,
       headerAlign: "left",
       align: "left",
@@ -323,7 +323,7 @@ export const ActiveMarketsTables = ({
     {
       field: "apr",
       headerName: t("dashboard.markets.tables.header.apr"),
-      minWidth: 100,
+      minWidth: 64,
       flex: 1,
       headerAlign: "right",
       align: "right",
@@ -465,9 +465,7 @@ export const ActiveMarketsTables = ({
       sortable: false,
       field: "button",
       headerName: "",
-      ...(isDefaultedTab || showComposableColumn
-        ? { width: actionColumnWidth }
-        : { minWidth: 100, flex: 1 }),
+      width: actionColumnWidth,
       headerAlign: "right",
       align: "right",
       renderCell: (params) => {
@@ -532,13 +530,7 @@ export const ActiveMarketsTables = ({
   let noMarketsSubtitle: string | undefined = t(
     "dashboard.markets.noMarkets.active.lenderSubtitle",
   )
-  if (verifiedOnly) {
-    noMarketsTitle = t("lenderKyc.markets.noVerifiedMarkets")
-    noMarketsSubtitle = undefined
-  } else if (composableOnly) {
-    noMarketsTitle = t("destinations.noComposableMarkets")
-    noMarketsSubtitle = undefined
-  } else if (isDefaultedTab && isDefaultsError) {
+  if (isDefaultedTab && isDefaultsError) {
     noMarketsTitle = t("defaultedMarkets.unavailable.title")
     noMarketsSubtitle = t("defaultedMarkets.unavailable.subtitle")
   } else if (isDefaultedTab) {
@@ -585,11 +577,7 @@ export const ActiveMarketsTables = ({
           composableOnly,
           verifiedOnly,
         ])}
-        emptyTitle={
-          composableOnly || verifiedOnly || showDefaultedEmpty
-            ? noMarketsTitle
-            : undefined
-        }
+        emptyTitle={showDefaultedEmpty ? noMarketsTitle : undefined}
         emptySubtitle={showDefaultedEmpty ? noMarketsSubtitle : undefined}
       />
     )
@@ -622,6 +610,8 @@ export const ActiveMarketsTables = ({
           nameFilter={filters.nameFilter}
           assetFilter={filters.assetFilter}
           statusFilter={filters.statusFilter}
+          composableFilter={composableOnly}
+          verifiedFilter={verifiedOnly}
           showNoFilteredMarkets
         >
           <DataGrid

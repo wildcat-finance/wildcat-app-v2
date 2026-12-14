@@ -93,7 +93,7 @@ export const AllMarketsSection = () => {
   } = marketFilters
 
   const composableFilterActive = composableOnly && !isDefaultedTab
-  const verifiedFilterActive = verifiedOnly && !isDefaultedTab
+  const verifiedFilterActive = verifiedOnly && !isDefaultedTab && !isMobile
 
   const setComposableOnly = useCallback(
     (value: boolean) =>
@@ -230,46 +230,39 @@ export const AllMarketsSection = () => {
     policyInputMarkets,
   )
 
-  const { filteredMarketAccounts, composableCount, verifiedCount } =
-    useMemo(() => {
-      const filtered = filterMarketAccounts(
-        otherMarketAccounts,
-        marketSearch,
-        marketStatuses,
-        marketAssets,
-        borrowers ?? [],
-        marketWithdrawalCycles,
-      )
-      const isComposable = (account: (typeof filtered)[number]) =>
-        composableSet.has(account.market.address.toLowerCase())
-      const isVerified = (account: (typeof filtered)[number]) =>
-        isVerifiedOnly(account.market)
-      return {
-        filteredMarketAccounts: filtered.filter(
-          (account) =>
-            (!composableFilterActive || isComposable(account)) &&
-            (!verifiedFilterActive || isVerified(account)),
-        ),
-        composableCount: filtered.filter(isComposable).length,
-        verifiedCount: filtered.filter(isVerified).length,
-      }
-    }, [
+  const filteredMarketAccounts = useMemo(() => {
+    const filtered = filterMarketAccounts(
       otherMarketAccounts,
       marketSearch,
       marketStatuses,
       marketAssets,
-      borrowers,
+      borrowers ?? [],
       marketWithdrawalCycles,
-      composableSet,
-      composableFilterActive,
-      verifiedFilterActive,
-      isVerifiedOnly,
-    ])
+    )
+    const isComposable = (account: (typeof filtered)[number]) =>
+      composableSet.has(account.market.address.toLowerCase())
+    const isVerified = (account: (typeof filtered)[number]) =>
+      isVerifiedOnly(account.market)
+    return filtered.filter(
+      (account) =>
+        (!composableFilterActive || isComposable(account)) &&
+        (!verifiedFilterActive || isVerified(account)),
+    )
+  }, [
+    otherMarketAccounts,
+    marketSearch,
+    marketStatuses,
+    marketAssets,
+    borrowers,
+    marketWithdrawalCycles,
+    composableSet,
+    composableFilterActive,
+    verifiedFilterActive,
+    isVerifiedOnly,
+  ])
 
-  const showComposableSwitch =
-    !isDefaultedTab && (composableCount > 0 || composableOnly)
-  const showVerifiedSwitch =
-    !isDefaultedTab && (verifiedCount > 0 || verifiedOnly)
+  const showComposableSwitch = !isDefaultedTab
+  const showVerifiedSwitch = !isDefaultedTab
   const isLoading =
     isLoadingInitial ||
     defaults.isLoading ||
@@ -410,7 +403,15 @@ export const AllMarketsSection = () => {
               marginTop: "24px",
             }}
           >
-            <Box sx={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                "& > .MuiFormControlLabel-root:has(+ .MuiFormControlLabel-root)":
+                  { paddingRight: 0 },
+              }}
+            >
               <MarketsFilterSelect
                 placeholder={t("dashboard.markets.filters.assets")}
                 options={assetOptions}
@@ -478,28 +479,11 @@ export const AllMarketsSection = () => {
               <MobileMarketsToolbar
                 variant="page"
                 left={
-                  (showComposableSwitch || showVerifiedSwitch) && (
-                    <Box
-                      sx={{
-                        display: "flex",
-                        flexWrap: "wrap",
-                        alignItems: "center",
-                        gap: "4px",
-                      }}
-                    >
-                      {showComposableSwitch && (
-                        <ComposableOnlySwitch
-                          checked={composableOnly}
-                          onChange={setComposableOnly}
-                        />
-                      )}
-                      {showVerifiedSwitch && (
-                        <VerifiedOnlySwitch
-                          checked={verifiedOnly}
-                          onChange={setVerifiedOnly}
-                        />
-                      )}
-                    </Box>
+                  showComposableSwitch && (
+                    <ComposableOnlySwitch
+                      checked={composableOnly}
+                      onChange={setComposableOnly}
+                    />
                   )
                 }
                 right={

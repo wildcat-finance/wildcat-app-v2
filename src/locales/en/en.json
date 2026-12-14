@@ -449,6 +449,8 @@
         },
         "filter": {
           "beginning": "No",
+          "composable": "composable",
+          "verifiedOnly": "verified-only",
           "type": {
             "active": "active",
             "terminated": "terminated",
@@ -1997,7 +1999,8 @@
     }
   },
   "trendingMarkets": {
-    "allTime": "All Time"
+    "allTime": "All Time",
+    "apr": "{{apr}}% APR"
   },
   "destinations": {
     "column": "Composability",
