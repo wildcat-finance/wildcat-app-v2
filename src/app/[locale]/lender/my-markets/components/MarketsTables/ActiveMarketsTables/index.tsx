@@ -273,7 +273,7 @@ export const ActiveMarketsTables = ({
     {
       field: "term",
       headerName: t("dashboard.markets.tables.header.term"),
-      minWidth: 100,
+      minWidth: 120,
       flex: 1,
       headerAlign: "left",
       align: "left",
@@ -289,7 +289,7 @@ export const ActiveMarketsTables = ({
     {
       field: "apr",
       headerName: t("dashboard.markets.tables.header.apr"),
-      minWidth: 100,
+      minWidth: 64,
       flex: 1,
       headerAlign: "right",
       align: "right",

@@ -50,7 +50,7 @@ import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { marketStatusesMock } from "@/mocks/mocks"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
-import { lh, pxToRem } from "@/theme/units"
+import { pxToRem } from "@/theme/units"
 import {
   statusComparator,
   tokenAmountComparator,
@@ -615,11 +615,6 @@ export const ExploreMarketsTable = ({
               justifyContent: "flex-start",
               paddingLeft:
                 params.value.kind === HooksKind.OpenTerm ? "6px" : "4px",
-              "& .MuiTypography-root": {
-                fontSize: pxToRem(11),
-                lineHeight: lh(16, 11),
-                color: COLORS.blackRock,
-              },
             }}
           >
             <Box minWidth="170px">
