@@ -265,28 +265,17 @@ export const MyMarketsSection = () => {
     [filteredMarketAccounts, destinationsByMarket],
   )
 
-  const verifiedCount = useMemo(
-    () =>
-      filteredMarketAccounts.filter((account) =>
-        isVerifiedOnlyMarket(account.market),
-      ).length,
-    [filteredMarketAccounts, isVerifiedOnlyMarket],
-  )
-
   const isDefaultedTab = myMarketsTab === LenderMyMarketsTab.DEFAULTED
 
-  const composableCount = composableMarketAccounts.length
   const composableFilterActive = composableOnly && !isDefaultedTab
   const isLoading =
     isLoadingInitial ||
     defaults.isLoading ||
     (isPolicyMarketsLoading && myMarketAccounts.length === 0) ||
     (composableFilterActive && destinations.isPending)
-  const showComposableSwitch =
-    !isDefaultedTab && (composableCount > 0 || composableOnly)
-  const verifiedFilterActive = verifiedOnly && !isDefaultedTab
-  const showVerifiedSwitch =
-    !isDefaultedTab && (verifiedCount > 0 || verifiedOnly)
+  const showComposableSwitch = !isDefaultedTab
+  const verifiedFilterActive = verifiedOnly && !isDefaultedTab && !isMobile
+  const showVerifiedSwitch = !isDefaultedTab
 
   const visibleMarketAccounts = useMemo(() => {
     const accounts = composableFilterActive
@@ -350,28 +339,11 @@ export const MyMarketsSection = () => {
       <MobileMarketsToolbar
         variant="page"
         left={
-          (showComposableSwitch || showVerifiedSwitch) && (
-            <Box
-              sx={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                gap: "4px",
-              }}
-            >
-              {showComposableSwitch && (
-                <ComposableOnlySwitch
-                  checked={composableOnly}
-                  onChange={setComposableOnly}
-                />
-              )}
-              {showVerifiedSwitch && (
-                <VerifiedOnlySwitch
-                  checked={verifiedOnly}
-                  onChange={setVerifiedOnly}
-                />
-              )}
-            </Box>
+          showComposableSwitch && (
+            <ComposableOnlySwitch
+              checked={composableOnly}
+              onChange={setComposableOnly}
+            />
           )
         }
         right={
@@ -481,7 +453,15 @@ export const MyMarketsSection = () => {
               marginTop: "24px",
             }}
           >
-            <Box sx={{ display: "flex", gap: "6px", alignItems: "center" }}>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                "& > .MuiFormControlLabel-root:has(+ .MuiFormControlLabel-root)":
+                  { paddingRight: 0 },
+              }}
+            >
               <MarketsFilterSelect
                 placeholder={t("common.fields.asset")}
                 options={

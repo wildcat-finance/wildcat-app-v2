@@ -22,6 +22,18 @@ const CHIP_SIZE_STYLES = {
     badgeGap: "4px",
     desktopTextVariant: "text4",
   },
+  card: {
+    avatar: "12px",
+    gap: "4px",
+    padding: "0 8px 0 2px",
+    radius: "12px",
+    initialFont: "6px",
+    initialLineHeight: "8px",
+    fontSize: "11px",
+    lineHeight: "16px",
+    badgeGap: "4px",
+    desktopTextVariant: "text4",
+  },
   small: {
     avatar: "12px",
     gap: "5px",
@@ -142,7 +154,7 @@ export const BorrowerProfileChip = ({
   defaultedMarketsCount,
 }: {
   borrower: string | undefined
-  size?: "tiny" | "small" | "default" | "medium" | "large" | "header"
+  size?: "tiny" | "card" | "small" | "default" | "medium" | "large" | "header"
   href?: string
   defaultedMarketsCount?: number
 }) => {
@@ -218,7 +230,9 @@ export const BorrowerProfileChip = ({
         sx={{
           minWidth: 0,
           overflow: "hidden",
-          ...(size === "tiny" && { color: COLORS.blackRock }),
+          ...((size === "tiny" || size === "card") && {
+            color: COLORS.blackRock,
+          }),
           fontSize: sizeStyles.fontSize,
           lineHeight: sizeStyles.lineHeight,
           textOverflow: "ellipsis",

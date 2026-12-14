@@ -21,7 +21,7 @@ import {
 import { useTrendingUsdPrices } from "./useTrendingUsdPrices"
 
 jest.mock("@/hooks/destinations/useDestinations", () => ({
-  useDestinations: () => ({ markets: {}, showDestinations: false }),
+  useDestinations: () => ({ markets: {} }),
 }))
 jest.mock("@/app/[locale]/lender/context", () => ({
   useLenderMarketsContext: jest.fn(),

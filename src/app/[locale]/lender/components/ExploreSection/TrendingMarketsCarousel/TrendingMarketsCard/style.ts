@@ -1,35 +1,33 @@
 import { COLORS } from "@/theme/colors"
+import { lh, pxToRem } from "@/theme/units"
+
+export const CardTextStyle = {
+  fontSize: pxToRem(11),
+  lineHeight: lh(16, 11),
+}
 
 export const CardContainerStyle = {
   width: "100%",
   minWidth: "222px",
-  minHeight: { md: "270px" },
   height: "100%",
   display: "flex",
   flexDirection: "column",
-  gap: { xs: "4px", md: 0 },
+  gap: "4px",
   overflow: "hidden",
-  padding: { xs: "3px", md: 0 },
-  border: {
-    xs: `1px solid ${COLORS.iron}`,
-    md: `1px solid ${COLORS.whiteLilac}`,
-  },
+  padding: "4px",
+  border: `1px solid ${COLORS.iron}`,
   borderRadius: "12px",
   backgroundColor: COLORS.white,
 }
 
 export const CardHeaderStyle = {
   width: "100%",
-  minHeight: { xs: "30px", md: "32px" },
   display: "flex",
   alignItems: "center",
   justifyContent: "space-between",
-  padding: { xs: "6px 8px 7px", md: "7px 14px" },
-  borderBottom: {
-    xs: `1px solid ${COLORS.iron}`,
-    md: `1px solid ${COLORS.whiteLilac}`,
-  },
-  backgroundColor: { xs: "transparent", md: COLORS.hintOfRed },
+  gap: "8px",
+  padding: "6px 6px 7px",
+  borderBottom: `1px solid ${COLORS.iron}`,
 }
 
 export const CardIconStyle = {
@@ -43,34 +41,60 @@ export const CardContentStyle = {
   flexGrow: 1,
   display: "flex",
   flexDirection: "column",
-  gap: { xs: "4px", md: 0 },
-  padding: { xs: 0, md: "12px 14px 8px" },
+  gap: "4px",
+}
+
+export const CtaAreaStyle = {
+  display: "flex",
+  flexDirection: "column",
+  margin: "auto 4px 0",
+}
+
+export const VerifiedOnlyTabStyle = {
+  height: "40px",
+  display: "flex",
+  alignItems: "flex-start",
+  justifyContent: "center",
+  gap: "3px",
+  marginBottom: "-24px",
+  padding: "2px 4px 0 2px",
+  border: `1px solid ${COLORS.hawkesBlue}`,
+  borderRadius: "8px",
+  "& svg": { marginTop: "1px" },
 }
 
 export const MarketContainerStyle = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
+  position: "relative",
+  zIndex: 1,
   width: "100%",
   boxSizing: "border-box",
-  minHeight: "34px",
-  marginTop: "auto",
-  marginLeft: 0,
-  marginRight: 0,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
   gap: "6px",
-  padding: "7px 12px",
+  minHeight: "36px",
+  margin: 0,
+  padding: "10px 8px",
+  border: "none",
   borderRadius: "10px",
   backgroundColor: COLORS.bunker,
   color: COLORS.white,
+  font: "inherit",
+  textAlign: "left",
   textDecoration: "none",
   cursor: "pointer",
 }
 
+export const VerificationPendingCtaStyle = {
+  backgroundColor: COLORS.athensGrey,
+  cursor: "default",
+}
+
 export const SupplyProgressTrackStyle = {
   width: "100%",
-  height: { xs: "3px", md: "4px" },
-  borderRadius: { xs: "1.5px", md: "2px" },
-  backgroundColor: COLORS.athensGrey,
+  height: "3px",
+  borderRadius: "1.5px",
+  backgroundColor: COLORS.whiteLilac,
   overflow: "hidden",
 }
 
@@ -78,4 +102,15 @@ export const SupplyProgressFillStyle = {
   height: "100%",
   borderRadius: "inherit",
   backgroundColor: COLORS.blueRibbon,
+  opacity: 0.8,
+}
+
+export const CardChipStyle = {
+  width: "fit-content",
+  display: "flex",
+  alignItems: "center",
+  gap: "2px",
+  padding: "0 6px 0 4px",
+  borderRadius: "20px",
+  backgroundColor: COLORS.blackHaze,
 }

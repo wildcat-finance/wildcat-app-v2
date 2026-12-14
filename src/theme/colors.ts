@@ -54,6 +54,7 @@ export const COLORS = {
   zircon: "#F6F8FF",
   lightGreen: "#E4F5E0",
   caribbeanGreen: "#28CA7C",
+  fruitSalad: "#489F64",
 
   mediumRedViolet: "#A4298C",
   pinkLace: "#FFDEF8",
