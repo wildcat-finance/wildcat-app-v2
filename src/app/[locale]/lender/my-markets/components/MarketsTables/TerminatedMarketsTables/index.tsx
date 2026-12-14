@@ -164,8 +164,6 @@ export const TerminatedMarketsTables = ({
 
   const terminatedRows = [...prevActive, ...neverActive]
 
-  const showComposableColumn = destinations.showDestinations
-
   const columns: TypeSafeColDef<TerminatedMarketsTableModel>[] = [
     {
       field: "name",
@@ -312,27 +310,23 @@ export const TerminatedMarketsTables = ({
         </Box>
       ),
     },
-    ...(showComposableColumn
-      ? [
-          {
-            field: "destinationsCount",
-            headerName: t("destinations.column"),
-            minWidth: 128,
-            flex: 1,
-            headerAlign: "right",
-            align: "right",
-            sortable: true,
-            renderCell: (
-              params: GridRenderCellParams<TerminatedMarketsTableModel, number>,
-            ) => (
-              <ComposableChipCell
-                rowId={params.row.id}
-                count={params.row.destinationsCount}
-              />
-            ),
-          } satisfies TypeSafeColDef<TerminatedMarketsTableModel>,
-        ]
-      : []),
+    {
+      field: "destinationsCount",
+      headerName: t("destinations.column"),
+      minWidth: 128,
+      flex: 1,
+      headerAlign: "right",
+      align: "right",
+      sortable: true,
+      renderCell: (
+        params: GridRenderCellParams<TerminatedMarketsTableModel, number>,
+      ) => (
+        <ComposableChipCell
+          rowId={params.row.id}
+          count={params.row.destinationsCount}
+        />
+      ),
+    } satisfies TypeSafeColDef<TerminatedMarketsTableModel>,
     {
       sortable: false,
       field: "button",
@@ -377,9 +371,6 @@ export const TerminatedMarketsTables = ({
           withdrawalCycleFilter?.map((cycle) => cycle.id),
           composableOnly,
         ])}
-        emptyTitle={
-          composableOnly ? t("destinations.noComposableMarkets") : undefined
-        }
       />
     )
 
@@ -407,17 +398,10 @@ export const TerminatedMarketsTables = ({
           nameFilter={filters.nameFilter}
           assetFilter={filters.assetFilter}
           statusFilter={filters.statusFilter}
+          composableFilter={composableOnly}
           showNoFilteredMarkets
-          noMarketsTitle={
-            composableOnly
-              ? t("destinations.noComposableMarkets")
-              : t("dashboard.markets.noMarkets.closed.title")
-          }
-          noMarketsSubtitle={
-            composableOnly
-              ? undefined
-              : t("dashboard.markets.noMarkets.closed.subtitle")
-          }
+          noMarketsTitle={t("dashboard.markets.noMarkets.closed.title")}
+          noMarketsSubtitle={t("dashboard.markets.noMarkets.closed.subtitle")}
         >
           <DataGrid
             disableVirtualization

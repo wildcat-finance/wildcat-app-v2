@@ -195,7 +195,7 @@ export const ActiveMarketsTables = ({
     tabLabel = t("defaultedMarkets.tab")
   }
 
-  const showComposableColumn = destinations.showDestinations && !isDefaultedTab
+  const showComposableColumn = !isDefaultedTab
 
   const actionColumnWidth = isDefaultedTab ? 135 : ACTION_COLUMN_WIDTH
 
@@ -431,9 +431,7 @@ export const ActiveMarketsTables = ({
       sortable: false,
       field: "button",
       headerName: "",
-      ...(isDefaultedTab || showComposableColumn
-        ? { width: actionColumnWidth }
-        : { minWidth: 100, flex: 1 }),
+      width: actionColumnWidth,
       headerAlign: "right",
       align: "right",
       renderCell: () => (
@@ -479,10 +477,7 @@ export const ActiveMarketsTables = ({
   let noMarketsSubtitle: string | undefined = t(
     "dashboard.markets.noMarkets.active.lenderSubtitle",
   )
-  if (composableOnly) {
-    noMarketsTitle = t("destinations.noComposableMarkets")
-    noMarketsSubtitle = undefined
-  } else if (isDefaultedTab && isDefaultsError) {
+  if (isDefaultedTab && isDefaultsError) {
     noMarketsTitle = t("defaultedMarkets.unavailable.title")
     noMarketsSubtitle = t("defaultedMarkets.unavailable.subtitle")
   } else if (isDefaultedTab) {
@@ -528,9 +523,7 @@ export const ActiveMarketsTables = ({
           withdrawalCycleFilter?.map((cycle) => cycle.id),
           composableOnly,
         ])}
-        emptyTitle={
-          composableOnly || showDefaultedEmpty ? noMarketsTitle : undefined
-        }
+        emptyTitle={showDefaultedEmpty ? noMarketsTitle : undefined}
         emptySubtitle={showDefaultedEmpty ? noMarketsSubtitle : undefined}
       />
     )
@@ -563,6 +556,7 @@ export const ActiveMarketsTables = ({
           nameFilter={filters.nameFilter}
           assetFilter={filters.assetFilter}
           statusFilter={filters.statusFilter}
+          composableFilter={composableOnly}
           showNoFilteredMarkets
         >
           <DataGrid

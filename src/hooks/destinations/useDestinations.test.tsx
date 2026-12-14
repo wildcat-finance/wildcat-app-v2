@@ -59,32 +59,29 @@ describe("useDestinations", () => {
     jest.restoreAllMocks()
   })
 
-  it("reserves space on a supported chain until destinations load", async () => {
+  it("loads destinations on a supported chain", async () => {
     mockFetch(response({ [MARKET]: [destination()] }))
     const { result } = render(SupportedChainId.Mainnet)
 
     expect(result.current.isPending).toBe(true)
-    expect(result.current.showDestinations).toBe(true)
 
     await waitFor(() => expect(result.current.isPending).toBe(false))
-    expect(result.current.showDestinations).toBe(true)
     expect(result.current.markets[MARKET]).toHaveLength(1)
   })
 
-  it("stops reserving space once a chain turns out to have none", async () => {
+  it("returns no markets when a supported chain has none", async () => {
     mockFetch(response({}))
     const { result } = render(SupportedChainId.Mainnet)
 
     await waitFor(() => expect(result.current.isPending).toBe(false))
-    expect(result.current.showDestinations).toBe(false)
+    expect(result.current.markets).toEqual({})
   })
 
-  it("neither fetches nor reserves space on an unsupported chain", () => {
+  it("does not fetch on an unsupported chain", () => {
     mockFetch(response({}))
     const { result } = render(SupportedChainId.Sepolia)
 
     expect(result.current.isPending).toBe(false)
-    expect(result.current.showDestinations).toBe(false)
     expect(global.fetch).not.toHaveBeenCalled()
   })
 

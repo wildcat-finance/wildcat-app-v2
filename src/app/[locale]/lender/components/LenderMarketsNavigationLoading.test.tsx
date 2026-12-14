@@ -96,7 +96,6 @@ describe("lender market navigation loading", () => {
   beforeEach(() => {
     jest.mocked(useDestinations).mockReturnValue({
       markets: {},
-      showDestinations: false,
       isPending: false,
     } as ReturnType<typeof useDestinations>)
     jest.mocked(useAppDispatch).mockReturnValue(jest.fn())
@@ -168,7 +167,6 @@ describe("lender market navigation loading", () => {
     )
     jest.mocked(useDestinations).mockReturnValue({
       markets: {},
-      showDestinations: true,
       isPending: true,
     } as ReturnType<typeof useDestinations>)
 
@@ -179,7 +177,6 @@ describe("lender market navigation loading", () => {
 
     jest.mocked(useDestinations).mockReturnValue({
       markets: {},
-      showDestinations: false,
       isPending: false,
     } as ReturnType<typeof useDestinations>)
     rerender(<Section />)

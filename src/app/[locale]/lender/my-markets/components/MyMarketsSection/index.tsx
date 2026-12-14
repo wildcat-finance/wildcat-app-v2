@@ -251,7 +251,6 @@ export const MyMarketsSection = () => {
 
   const isDefaultedTab = myMarketsTab === LenderMyMarketsTab.DEFAULTED
 
-  const composableCount = composableMarketAccounts.length
   const composableFilterActive = composableOnly && !isDefaultedTab
   const isLoading =
     isLoadingInitial ||
@@ -259,8 +258,7 @@ export const MyMarketsSection = () => {
     isWrappedPositionsLoading ||
     (isPolicyMarketsLoading && myMarketAccounts.length === 0) ||
     (composableFilterActive && destinations.isPending)
-  const showComposableSwitch =
-    !isDefaultedTab && (composableCount > 0 || composableOnly)
+  const showComposableSwitch = !isDefaultedTab
 
   const visibleMarketAccounts = composableFilterActive
     ? composableMarketAccounts

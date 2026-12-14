@@ -361,9 +361,8 @@ export const ExploreMarketsTable = ({
     [marketAccounts],
   )
 
-  const { rows, composableCount, isFilteredEmpty } = useMemo<{
+  const { rows, isFilteredEmpty } = useMemo<{
     rows: GridRowsProp<LenderOtherMarketsTableModel>
-    composableCount: number
     isFilteredEmpty: boolean
   }>(() => {
     const penaltyBorrowers = getPenaltyBorrowers(
@@ -431,7 +430,6 @@ export const ExploreMarketsTable = ({
     const accountsToMap = sorted.slice(0, visibleRows)
 
     return {
-      composableCount: composableFiltered.length,
       isFilteredEmpty: availableMarkets.length > 0 && candidates.length === 0,
       rows: accountsToMap.map((account) => {
         const { market } = account
@@ -512,9 +510,6 @@ export const ExploreMarketsTable = ({
         : paginationModel,
     [rows.length, paginationModel],
   )
-
-  const showComposableToggle = composableCount > 0 || showComposableOnly
-  const hasAnyDestinations = destinations.showDestinations
 
   // Stable identity: a fresh columns array makes the DataGrid rebuild column
   // state and re-render every cell on each keystroke/filter/poll render
@@ -794,27 +789,23 @@ export const ExploreMarketsTable = ({
           )
         },
       },
-      ...(hasAnyDestinations
-        ? [
-            {
-              field: "destinationsCount",
-              headerName: t("destinations.column"),
-              flex: 144,
-              minWidth: 144,
-              headerAlign: "right",
-              align: "right",
-              sortable: true,
-              renderCell: (
-                params: GridRenderCellParams<LenderOtherMarketsTableModel>,
-              ) => (
-                <ComposableChipCell
-                  rowId={params.row.id}
-                  count={params.row.destinationsCount}
-                />
-              ),
-            } satisfies TypeSafeColDef<LenderOtherMarketsTableModel>,
-          ]
-        : []),
+      {
+        field: "destinationsCount",
+        headerName: t("destinations.column"),
+        flex: 144,
+        minWidth: 144,
+        headerAlign: "right",
+        align: "right",
+        sortable: true,
+        renderCell: (
+          params: GridRenderCellParams<LenderOtherMarketsTableModel>,
+        ) => (
+          <ComposableChipCell
+            rowId={params.row.id}
+            count={params.row.destinationsCount}
+          />
+        ),
+      } satisfies TypeSafeColDef<LenderOtherMarketsTableModel>,
       {
         sortable: false,
         field: "button",
@@ -876,7 +867,7 @@ export const ExploreMarketsTable = ({
         },
       },
     ],
-    [t, hasAnyDestinations],
+    [t],
   )
 
   if (isMobile)
@@ -961,12 +952,10 @@ export const ExploreMarketsTable = ({
               <MobileMarketsToolbar
                 variant="embedded"
                 left={
-                  showComposableToggle && (
-                    <ComposableOnlySwitch
-                      checked={showComposableOnly}
-                      onChange={setShowComposableOnly}
-                    />
-                  )
+                  <ComposableOnlySwitch
+                    checked={showComposableOnly}
+                    onChange={setShowComposableOnly}
+                  />
                 }
                 right={
                   <>

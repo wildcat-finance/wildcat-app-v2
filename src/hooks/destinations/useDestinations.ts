@@ -25,11 +25,7 @@ export type DestinationsState = {
   stalePlatforms: DestinationPlatform[]
   /** The chain has destinations but they have not loaded yet */
   isPending: boolean
-  /**
-   * The chain has destinations, or may once they load. Keeps the space for
-   * them from first paint instead of shifting the layout when they arrive.
-   */
-  showDestinations: boolean
+  isSettled: boolean
   isError: boolean
   refetch: () => void
 }
@@ -79,20 +75,21 @@ export const useDestinations = (
 
   // One object per change, so the tables can hand it to every row through
   // context without re-rendering them on unrelated renders.
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const refreshFailed = !!data?.stale || isRefetchError
+    const stalePlatforms = data?.stalePlatforms ?? NO_PLATFORMS
+    return {
       data,
       markets,
-      refreshFailed: !!data?.stale || isRefetchError,
-      stalePlatforms: data?.stalePlatforms ?? NO_PLATFORMS,
+      refreshFailed,
+      stalePlatforms,
       isPending: supported && isPending,
-      showDestinations:
-        supported && (isPending || Object.keys(markets).length > 0),
+      isSettled:
+        !supported || (!!data && !refreshFailed && stalePlatforms.length === 0),
       isError,
       refetch,
-    }),
-    [data, markets, isRefetchError, supported, isPending, isError, refetch],
-  )
+    }
+  }, [data, markets, isRefetchError, supported, isPending, isError, refetch])
 }
 
 export const useMarketDestinations = (
