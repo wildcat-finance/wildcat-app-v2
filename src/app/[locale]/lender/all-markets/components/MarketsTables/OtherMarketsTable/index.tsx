@@ -29,12 +29,14 @@ import {
   ComposableChipCell,
   ComposableExpansionProvider,
   ComposableRowPanel,
+  ComposableUnavailableState,
 } from "@/components/Destinations"
 import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
 import { MobileMarketList } from "@/components/Mobile/MobileMarketList"
 import { TablePagination } from "@/components/TablePagination"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { isDestinationsUnconfirmed } from "@/lib/destinations/freshness"
 import { ROUTES } from "@/routes"
 import { useAppSelector } from "@/store/hooks"
 import { LenderAllMarketsTab } from "@/store/slices/lenderDashboardSlice/lenderDashboardSlice"
@@ -220,7 +222,15 @@ export const OtherMarketsTable = ({
       label: t("defaultedMarkets.tab"),
     },
   }
-  const { rows: tabRows, label: tabLabel } = tabTables[allMarketsTab]
+  const { rows: matchingRows, label: tabLabel } = tabTables[allMarketsTab]
+  const tabRows = filters.composableOnly
+    ? matchingRows.filter((row) => row.destinationsCount > 0)
+    : matchingRows
+  const composableUnavailable =
+    !!filters.composableOnly &&
+    tabRows.length === 0 &&
+    matchingRows.length > 0 &&
+    isDestinationsUnconfirmed(destinations)
 
   const allColumns: TypeSafeColDef<OtherMarketsTableModel>[] = [
     {
@@ -582,6 +592,16 @@ export const OtherMarketsTable = ({
         ])}
         emptyTitle={showDefaultedEmpty ? noMarketsTitle : undefined}
         emptySubtitle={showDefaultedEmpty ? noMarketsSubtitle : undefined}
+        emptyState={
+          composableUnavailable ? (
+            <ComposableUnavailableState
+              compact
+              onRetry={destinations.refetch}
+              retrying={destinations.isFetching}
+              sx={{ padding: "24px 12px" }}
+            />
+          ) : undefined
+        }
       />
     )
   }
@@ -614,6 +634,15 @@ export const OtherMarketsTable = ({
           showNoFilteredMarkets
           noMarketsTitle={noMarketsTitle}
           noMarketsSubtitle={noMarketsSubtitle}
+          emptyState={
+            composableUnavailable ? (
+              <ComposableUnavailableState
+                onRetry={destinations.refetch}
+                retrying={destinations.isFetching}
+                sx={{ padding: "24px 16px 12px" }}
+              />
+            ) : undefined
+          }
         >
           <DataGrid
             disableVirtualization

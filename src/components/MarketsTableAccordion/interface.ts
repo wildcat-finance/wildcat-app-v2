@@ -12,6 +12,7 @@ export type MarketsTableAccordionProps = {
   type?: string
   noMarketsTitle?: string
   noMarketsSubtitle?: string
+  emptyState?: ReactNode
 
   showNoFilteredMarkets?: boolean
   statusFilter?: MarketStatus[]

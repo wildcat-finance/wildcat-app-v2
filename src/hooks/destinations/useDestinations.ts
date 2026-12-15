@@ -27,6 +27,7 @@ export type DestinationsState = {
   isPending: boolean
   isSettled: boolean
   isError: boolean
+  isFetching: boolean
   refetch: () => void
 }
 
@@ -57,8 +58,10 @@ export const useDestinations = (
     data,
     dataUpdatedAt,
     errorUpdatedAt,
+    errorUpdateCount,
     isPending,
     isError,
+    isFetching,
     isRefetchError,
     refetch,
   } = query
@@ -78,18 +81,30 @@ export const useDestinations = (
   return useMemo(() => {
     const refreshFailed = !!data?.stale || isRefetchError
     const stalePlatforms = data?.stalePlatforms ?? NO_PLATFORMS
+    const failedWithoutData = supported && !data && errorUpdateCount > 0
     return {
       data,
       markets,
       refreshFailed,
       stalePlatforms,
-      isPending: supported && isPending,
+      isPending: supported && isPending && !failedWithoutData,
       isSettled:
         !supported || (!!data && !refreshFailed && stalePlatforms.length === 0),
-      isError,
+      isError: isError || failedWithoutData,
+      isFetching,
       refetch,
     }
-  }, [data, markets, isRefetchError, supported, isPending, isError, refetch])
+  }, [
+    data,
+    markets,
+    isRefetchError,
+    supported,
+    errorUpdateCount,
+    isPending,
+    isError,
+    isFetching,
+    refetch,
+  ])
 }
 
 export const useMarketDestinations = (

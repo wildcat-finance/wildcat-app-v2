@@ -270,7 +270,7 @@ export const MyMarketsSection = () => {
     defaulted: filteredDefaultedMarkets,
   } = useMemo(
     () =>
-      visibleMarketAccounts.reduce(
+      filteredMarketAccounts.reduce(
         (all, account) => {
           if (defaults.isDefaulted(account.market.address)) {
             all.defaulted.push(account)
@@ -287,7 +287,7 @@ export const MyMarketsSection = () => {
           defaulted: [] as MarketAccount[],
         },
       ),
-    [visibleMarketAccounts, defaults],
+    [filteredMarketAccounts, defaults],
   )
 
   const assetOptions = useMemo(

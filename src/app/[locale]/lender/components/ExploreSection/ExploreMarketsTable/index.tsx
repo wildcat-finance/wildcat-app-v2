@@ -34,6 +34,7 @@ import {
   ComposableExpansionProvider,
   ComposableOnlySwitch,
   ComposableRowPanel,
+  ComposableUnavailableState,
 } from "@/components/Destinations"
 import { MarketsFilterSelect } from "@/components/MarketsFilterSelect"
 import { MarketsFilterSelectItem } from "@/components/MarketsFilterSelect/interface"
@@ -47,6 +48,7 @@ import { TotalDebtHeader } from "@/components/TotalDebtHeader"
 import { useDestinations } from "@/hooks/destinations/useDestinations"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { isDestinationsUnconfirmed } from "@/lib/destinations/freshness"
 import { marketStatusesMock } from "@/mocks/mocks"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
@@ -361,9 +363,10 @@ export const ExploreMarketsTable = ({
     [marketAccounts],
   )
 
-  const { rows, isFilteredEmpty } = useMemo<{
+  const { rows, isFilteredEmpty, isComposableEmpty } = useMemo<{
     rows: GridRowsProp<LenderOtherMarketsTableModel>
     isFilteredEmpty: boolean
+    isComposableEmpty: boolean
   }>(() => {
     const penaltyBorrowers = getPenaltyBorrowers(
       marketAccounts.map((a) => a.market),
@@ -431,6 +434,10 @@ export const ExploreMarketsTable = ({
 
     return {
       isFilteredEmpty: availableMarkets.length > 0 && candidates.length === 0,
+      isComposableEmpty:
+        showComposableOnly &&
+        onboardFiltered.length > 0 &&
+        composableFiltered.length === 0,
       rows: accountsToMap.map((account) => {
         const { market } = account
         const {
@@ -499,6 +506,9 @@ export const ExploreMarketsTable = ({
     showComposableOnly,
     defaults,
   ])
+
+  const composableUnavailable =
+    isComposableEmpty && isDestinationsUnconfirmed(destinations)
 
   const gridPaginationModel = useMemo(
     () =>
@@ -981,29 +991,38 @@ export const ExploreMarketsTable = ({
           </>
         }
         emptyState={
-          <Box
-            sx={{
-              width: "100%",
-              padding: "24px 12px",
-              textAlign: "center",
-            }}
-          >
-            <Typography variant="mobText3" color={COLORS.santasGrey}>
-              {isFilteredEmpty
-                ? t("dashboard.markets.noMarkets.filteredEmpty")
-                : t("dashboard.markets.noMarkets.explore.title")}
-            </Typography>
-            {isFilteredEmpty && (
-              <Button
-                variant="contained"
-                size="small"
-                onClick={resetFilters}
-                sx={{ marginTop: "8px" }}
-              >
-                {t("buttons.resetFilters")}
-              </Button>
-            )}
-          </Box>
+          composableUnavailable ? (
+            <ComposableUnavailableState
+              compact
+              onRetry={destinations.refetch}
+              retrying={destinations.isFetching}
+              sx={{ padding: "24px 12px" }}
+            />
+          ) : (
+            <Box
+              sx={{
+                width: "100%",
+                padding: "24px 12px",
+                textAlign: "center",
+              }}
+            >
+              <Typography variant="mobText3" color={COLORS.santasGrey}>
+                {isFilteredEmpty
+                  ? t("dashboard.markets.noMarkets.filteredEmpty")
+                  : t("dashboard.markets.noMarkets.explore.title")}
+              </Typography>
+              {isFilteredEmpty && (
+                <Button
+                  variant="contained"
+                  size="small"
+                  onClick={resetFilters}
+                  sx={{ marginTop: "8px" }}
+                >
+                  {t("buttons.resetFilters")}
+                </Button>
+              )}
+            </Box>
+          )
         }
       />
     )
@@ -1125,6 +1144,20 @@ export const ExploreMarketsTable = ({
           isFilteredEmpty={isFilteredEmpty}
           onResetFilters={resetFilters}
           highlightNoMarketsBanner
+          emptyState={
+            composableUnavailable ? (
+              <ComposableUnavailableState
+                onRetry={destinations.refetch}
+                retrying={destinations.isFetching}
+                sx={{
+                  width: "100%",
+                  padding: "24px 16px",
+                  borderRadius: "12px",
+                  backgroundColor: COLORS.hintOfRed,
+                }}
+              />
+            ) : undefined
+          }
         >
           <ComposableExpansionProvider destinations={destinations}>
             <DataGrid

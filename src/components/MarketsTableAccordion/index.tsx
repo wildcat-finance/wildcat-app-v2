@@ -22,6 +22,7 @@ export const MarketsTableAccordion = ({
   type,
   noMarketsTitle,
   noMarketsSubtitle,
+  emptyState,
 
   showNoFilteredMarkets,
   assetFilter,
@@ -42,6 +43,8 @@ export const MarketsTableAccordion = ({
     !composableFilter
 
   const { t } = useTranslation()
+
+  const isEmpty = marketsLength === 0 && !isLoading
 
   const content = (
     <>
@@ -75,38 +78,34 @@ export const MarketsTableAccordion = ({
         </Box>
       )}
 
-      {marketsLength === 0 &&
-        !isLoading &&
-        defaultFilters &&
-        noMarketsTitle && (
-          <Box display="flex" flexDirection="column" padding="24px 16px 12px">
-            <Typography variant="title3" color={COLORS.blackRock}>
-              {noMarketsTitle}
-            </Typography>
-            <Typography variant="text3" color={COLORS.santasGrey}>
-              {noMarketsSubtitle}
-            </Typography>
-          </Box>
-        )}
+      {isEmpty && emptyState}
 
-      {showNoFilteredMarkets &&
-        marketsLength === 0 &&
-        !isLoading &&
-        !defaultFilters && (
-          <Box display="flex" flexDirection="column" padding="24px 16px 12px">
-            <Typography variant="text2" color={COLORS.santasGrey}>
-              {t("dashboard.markets.noMarkets.filter.beginning")} {type}{" "}
-              {composableFilter &&
-                t("dashboard.markets.noMarkets.filter.composable")}{" "}
-              {statusFilter?.length !== 0 &&
-                statusFilter?.map((status) => ` ${status.toLowerCase()}`)}{" "}
-              {nameFilter === "" ? "" : nameFilter}{" "}
-              {assetFilter?.length !== 0 &&
-                `${assetFilter?.map((asset) => ` ${asset.name}`)}`}{" "}
-              {t("dashboard.markets.noMarkets.filter.ending")}
-            </Typography>
-          </Box>
-        )}
+      {isEmpty && !emptyState && defaultFilters && noMarketsTitle && (
+        <Box display="flex" flexDirection="column" padding="24px 16px 12px">
+          <Typography variant="title3" color={COLORS.blackRock}>
+            {noMarketsTitle}
+          </Typography>
+          <Typography variant="text3" color={COLORS.santasGrey}>
+            {noMarketsSubtitle}
+          </Typography>
+        </Box>
+      )}
+
+      {showNoFilteredMarkets && isEmpty && !emptyState && !defaultFilters && (
+        <Box display="flex" flexDirection="column" padding="24px 16px 12px">
+          <Typography variant="text2" color={COLORS.santasGrey}>
+            {t("dashboard.markets.noMarkets.filter.beginning")} {type}{" "}
+            {composableFilter &&
+              t("dashboard.markets.noMarkets.filter.composable")}{" "}
+            {statusFilter?.length !== 0 &&
+              statusFilter?.map((status) => ` ${status.toLowerCase()}`)}{" "}
+            {nameFilter === "" ? "" : nameFilter}{" "}
+            {assetFilter?.length !== 0 &&
+              `${assetFilter?.map((asset) => ` ${asset.name}`)}`}{" "}
+            {t("dashboard.markets.noMarkets.filter.ending")}
+          </Typography>
+        </Box>
+      )}
 
       {!isLoading && marketsLength !== 0 && children}
     </>
