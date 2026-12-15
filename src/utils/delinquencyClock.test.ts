@@ -27,7 +27,14 @@ it("does not report penalties when delinquencyFeeBips is zero", () => {
   expect(getLiveGracePeriodState(zeroPenalty, 100)).toMatchObject({
     isIncurringPenalties: false,
     effectiveLenderAprBips: 1000,
+    timerSeconds: 0,
   })
+})
+
+it("counts down available grace and shows elapsed time only during penalties", () => {
+  expect(getLiveGracePeriodState(market, 100).timerSeconds).toBe(1)
+  expect(getLiveGracePeriodState(market, 101).timerSeconds).toBe(0)
+  expect(getLiveGracePeriodState(market, 103).timerSeconds).toBe(2)
 })
 
 it("shows consecutive seconds on a multi-day countdown", () => {
