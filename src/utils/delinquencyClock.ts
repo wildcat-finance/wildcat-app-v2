@@ -40,7 +40,9 @@ export const getLiveGracePeriodState = (
     effectiveLenderAprBips:
       market.annualInterestBips +
       (isIncurringPenalties ? market.delinquencyFeeBips : 0),
-    timerSeconds: Math.abs(gracePeriodDelta),
+    timerSeconds: isIncurringPenalties
+      ? gracePeriodDelta
+      : Math.max(0, -gracePeriodDelta),
   }
 }
 

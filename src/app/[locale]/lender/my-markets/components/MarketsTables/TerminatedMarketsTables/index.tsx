@@ -23,6 +23,7 @@ import {
   COMPOSABLE_GRID_RESIZE_THROTTLE_MS,
   ComposableExpansionProvider,
   ComposableRowPanel,
+  ComposableUnavailableState,
 } from "@/components/Destinations"
 import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
 import { MobileMarketList } from "@/components/Mobile/MobileMarketList"
@@ -31,6 +32,7 @@ import { TotalDebtHeader } from "@/components/TotalDebtHeader"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
+import { isDestinationsUnconfirmed } from "@/lib/destinations/freshness"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
 import { statusComparator, tokenAmountComparator } from "@/utils/comparators"
@@ -174,7 +176,15 @@ export const TerminatedMarketsTables = ({
   const prevActive = rows.filter((market) => market.hasPosition)
   const neverActive = rows.filter((market) => market.hasPosition === false)
 
-  const terminatedRows = [...prevActive, ...neverActive]
+  const matchingRows = [...prevActive, ...neverActive]
+  const terminatedRows = composableOnly
+    ? matchingRows.filter((row) => row.destinationsCount > 0)
+    : matchingRows
+  const composableUnavailable =
+    composableOnly &&
+    terminatedRows.length === 0 &&
+    matchingRows.length > 0 &&
+    isDestinationsUnconfirmed(destinations)
 
   const columns: TypeSafeColDef<TerminatedMarketsTableModel>[] = [
     {
@@ -384,6 +394,16 @@ export const TerminatedMarketsTables = ({
           composableOnly,
           verifiedOnly,
         ])}
+        emptyState={
+          composableUnavailable ? (
+            <ComposableUnavailableState
+              compact
+              onRetry={destinations.refetch}
+              retrying={destinations.isFetching}
+              sx={{ padding: "24px 12px" }}
+            />
+          ) : undefined
+        }
       />
     )
 
@@ -416,6 +436,15 @@ export const TerminatedMarketsTables = ({
           showNoFilteredMarkets
           noMarketsTitle={t("dashboard.markets.noMarkets.closed.title")}
           noMarketsSubtitle={t("dashboard.markets.noMarkets.closed.subtitle")}
+          emptyState={
+            composableUnavailable ? (
+              <ComposableUnavailableState
+                onRetry={destinations.refetch}
+                retrying={destinations.isFetching}
+                sx={{ padding: "24px 16px 12px" }}
+              />
+            ) : undefined
+          }
         >
           <DataGrid
             disableVirtualization

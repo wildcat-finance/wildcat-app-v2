@@ -253,16 +253,6 @@ export const MyMarketsSection = () => {
     ],
   )
 
-  const composableMarketAccounts = useMemo(
-    () =>
-      filteredMarketAccounts.filter(
-        (account) =>
-          (destinationsByMarket[account.market.address.toLowerCase()]?.length ??
-            0) > 0,
-      ),
-    [filteredMarketAccounts, destinationsByMarket],
-  )
-
   const policyInputMarkets = useMemo(
     () => marketAccounts.map((account) => account.market),
     [marketAccounts],
@@ -285,20 +275,27 @@ export const MyMarketsSection = () => {
   const verifiedFilterActive = verifiedOnly && !isDefaultedTab && !isMobile
   const showVerifiedSwitch = !isDefaultedTab
 
-  const visibleMarketAccounts = useMemo(() => {
-    const accounts = composableFilterActive
-      ? composableMarketAccounts
-      : filteredMarketAccounts
-    return verifiedFilterActive
-      ? accounts.filter((account) => isVerifiedOnly(account.market))
-      : accounts
-  }, [
-    composableFilterActive,
-    composableMarketAccounts,
-    filteredMarketAccounts,
-    verifiedFilterActive,
-    isVerifiedOnly,
-  ])
+  const matchingMarketAccounts = useMemo(
+    () =>
+      verifiedFilterActive
+        ? filteredMarketAccounts.filter((account) =>
+            isVerifiedOnly(account.market),
+          )
+        : filteredMarketAccounts,
+    [filteredMarketAccounts, verifiedFilterActive, isVerifiedOnly],
+  )
+
+  const visibleMarketAccounts = useMemo(
+    () =>
+      composableFilterActive
+        ? matchingMarketAccounts.filter(
+            (account) =>
+              (destinationsByMarket[account.market.address.toLowerCase()]
+                ?.length ?? 0) > 0,
+          )
+        : matchingMarketAccounts,
+    [composableFilterActive, matchingMarketAccounts, destinationsByMarket],
+  )
 
   const {
     active: filteredActiveMarkets,
@@ -306,7 +303,7 @@ export const MyMarketsSection = () => {
     defaulted: filteredDefaultedMarkets,
   } = useMemo(
     () =>
-      visibleMarketAccounts.reduce(
+      matchingMarketAccounts.reduce(
         (all, account) => {
           if (defaults.isDefaulted(account.market.address)) {
             all.defaulted.push(account)
@@ -323,7 +320,7 @@ export const MyMarketsSection = () => {
           defaulted: [] as MarketAccount[],
         },
       ),
-    [visibleMarketAccounts, defaults],
+    [matchingMarketAccounts, defaults],
   )
 
   const assetOptions = useMemo(

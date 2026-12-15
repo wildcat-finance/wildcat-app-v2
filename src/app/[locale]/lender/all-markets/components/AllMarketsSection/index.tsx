@@ -230,7 +230,7 @@ export const AllMarketsSection = () => {
     policyInputMarkets,
   )
 
-  const filteredMarketAccounts = useMemo(() => {
+  const matchingMarketAccounts = useMemo(() => {
     const filtered = filterMarketAccounts(
       otherMarketAccounts,
       marketSearch,
@@ -239,15 +239,9 @@ export const AllMarketsSection = () => {
       borrowers ?? [],
       marketWithdrawalCycles,
     )
-    const isComposable = (account: (typeof filtered)[number]) =>
-      composableSet.has(account.market.address.toLowerCase())
-    const isVerified = (account: (typeof filtered)[number]) =>
-      isVerifiedOnly(account.market)
-    return filtered.filter(
-      (account) =>
-        (!composableFilterActive || isComposable(account)) &&
-        (!verifiedFilterActive || isVerified(account)),
-    )
+    return verifiedFilterActive
+      ? filtered.filter((account) => isVerifiedOnly(account.market))
+      : filtered
   }, [
     otherMarketAccounts,
     marketSearch,
@@ -255,11 +249,19 @@ export const AllMarketsSection = () => {
     marketAssets,
     borrowers,
     marketWithdrawalCycles,
-    composableSet,
-    composableFilterActive,
     verifiedFilterActive,
     isVerifiedOnly,
   ])
+
+  const filteredMarketAccounts = useMemo(
+    () =>
+      composableFilterActive
+        ? matchingMarketAccounts.filter((account) =>
+            composableSet.has(account.market.address.toLowerCase()),
+          )
+        : matchingMarketAccounts,
+    [matchingMarketAccounts, composableSet, composableFilterActive],
+  )
 
   const showComposableSwitch = !isDefaultedTab
   const showVerifiedSwitch = !isDefaultedTab
@@ -467,7 +469,7 @@ export const AllMarketsSection = () => {
 
       {!isWrongNetwork && (
         <OtherMarketsTable
-          marketAccounts={filteredMarketAccounts}
+          marketAccounts={matchingMarketAccounts}
           onboardingByMarket={onboardingByMarket}
           borrowers={borrowers ?? []}
           isLoading={isLoading}

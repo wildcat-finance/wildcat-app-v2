@@ -39,6 +39,7 @@ import {
   ComposableExpansionProvider,
   ComposableOnlySwitch,
   ComposableRowPanel,
+  ComposableUnavailableState,
 } from "@/components/Destinations"
 import { MarketsFilterSelect } from "@/components/MarketsFilterSelect"
 import { MarketsFilterSelectItem } from "@/components/MarketsFilterSelect/interface"
@@ -59,6 +60,7 @@ import { useDestinations } from "@/hooks/destinations/useDestinations"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
+import { isDestinationsUnconfirmed } from "@/lib/destinations/freshness"
 import { marketStatusesMock } from "@/mocks/mocks"
 import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
@@ -386,9 +388,10 @@ export const ExploreMarketsTable = ({
     [marketAccounts],
   )
 
-  const { rows, isFilteredEmpty } = useMemo<{
+  const { rows, isFilteredEmpty, isComposableEmpty } = useMemo<{
     rows: GridRowsProp<LenderOtherMarketsTableModel>
     isFilteredEmpty: boolean
+    isComposableEmpty: boolean
   }>(() => {
     const penaltyBorrowers = getPenaltyBorrowers(
       marketAccounts.map((a) => a.market),
@@ -416,15 +419,14 @@ export const ExploreMarketsTable = ({
       withdrawalCycles,
     )
 
-    const composableFiltered = onboardFiltered.filter((account) =>
-      composableMarkets.has(account.market.address.toLowerCase()),
-    )
-    const composableCandidates = showComposableOnly
-      ? composableFiltered
+    const verifiedCandidates = verifiedFilterActive
+      ? onboardFiltered.filter((account) => isVerifiedOnly(account.market))
       : onboardFiltered
-    const candidates = verifiedFilterActive
-      ? composableCandidates.filter((account) => isVerifiedOnly(account.market))
-      : composableCandidates
+    const candidates = showComposableOnly
+      ? verifiedCandidates.filter((account) =>
+          composableMarkets.has(account.market.address.toLowerCase()),
+        )
+      : verifiedCandidates
 
     const compareMarkets = (
       a: (typeof onboardFiltered)[number],
@@ -462,6 +464,10 @@ export const ExploreMarketsTable = ({
 
     return {
       isFilteredEmpty: availableMarkets.length > 0 && candidates.length === 0,
+      isComposableEmpty:
+        showComposableOnly &&
+        verifiedCandidates.length > 0 &&
+        candidates.length === 0,
       rows: accountsToMap.map((account) => {
         const { market } = account
         const {
@@ -534,6 +540,9 @@ export const ExploreMarketsTable = ({
     defaults,
     isVerifiedOnly,
   ])
+
+  const composableUnavailable =
+    isComposableEmpty && isDestinationsUnconfirmed(destinations)
 
   const gridPaginationModel = useMemo(
     () =>
@@ -1028,29 +1037,38 @@ export const ExploreMarketsTable = ({
           </>
         }
         emptyState={
-          <Box
-            sx={{
-              width: "100%",
-              padding: "24px 12px",
-              textAlign: "center",
-            }}
-          >
-            <Typography variant="mobText3" color={COLORS.santasGrey}>
-              {isFilteredEmpty
-                ? t("dashboard.markets.noMarkets.filteredEmpty")
-                : t("dashboard.markets.noMarkets.explore.title")}
-            </Typography>
-            {isFilteredEmpty && (
-              <Button
-                variant="contained"
-                size="small"
-                onClick={resetFilters}
-                sx={{ marginTop: "8px" }}
-              >
-                {t("buttons.resetFilters")}
-              </Button>
-            )}
-          </Box>
+          composableUnavailable ? (
+            <ComposableUnavailableState
+              compact
+              onRetry={destinations.refetch}
+              retrying={destinations.isFetching}
+              sx={{ padding: "24px 12px" }}
+            />
+          ) : (
+            <Box
+              sx={{
+                width: "100%",
+                padding: "24px 12px",
+                textAlign: "center",
+              }}
+            >
+              <Typography variant="mobText3" color={COLORS.santasGrey}>
+                {isFilteredEmpty
+                  ? t("dashboard.markets.noMarkets.filteredEmpty")
+                  : t("dashboard.markets.noMarkets.explore.title")}
+              </Typography>
+              {isFilteredEmpty && (
+                <Button
+                  variant="contained"
+                  size="small"
+                  onClick={resetFilters}
+                  sx={{ marginTop: "8px" }}
+                >
+                  {t("buttons.resetFilters")}
+                </Button>
+              )}
+            </Box>
+          )
         }
       />
     )
@@ -1188,6 +1206,20 @@ export const ExploreMarketsTable = ({
           isFilteredEmpty={isFilteredEmpty}
           onResetFilters={resetFilters}
           highlightNoMarketsBanner
+          emptyState={
+            composableUnavailable ? (
+              <ComposableUnavailableState
+                onRetry={destinations.refetch}
+                retrying={destinations.isFetching}
+                sx={{
+                  width: "100%",
+                  padding: "24px 16px",
+                  borderRadius: "12px",
+                  backgroundColor: COLORS.hintOfRed,
+                }}
+              />
+            ) : undefined
+          }
         >
           <ComposableExpansionProvider destinations={destinations}>
             <DataGrid
