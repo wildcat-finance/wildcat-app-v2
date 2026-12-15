@@ -395,9 +395,21 @@ export const waitForApproval = async ({
   let readReceipt = transactionHash
     ? createReceiptReader(transactionHash)
     : undefined
+  const createAllowanceReader = () =>
+    createPolledRead(isAllowanceSufficient, APPROVAL_READ_RETRY_MS)
+  let readAllowance = createAllowanceReader()
+  let isReplacement = false
 
   const setActiveTransactionHash = (nextHash: string, knownAt: number) => {
     if (nextHash === transactionHash) return
+    if (transactionHash !== undefined) {
+      // Discard both completed and in-flight reads from the previous execution.
+      isReplacement = true
+      readAllowance = createAllowanceReader()
+      allowanceReadyAt = undefined
+      lastAllowanceError = undefined
+      safeOutcomeGraceStartedAt = undefined
+    }
     transactionHash = nextHash
     transactionKnownAt ??= knownAt
     successfulReceipt = undefined
@@ -426,10 +438,6 @@ export const waitForApproval = async ({
     if (!safeSdk) throw Error("No Safe SDK")
     return safeSdk.txs.getBySafeTxHash(submittedHash)
   }, APPROVAL_READ_RETRY_MS)
-  const readAllowance = createPolledRead(
-    isAllowanceSufficient,
-    APPROVAL_READ_RETRY_MS,
-  )
   const allowanceFailure = () =>
     allowanceObservedAfterReceipt === false
       ? createApprovalAllowanceMismatchError(transactionHash ?? submittedHash)
@@ -443,9 +451,10 @@ export const waitForApproval = async ({
     const hadReceiptBeforePoll = receiptConfirmedAt !== undefined
     const receiptPollHash = transactionHash
     const receiptReader = readReceipt
+    const allowanceReader = readAllowance
     const readTimeoutMs = Math.max(1, pollingIntervalMs)
     const [allowanceRead, safeRead, receiptRead] = await Promise.all([
-      readAllowance(readTimeoutMs),
+      allowanceReader(readTimeoutMs),
       safeConnected && safeSdk && !safeOutcomeConfirmed
         ? readSafe(readTimeoutMs)
         : Promise.resolve(undefined),
@@ -499,21 +508,31 @@ export const waitForApproval = async ({
       }
     }
 
-    if (allowanceRead.status === "value") {
+    const currentAllowance =
+      allowanceReader === readAllowance ? allowanceRead : undefined
+    if (currentAllowance?.status === "value") {
       if (
         hadReceiptBeforePoll &&
         receiptConfirmedAt !== undefined &&
-        allowanceRead.startedAt >= receiptConfirmedAt
+        currentAllowance.startedAt >= receiptConfirmedAt
       ) {
-        allowanceObservedAfterReceipt = allowanceRead.value
+        allowanceObservedAfterReceipt = currentAllowance.value
       }
       lastAllowanceError = undefined
-      if (allowanceRead.value) allowanceReadyAt ??= observedAt
+      if (currentAllowance.value) allowanceReadyAt ??= observedAt
       else allowanceReadyAt = undefined
-    } else if (allowanceRead.status === "error") {
-      lastAllowanceError = allowanceRead.error
+    } else if (currentAllowance?.status === "error") {
+      lastAllowanceError = currentAllowance.error
     }
 
+    // A replacement receipt needs its own fresh allowance confirmation.
+    if (
+      isReplacement &&
+      successfulReceipt !== undefined &&
+      allowanceObservedAfterReceipt !== true
+    ) {
+      allowanceReadyAt = undefined
+    }
     if (
       successfulReceipt !== undefined &&
       allowanceReadyAt === undefined &&
@@ -526,7 +545,7 @@ export const waitForApproval = async ({
     if (allowanceReadyAt !== undefined) {
       if (successfulReceipt === undefined) {
         if (
-          allowanceRead.status === "value" &&
+          currentAllowance?.status === "value" &&
           observedAt - allowanceReadyAt >= allowanceGraceMs
         ) {
           return {
