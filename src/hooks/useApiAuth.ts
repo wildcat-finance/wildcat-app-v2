@@ -11,7 +11,6 @@ import {
   getLoginSignatureMessage,
   LOGIN_SIGNATURE_MAX_AGE_SECONDS,
 } from "@/config/api"
-import { NETWORKS_BY_ID } from "@/config/network"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import {
   getApiTokenKey,
@@ -130,24 +129,14 @@ export const useLogin = (chainIdOverride?: number) => {
   const dispatch = useAppDispatch()
   const selectedNetwork = useSelectedNetwork()
   const targetChainId = chainIdOverride ?? selectedNetwork.chainId
-  const targetNetworkName =
-    NETWORKS_BY_ID[targetChainId as keyof typeof NETWORKS_BY_ID]?.name ??
-    selectedNetwork.name
   const signer = useEthersSigner({ chainId: targetChainId })
   const safeSigning = useSafeMessageSigning()
 
   return useMutation({
     mutationFn: async (address: string) => {
-      if (!address) {
-        toastError("Connect your wallet to log in.")
-        throw Error(`No address`)
-      }
-      if (!signer) {
-        toastError(`Switch your wallet to ${targetNetworkName} to log in.`)
-        throw Error(`No signer`)
-      }
+      if (!signer) throw Error(`No signer`)
+      if (!address) throw Error(`No address`)
       if (signer.chainId !== targetChainId) {
-        toastError(`Switch your wallet to ${targetNetworkName} to log in.`)
         throw Error(`Wallet network does not match selected network`)
       }
       address = address.toLowerCase()

@@ -1,6 +1,7 @@
 import { Box, Button, Chip, Dialog, Typography } from "@mui/material"
 import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
 import { useTranslation } from "react-i18next"
+import { useAccount, useSwitchChain } from "wagmi"
 
 import {
   ContentContainer,
@@ -9,11 +10,11 @@ import {
   NetworkButton,
 } from "@/components/Header/HeaderNetworkButton/NetworkSelectDialog/style"
 import { NetworkIcon } from "@/components/NetworkIcon"
-import { NETWORKS, NETWORKS_BY_ID, showTestnets } from "@/config/network"
-import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
+import { NETWORKS, showTestnets } from "@/config/network"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
-import { useSwitchTargetNetwork } from "@/hooks/useSwitchTargetNetwork"
+import { useAppDispatch } from "@/store/hooks"
+import { setSelectedNetwork } from "@/store/slices/selectedNetworkSlice/selectedNetworkSlice"
 import { COLORS } from "@/theme/colors"
 
 import { NetworkSelectDialogProps } from "./type"
@@ -31,37 +32,24 @@ export const NetworkSelectDialog = ({
   handleClose,
 }: NetworkSelectDialogProps) => {
   const { t } = useTranslation()
+  const dispatch = useAppDispatch()
+  const { switchChain } = useSwitchChain()
+  const { address } = useAccount()
   const isMobile = useMobileResolution()
-  const selectedNetwork = useSelectedNetwork()
-  const { isWrongNetwork, walletChainId, walletNetworkName, isConnected } =
-    useCurrentNetwork()
-  const { switchTargetNetwork, isSwitching, isSafeConnected, safeChainId } =
-    useSwitchTargetNetwork()
 
-  const handleSelectNetwork = async (chainId: SupportedChainId) => {
-    const switched = await switchTargetNetwork(chainId)
-    if (switched) {
-      handleClose()
+  const handleSelectNetwork = (chainId: SupportedChainId) => {
+    if (address) {
+      switchChain({ chainId })
     }
+    dispatch(setSelectedNetwork(chainId))
   }
 
-  const safeNetworkName =
-    typeof safeChainId === "number" && safeChainId in NETWORKS_BY_ID
-      ? NETWORKS_BY_ID[safeChainId as SupportedChainId].name
-      : undefined
+  const selectedNetwork = useSelectedNetwork()
 
   const renderNetworkButton = (
     network: (typeof NETWORKS)[keyof typeof NETWORKS],
   ) => {
     const isSelected = network.chainId === selectedNetwork.chainId
-    const isWalletOnThisChain = isConnected && walletChainId === network.chainId
-    const isSafeLockedOut = isSafeConnected && safeChainId !== network.chainId
-    // Keep the currently selected app network clickable when the wallet is on
-    // a different chain so the user can retry switching their wallet to it.
-    const isDisabled =
-      isSwitching ||
-      isSafeLockedOut ||
-      (isSelected && (!isConnected || !isWrongNetwork))
 
     return (
       <Button
@@ -74,14 +62,14 @@ export const NetworkSelectDialog = ({
           border: isSelected
             ? `1px solid ${COLORS.cornflowerBlue}`
             : "1px solid transparent",
-          opacity: isSafeLockedOut ? "0.5 !important" : "1 !important",
+          opacity: "1 !important",
 
           "&:hover": {
             backgroundColor: COLORS.whiteLilac,
           },
         }}
         onClick={() => handleSelectNetwork(network.chainId)}
-        disabled={isDisabled}
+        disabled={isSelected}
       >
         <NetworkIcon chainId={network.chainId} width={20} height={20} />
 
@@ -96,18 +84,6 @@ export const NetworkSelectDialog = ({
         >
           {network.name}
         </Typography>
-
-        {isWrongNetwork && isWalletOnThisChain && (
-          <Chip
-            label="Wallet"
-            variant="filled"
-            sx={{
-              backgroundColor: COLORS.white,
-              color: COLORS.blackRock,
-              height: "auto",
-            }}
-          />
-        )}
 
         {network.isTestnet && (
           <Chip
@@ -138,27 +114,6 @@ export const NetworkSelectDialog = ({
         >
           {t("header.switchChain.title")}
         </Typography>
-
-        {isSafeConnected && (
-          <Typography
-            variant="text4"
-            sx={{ color: COLORS.santasGrey, width: "100%" }}
-          >
-            Connected via Safe
-            {safeNetworkName ? ` on ${safeNetworkName}` : ""}. Open Wildcat from
-            a Safe on another network to switch chains.
-          </Typography>
-        )}
-
-        {!isSafeConnected && isWrongNetwork && (
-          <Typography
-            variant="text4"
-            sx={{ color: COLORS.santasGrey, width: "100%" }}
-          >
-            Wallet is on {walletNetworkName ?? "an unsupported network"}. Select
-            a network below to switch your wallet.
-          </Typography>
-        )}
 
         <Box
           sx={{

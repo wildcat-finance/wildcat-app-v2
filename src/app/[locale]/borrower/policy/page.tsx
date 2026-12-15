@@ -21,7 +21,6 @@ import { LendersTab } from "@/app/[locale]/borrower/policy/components/LendersTab
 import { EditLenderFlowStatuses } from "@/app/[locale]/borrower/policy/components/LendersTab/interface"
 import { MarketsTab } from "@/app/[locale]/borrower/policy/components/MarketsTab"
 import { PolicySelect } from "@/app/[locale]/borrower/policy/components/PolicySelect"
-import { NetworkMismatchGate } from "@/components/WrongNetworkAlert"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { CreateMarketSteps } from "@/store/slices/createMarketSidebarSlice/createMarketSidebarSlice"
 import {
@@ -169,9 +168,8 @@ export default function PolicyPage() {
   )
 
   return (
-    <NetworkMismatchGate
-      alertContainerSx={{ width: "100%", padding: "32px 24px 0" }}
-      contentSx={{
+    <Box
+      sx={{
         width: "100%",
         height: `calc(100vh - ${pageCalcHeights.page})`,
         display: "flex",
@@ -261,6 +259,6 @@ export default function PolicyPage() {
       {tab === PolicyTabs.DETAILS && (
         <GlossarySidebar step={CreateMarketSteps.POLICY} />
       )}
-    </NetworkMismatchGate>
+    </Box>
   )
 }

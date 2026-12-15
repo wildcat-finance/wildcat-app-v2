@@ -180,7 +180,7 @@
         }
       },
       "noMarkets": {
-        "wrongNetwork": "Wallet Network Mismatch",
+        "wrongNetwork": "No Wildcat Markets On This Network",
         "explore": {
           "title": "No Markets Available",
           "subtitle": "There are no markets to display at the moment."
@@ -257,7 +257,7 @@
         "marketType": "Market Type"
       },
       "noMarkets": {
-        "wrongNetwork": "Wallet Network Mismatch",
+        "wrongNetwork": "No Wildcat Markets On This Network",
         "active": {
           "title": "No Active Markets.",
           "subtitle": "Create a new market, or check your terminated ones."

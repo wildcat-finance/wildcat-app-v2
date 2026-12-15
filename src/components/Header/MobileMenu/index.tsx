@@ -36,14 +36,8 @@ import {
 } from "@/components/HelpModal/HelpMenuItems"
 import { LinkGroup } from "@/components/LinkComponent"
 import { MobileConnectWallet } from "@/components/MobileConnectWallet"
-import {
-  getWrongNetworkDescription,
-  WrongNetworkSwitchButtons,
-} from "@/components/WrongNetworkAlert"
 import { EXTERNAL_LINKS } from "@/constants/external-links"
 import { useBlockExplorer } from "@/hooks/useBlockExplorer"
-import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
-import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 import { useAppDispatch } from "@/store/hooks"
 import { setIsVisible } from "@/store/slices/cookieBannerSlice/cookieBannerSlice"
 import { setTouModalOpen } from "@/store/slices/touModalSlice/touModalSlice"
@@ -67,20 +61,6 @@ type Panel = "main" | "help"
 
 export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
   const { address, isConnected } = useAccount()
-  const {
-    isWrongNetwork,
-    walletChainId,
-    walletNetworkName,
-    isWalletChainSupported,
-    isSafeConnected,
-  } = useCurrentNetwork()
-  const selectedNetwork = useSelectedNetwork()
-  const canSwitchApp =
-    !isSafeConnected &&
-    isWalletChainSupported &&
-    typeof walletChainId === "number" &&
-    walletChainId !== selectedNetwork.chainId &&
-    Boolean(walletNetworkName)
   const pathname = usePathname()
   const isMain = pathname.includes("lender") || pathname.includes("borrower")
   const { t } = useTranslation()
@@ -124,7 +104,7 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
         <HeaderNetworkButton />
         {isConnected && address && !open && (
           <Box
-            onClick={isWrongNetwork ? handleToggleModal : handleToggleConnect}
+            onClick={handleToggleConnect}
             sx={{
               cursor: "pointer",
               display: "flex",
@@ -157,9 +137,7 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
                 whiteSpace: "nowrap",
               }}
             >
-              {isWrongNetwork
-                ? t("header.button.wrongNetwork")
-                : trimAddress(address as string)}
+              {trimAddress(address as string)}
             </Typography>
             <SvgIcon
               sx={{
@@ -345,43 +323,6 @@ export const MobileMenu = ({ open, setIsOpen }: MobileMenuProps) => {
                   </IconButton>
                 </Box>
               ) : null}
-
-              {/* Wrong Network Banner */}
-              {isConnected && isWrongNetwork && (
-                <Box
-                  sx={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "8px",
-                    padding: "12px",
-                    borderRadius: "12px",
-                    backgroundColor: COLORS.whiteSmoke,
-                    marginBottom: "12px",
-                  }}
-                >
-                  <Typography
-                    variant="text3"
-                    sx={{ color: COLORS.blackRock, fontWeight: 600 }}
-                  >
-                    {t("header.button.wrongNetwork")}
-                  </Typography>
-                  <Typography variant="text4" sx={{ color: COLORS.blackRock }}>
-                    {getWrongNetworkDescription({
-                      targetNetworkName: selectedNetwork.name,
-                      walletNetworkName,
-                      isSafeConnected,
-                      canSwitchApp,
-                    })}
-                  </Typography>
-                  <WrongNetworkSwitchButtons
-                    allowAppSwitch
-                    onSwitched={handleToggleModal}
-                    direction="column"
-                    fullWidth
-                    gap="6px"
-                  />
-                </Box>
-              )}
 
               {/* Switch Account / Disconnect */}
               {isConnected ? (

@@ -6,7 +6,7 @@ import GlobalSafeProvider, {
   useSafeAppsSDK,
 } from "@safe-global/safe-apps-react-sdk"
 
-import { isAppSupportedChainId } from "@/config/network"
+import { isSelectableChainId } from "@/config/network"
 import {
   useIsSelectedNetworkRehydrated,
   useSelectedNetwork,
@@ -28,7 +28,7 @@ export const SafeNetworkSync = () => {
     const safeChainId = safe?.chainId
     if (
       typeof safeChainId === "number" &&
-      isAppSupportedChainId(safeChainId) &&
+      isSelectableChainId(safeChainId) &&
       selectedChainId !== safeChainId
     ) {
       dispatch(setSelectedNetwork(safeChainId))
