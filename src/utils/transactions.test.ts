@@ -165,6 +165,153 @@ describe("approval confirmation", () => {
     await jest.advanceTimersByTimeAsync(27_000)
     await done
   })
+
+  it("reports timeout instead of allowance mismatch when post-receipt allowance reads fail", async () => {
+    const receipt = jest
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValue(success)
+    const allowance = jest
+      .fn()
+      .mockResolvedValueOnce(false)
+      .mockRejectedValue(new Error("RPC unavailable"))
+    const done = expect(
+      waitForApproval({
+        provider: { request: receipt },
+        hash,
+        isAllowanceSufficient: allowance,
+        allowanceReconciliationMs: 15_000,
+      }),
+    ).rejects.toMatchObject({ name: "ApprovalConfirmationTimeoutError" })
+    await jest.advanceTimersByTimeAsync(21_000)
+    await done
+  })
+
+  it.each(["cached", "same poll", "in flight", "receipt poll"])(
+    "discards sufficient allowance when Safe replaces the execution hash (%s)",
+    async (timing) => {
+      const { sdk, getBySafeTxHash } = makeSafe()
+      const nextHash = `0x${"99".repeat(32)}`
+      const pending = { txStatus: "AWAITING_EXECUTION", txHash: hash }
+      getBySafeTxHash
+        .mockResolvedValueOnce(pending)
+        .mockResolvedValueOnce(pending)
+        .mockResolvedValue({ txStatus: "SUCCESS", txHash: nextHash })
+      const allowance = jest
+        .fn()
+        .mockResolvedValueOnce(false)
+        .mockResolvedValueOnce(timing === "cached")
+        .mockImplementationOnce(() => {
+          if (timing === "in flight") return delayed(true, 1500)
+          if (timing === "same poll") return Promise.resolve(true)
+          return Promise.reject(new Error("RPC unavailable"))
+        })
+        .mockImplementationOnce(async () => {
+          if (timing === "receipt poll") return true
+          throw new Error("RPC unavailable")
+        })
+        .mockResolvedValue(false)
+      const done = expect(
+        waitForApproval({
+          provider: {
+            request: async ({ params }: { params: [string] }) =>
+              params[0] === nextHash ? success : null,
+          },
+          hash: safeHash,
+          safeConnected: true,
+          safeSdk: sdk,
+          isAllowanceSufficient: allowance,
+        }),
+      ).rejects.toMatchObject({ name: "ApprovalAllowanceMismatchError" })
+      await jest.advanceTimersByTimeAsync(21_000)
+      await done
+    },
+  )
+
+  it("restarts the allowance-only grace period after a Safe replacement", async () => {
+    const { sdk, getBySafeTxHash } = makeSafe()
+    const nextHash = `0x${"aa".repeat(32)}`
+    const pending = { txStatus: "AWAITING_EXECUTION", txHash: hash }
+    getBySafeTxHash
+      .mockResolvedValueOnce(pending)
+      .mockResolvedValueOnce(pending)
+      .mockResolvedValue({ txStatus: "SUCCESS", txHash: nextHash })
+    const confirmed = jest.fn()
+    const result = waitForApproval({
+      provider: { request: async () => null },
+      hash: safeHash,
+      safeConnected: true,
+      safeSdk: sdk,
+      isAllowanceSufficient: async () => true,
+      allowanceGraceMs: 2000,
+    })
+    result.then(confirmed)
+    // B arrives at 2s. Its first independent allowance read starts at 3s.
+    await jest.advanceTimersByTimeAsync(4999)
+    expect(confirmed).not.toHaveBeenCalled()
+    await jest.advanceTimersByTimeAsync(1)
+    await expect(result).resolves.toEqual({
+      transactionHash: nextHash,
+      confirmedBy: "allowance",
+    })
+  })
+
+  it("follows an updated Safe execution txHash during approval confirmation", async () => {
+    const { sdk, getBySafeTxHash } = makeSafe()
+    const replacedHash = `0x${"77".repeat(32)}`
+    const onTransactionHash = jest.fn()
+    getBySafeTxHash
+      .mockResolvedValueOnce({ txStatus: "AWAITING_EXECUTION", txHash: hash })
+      .mockResolvedValue({ txStatus: "SUCCESS", txHash: replacedHash })
+    const receipt = jest.fn(async ({ params }: { params?: Array<unknown> }) =>
+      params?.[0] === replacedHash ? success : null,
+    )
+    const done = expect(
+      waitForApproval({
+        provider: { request: receipt },
+        hash: safeHash,
+        isAllowanceSufficient: async () => true,
+        safeConnected: true,
+        safeSdk: sdk,
+        onTransactionHash,
+      }),
+    ).resolves.toMatchObject({
+      confirmedBy: "receipt",
+      transactionHash: replacedHash,
+    })
+    await jest.advanceTimersByTimeAsync(6_000)
+    await done
+    expect(onTransactionHash).toHaveBeenCalledWith(hash)
+    expect(onTransactionHash).toHaveBeenLastCalledWith(replacedHash)
+  })
+
+  it("ignores a reverted receipt for an old Safe txHash when Safe reports a replacement txHash", async () => {
+    const { sdk, getBySafeTxHash } = makeSafe()
+    const replacedHash = `0x${"88".repeat(32)}`
+    const onTransactionHash = jest.fn()
+    getBySafeTxHash
+      .mockResolvedValueOnce({ txStatus: "AWAITING_EXECUTION", txHash: hash })
+      .mockResolvedValue({ txStatus: "SUCCESS", txHash: replacedHash })
+    const receipt = jest.fn(async ({ params }: { params?: Array<unknown> }) =>
+      params?.[0] === replacedHash ? success : { status: "0x0" },
+    )
+    const done = expect(
+      waitForApproval({
+        provider: { request: receipt },
+        hash: safeHash,
+        isAllowanceSufficient: async () => true,
+        safeConnected: true,
+        safeSdk: sdk,
+        onTransactionHash,
+      }),
+    ).resolves.toMatchObject({
+      confirmedBy: "receipt",
+      transactionHash: replacedHash,
+    })
+    await jest.advanceTimersByTimeAsync(9_000)
+    await done
+    expect(onTransactionHash).toHaveBeenLastCalledWith(replacedHash)
+  })
 })
 
 describe("Safe execution", () => {

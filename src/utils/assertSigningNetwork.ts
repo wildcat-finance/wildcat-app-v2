@@ -42,10 +42,12 @@ export function assertSigningNetwork({
   }
 
   if (safeConnected) {
-    if (
-      typeof safeChainId === "number" &&
-      safeChainId !== effectiveExpectedChainId
-    ) {
+    if (typeof safeChainId !== "number") {
+      throw new Error(
+        `Open Wildcat from a Safe on ${expectedName} to continue.`,
+      )
+    }
+    if (safeChainId !== effectiveExpectedChainId) {
       throw new Error(
         `Your Safe is connected to ${formatChainLabel(
           safeChainId,
@@ -55,6 +57,18 @@ export function assertSigningNetwork({
     if (requireSigner && !signer) {
       throw new Error(`Wallet signer is unavailable on ${expectedName}.`)
     }
+    if (
+      requireSigner &&
+      signer &&
+      typeof signer.chainId === "number" &&
+      signer.chainId !== effectiveExpectedChainId
+    ) {
+      throw new Error(
+        `Wallet signer is connected to ${formatChainLabel(
+          signer.chainId,
+        )}. Open Wildcat from a Safe on ${expectedName} to continue.`,
+      )
+    }
     return
   }
 
@@ -62,15 +76,17 @@ export function assertSigningNetwork({
     throw new Error(`Switch your wallet to ${expectedName} to continue.`)
   }
 
-  if (
-    signer &&
-    typeof signer.chainId === "number" &&
-    signer.chainId !== effectiveExpectedChainId
-  ) {
-    throw new Error(
-      `Your wallet is connected to ${formatChainLabel(
-        signer.chainId,
-      )}. Switch your wallet to ${expectedName} to continue.`,
-    )
+  if (signer) {
+    const signerChainId = signer.chainId
+    if (typeof signerChainId !== "number") {
+      throw new Error(`Switch your wallet to ${expectedName} to continue.`)
+    }
+    if (signerChainId !== effectiveExpectedChainId) {
+      throw new Error(
+        `Your wallet is connected to ${formatChainLabel(
+          signerChainId,
+        )}. Switch your wallet to ${expectedName} to continue.`,
+      )
+    }
   }
 }

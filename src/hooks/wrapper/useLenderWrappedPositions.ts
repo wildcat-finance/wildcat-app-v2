@@ -21,6 +21,8 @@ const NO_POSITIONS: WrappedPositions = {}
 
 const REFRESH_INTERVAL = 60_000
 
+const WRAPPER_READ_CONCURRENCY = 6
+
 // Same floor as the market page: dust shares render as 0 and are not a position.
 const DUST_AMOUNT = "0.00001"
 
@@ -73,39 +75,43 @@ export const useLenderWrappedPositions = (
 
       const previous = queryClient.getQueryData<WrappedPositions>(queryKey)
       const positions: WrappedPositions = {}
-      await Promise.all(
-        wrappers.map(async ({ id, tokenWrapper }) => {
-          const market = id.toLowerCase()
-          try {
-            positions[market] = await queryClient.fetchQuery({
-              queryKey: [...queryKey, tokenWrapper.address.toLowerCase()],
-              staleTime: 0,
-              retry: 1,
-              queryFn: async () => {
-                const wrapper = TokenWrapper.fromSubgraphData(
-                  supportedChainId,
-                  provider,
-                  tokenWrapper,
-                )
-                const shares = wrapper.shareToken.getAmount(
-                  await wrapper.shareToken.contract.balanceOf(account),
-                )
-                if (!shares.raw.isZero()) {
-                  const assets = await wrapper.convertToAssets(shares)
-                  if (
-                    assets.gte(wrapper.marketToken.parseAmount(DUST_AMOUNT))
-                  ) {
-                    return assets
+      for (let i = 0; i < wrappers.length; i += WRAPPER_READ_CONCURRENCY) {
+        const batch = wrappers.slice(i, i + WRAPPER_READ_CONCURRENCY)
+        // eslint-disable-next-line no-await-in-loop
+        await Promise.all(
+          batch.map(async ({ id, tokenWrapper }) => {
+            const market = id.toLowerCase()
+            try {
+              positions[market] = await queryClient.fetchQuery({
+                queryKey: [...queryKey, tokenWrapper.address.toLowerCase()],
+                staleTime: 0,
+                retry: 1,
+                queryFn: async () => {
+                  const wrapper = TokenWrapper.fromSubgraphData(
+                    supportedChainId,
+                    provider,
+                    tokenWrapper,
+                  )
+                  const shares = wrapper.shareToken.getAmount(
+                    await wrapper.shareToken.contract.balanceOf(account),
+                  )
+                  if (!shares.raw.isZero()) {
+                    const assets = await wrapper.convertToAssets(shares)
+                    if (
+                      assets.gte(wrapper.marketToken.parseAmount(DUST_AMOUNT))
+                    ) {
+                      return assets
+                    }
                   }
-                }
-                return wrapper.marketToken.getAmount(0)
-              },
-            })
-          } catch {
-            positions[market] = previous?.[market] ?? null
-          }
-        }),
-      )
+                  return wrapper.marketToken.getAmount(0)
+                },
+              })
+            } catch {
+              positions[market] = previous?.[market] ?? null
+            }
+          }),
+        )
+      }
       return positions
     },
     refetchOnMount: false,

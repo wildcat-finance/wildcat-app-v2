@@ -22,6 +22,21 @@ it("starts and ends the penalty APR at the same second as the warning", () => {
   expect(getLiveGracePeriodState(recovering, 101)).toMatchObject(atGrace)
 })
 
+it("does not report penalties when delinquencyFeeBips is zero", () => {
+  const zeroPenalty = { ...market, delinquencyFeeBips: 0, timeDelinquent: 120 }
+  expect(getLiveGracePeriodState(zeroPenalty, 100)).toMatchObject({
+    isIncurringPenalties: false,
+    effectiveLenderAprBips: 1000,
+    timerSeconds: 0,
+  })
+})
+
+it("counts down available grace and shows elapsed time only during penalties", () => {
+  expect(getLiveGracePeriodState(market, 100).timerSeconds).toBe(1)
+  expect(getLiveGracePeriodState(market, 101).timerSeconds).toBe(0)
+  expect(getLiveGracePeriodState(market, 103).timerSeconds).toBe(2)
+})
+
 it("shows consecutive seconds on a multi-day countdown", () => {
   expect(formatCompactDuration(90_156)).toBe("1d 1h 2m 36s")
   expect(formatCompactDuration(90_155)).toBe("1d 1h 2m 35s")
