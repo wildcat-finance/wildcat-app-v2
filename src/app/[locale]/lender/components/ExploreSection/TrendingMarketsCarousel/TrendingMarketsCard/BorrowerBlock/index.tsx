@@ -2,15 +2,23 @@ import * as React from "react"
 
 import { Box, Typography } from "@mui/material"
 import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
+import { useTranslation } from "react-i18next"
 
 import { MarketStatusAndTermChip } from "@/components/@extended/MarketStatusAndTermChip"
 import { BorrowerProfileChip } from "@/components/BorrowerProfileChip"
 import { NetworkIcon } from "@/components/NetworkIcon"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
+import { lh, pxToRem } from "@/theme/units"
+import { formatBps } from "@/utils/formatters"
 import { getMarketStatusChip } from "@/utils/marketStatus"
 
-import { SupplyProgressFillStyle, SupplyProgressTrackStyle } from "../style"
+import {
+  CardChipStyle,
+  CardTextStyle,
+  SupplyProgressFillStyle,
+  SupplyProgressTrackStyle,
+} from "../style"
 
 export type TrendingMarketDetailsProps = {
   marketName: string
@@ -23,41 +31,36 @@ export type TrendingMarketDetailsProps = {
   capacity: string
   status: ReturnType<typeof getMarketStatusChip>
   termLabel: string
-  isMobile: boolean
+  apr: number
 }
 
-const AssetChip = ({
+export const TrendingAssetChip = ({
   asset,
   chainId,
-  isMobile,
+  size = "default",
 }: {
   asset: string
   chainId?: number
-  isMobile: boolean
+  size?: "default" | "value"
 }) => (
-  <Box
-    sx={{
-      width: "fit-content",
-      display: "flex",
-      alignItems: "center",
-      gap: { xs: "2px", md: "4px" },
-      padding: { xs: "0 6px 0 4px", md: "2px 7px 2px 5px" },
-      borderRadius: { xs: "20px", md: "10px" },
-      backgroundColor: { xs: COLORS.blackHaze, md: COLORS.whiteSmoke },
-    }}
-  >
+  <Box sx={{ ...CardChipStyle, ...(size === "value" && { gap: "4px" }) }}>
     {chainId && (
       <NetworkIcon
         chainId={chainId as SupportedChainId}
-        width={isMobile ? 10 : 11}
-        height={isMobile ? 10 : 11}
+        width={10}
+        height={10}
       />
     )}
     <Typography
-      variant="mobText3"
+      variant={size === "value" ? "mobText3" : "text4"}
       sx={{
-        fontSize: { xs: "11px", md: "10px" },
-        lineHeight: { xs: "16px", md: "14px" },
+        ...CardTextStyle,
+        ...(size === "value" && {
+          fontSize: pxToRem(13),
+          lineHeight: lh(20, 13),
+        }),
+        color: COLORS.blackRock,
+        whiteSpace: "nowrap",
       }}
     >
       {asset}
@@ -76,90 +79,104 @@ export const TrendingMarketDetails = ({
   capacity,
   status,
   termLabel,
-  isMobile,
-  // Keeping an explicit block avoids re-indenting this large JSX tree.
-  // eslint-disable-next-line arrow-body-style
+  apr,
 }: TrendingMarketDetailsProps) => {
+  const { t } = useTranslation()
+
   return (
     <Box
       sx={{
         display: "flex",
         flexDirection: "column",
-        gap: { xs: "5px", md: "8px" },
-        margin: { xs: "0 3px", md: 0 },
-        padding: { xs: "14px 3px 8px", md: "16px 0 18px" },
-        borderTop: { xs: `1px solid ${COLORS.iron}`, md: "none" },
+        margin: "0 4px",
+        padding: "12px 2px 8px",
+        borderTop: `1px solid ${COLORS.iron}`,
       }}
     >
-      <MarketStatusAndTermChip
-        status={status}
-        termLabel={termLabel}
-        size={isMobile ? "small" : "default"}
-      />
+      <Box sx={{ display: "flex", overflow: "hidden", paddingBottom: "10px" }}>
+        <MarketStatusAndTermChip
+          status={status}
+          termLabel={termLabel}
+          size="card"
+        />
+      </Box>
 
       <Box
         sx={{
           display: "flex",
           flexDirection: "column",
-          gap: { xs: "6px", md: "8px" },
-          marginTop: { xs: "5px", md: "3px" },
+          gap: "6px",
+          paddingBottom: "8px",
         }}
       >
-        <Typography
-          variant="mobText1"
-          sx={{
-            overflow: "hidden",
-            fontSize: { xs: "14px", md: "13px" },
-            fontWeight: 600,
-            lineHeight: { xs: "20px", md: "18px" },
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {marketName}
-        </Typography>
+        <Box sx={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+          <Typography
+            variant="text2Highlighted"
+            sx={{
+              overflow: "hidden",
+              color: COLORS.blackRock,
+              fontSize: pxToRem(14),
+              lineHeight: lh(20, 14),
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {marketName}
+          </Typography>
+          <Typography
+            variant="text4"
+            sx={{
+              ...CardTextStyle,
+              color: COLORS.blackRock,
+              opacity: 0.8,
+              fontVariantNumeric: "tabular-nums",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {t("trendingMarkets.apr", { apr: formatBps(apr) })}
+          </Typography>
+        </Box>
         <Box
           sx={{
             display: "flex",
-            flexWrap: { xs: "wrap", md: "nowrap" },
+            flexWrap: "wrap",
             alignItems: "center",
-            gap: { xs: "2px", md: "4px" },
+            gap: "4px 2px",
           }}
         >
           <BorrowerProfileChip
             borrower={borrower}
-            size={isMobile ? "tiny" : "small"}
+            size="card"
             href={`${ROUTES.lender.profile}/${borrowerAddress}`}
           />
-          <AssetChip asset={asset} chainId={chainId} isMobile={isMobile} />
+          <TrendingAssetChip asset={asset} chainId={chainId} />
         </Box>
       </Box>
 
       <Box
         sx={{
-          ...SupplyProgressTrackStyle,
-          width: { xs: "auto", md: "100%" },
-          margin: { xs: "11px 2px 0", md: "8px 0 0" },
+          display: "flex",
+          flexDirection: "column",
+          gap: "5px",
+          padding: "6px 2px 0",
         }}
       >
-        <Box
-          sx={{
-            ...SupplyProgressFillStyle,
-            width: `${Math.min(100, Math.max(0, suppliedPct))}%`,
-          }}
-        />
-      </Box>
+        <Box sx={SupplyProgressTrackStyle}>
+          <Box
+            sx={{
+              ...SupplyProgressFillStyle,
+              width: `${Math.min(100, Math.max(0, suppliedPct))}%`,
+            }}
+          />
+        </Box>
 
-      <Typography
-        variant="mobText3"
-        sx={{
-          color: { xs: COLORS.manate, md: COLORS.matteSilver },
-          fontSize: { xs: "11px", md: "10px" },
-          lineHeight: { xs: "16px", md: "14px" },
-        }}
-      >
-        {supplied} {asset} / {capacity} {asset} supplied
-      </Typography>
+        <Typography
+          variant="text4"
+          sx={{ ...CardTextStyle, color: COLORS.manate }}
+        >
+          {supplied} {asset} / {capacity} {asset} supplied
+        </Typography>
+      </Box>
     </Box>
   )
 }

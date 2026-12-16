@@ -97,15 +97,16 @@ export const useGetBorrowerMarkets = (
   args?: SubgraphGetMarketsWithEventsQueryVariables | undefined,
 ) => {
   const { chainId: currentChainId } = useCurrentNetwork()
-  const { isWrongNetwork, provider, signer } = useEthersProvider()
+  const chainId = externalChainId ?? currentChainId
+  const { isWrongNetwork, provider, signer } = useEthersProvider({ chainId })
 
   const signerOrProvider = signer ?? provider
-  const chainId = externalChainId ?? currentChainId
+  const isExplicitLookup = Boolean(borrowerAddress)
 
   return useGetBorrowerMarketsQuery({
     borrowerAddress,
     provider: signerOrProvider,
-    enabled: !!signerOrProvider && !isWrongNetwork,
+    enabled: !!signerOrProvider && (isExplicitLookup || !isWrongNetwork),
     chainId,
     ...args,
   })

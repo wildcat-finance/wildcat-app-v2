@@ -30,6 +30,7 @@ import {
   COMPOSABLE_GRID_RESIZE_THROTTLE_MS,
   ComposableExpansionProvider,
   ComposableRowPanel,
+  ComposableUnavailableState,
 } from "@/components/Destinations"
 import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
 import { MobileMarketList } from "@/components/Mobile/MobileMarketList"
@@ -37,6 +38,7 @@ import { TablePagination } from "@/components/TablePagination"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
 import { EXTERNAL_LINKS } from "@/constants/external-links"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { isDestinationsUnconfirmed } from "@/lib/destinations/freshness"
 import { ROUTES } from "@/routes"
 import { LenderMyMarketsTab } from "@/store/slices/lenderDashboardSlice/lenderDashboardSlice"
 import {
@@ -107,6 +109,9 @@ export const ActiveMarketsTables = ({
       defaultedMarketsOfBorrower,
       isError: isDefaultsError,
     },
+    hasPosition,
+    getLoan,
+    hasUnavailableWrappedPositions,
   } = useLenderMarketsContext()
   const isDefaultedTab = tab === LenderMyMarketsTab.DEFAULTED
 
@@ -131,7 +136,7 @@ export const ActiveMarketsTables = ({
 
   const rows: GridRowsProp<ActiveMarketsTableModel> = marketAccounts.map(
     (account) => {
-      const { market, marketBalance, hasEverInteracted } = account
+      const { market } = account
       const {
         address,
         borrower: borrowerAddress,
@@ -164,11 +169,11 @@ export const ActiveMarketsTables = ({
         asset: underlyingToken.symbol,
         apr: annualInterestBips,
         withdrawalBatchDuration,
-        loan: marketBalance,
+        loan: getLoan(account),
         debt: getMarketTotalDebt(market),
         capacity: maxTotalSupply,
         capacityLeft: maxTotalSupply.sub(totalSupply),
-        hasEverInteracted,
+        hasPosition: hasPosition(account),
         chainId,
         destinationsCount:
           destinationsByMarket[address.toLowerCase()]?.length ?? 0,
@@ -177,20 +182,30 @@ export const ActiveMarketsTables = ({
     },
   )
 
-  const depositedMarkets = rows.filter((market) => market.hasEverInteracted)
-  const nonDepositedMarkets = rows.filter((market) => !market.hasEverInteracted)
+  const depositedMarkets = rows.filter((market) => market.hasPosition)
+  const nonDepositedMarkets = rows.filter(
+    (market) => market.hasPosition === false,
+  )
 
-  let tabRows = depositedMarkets
+  let matchingRows = depositedMarkets
   let tabLabel = t("dashboard.markets.tables.borrower.active.deposited")
   if (tab === LenderMyMarketsTab.NON_DEPOSITED) {
-    tabRows = nonDepositedMarkets
+    matchingRows = nonDepositedMarkets
     tabLabel = t("dashboard.markets.tables.borrower.active.nonDeposited")
   } else if (isDefaultedTab) {
-    tabRows = [...rows]
+    matchingRows = [...rows]
     tabLabel = t("defaultedMarkets.tab")
   }
+  const tabRows = composableOnly
+    ? matchingRows.filter((row) => row.destinationsCount > 0)
+    : matchingRows
+  const composableUnavailable =
+    composableOnly &&
+    tabRows.length === 0 &&
+    matchingRows.length > 0 &&
+    isDestinationsUnconfirmed(destinations)
 
-  const showComposableColumn = destinations.showDestinations && !isDefaultedTab
+  const showComposableColumn = !isDefaultedTab
 
   const actionColumnWidth = isDefaultedTab ? 135 : ACTION_COLUMN_WIDTH
 
@@ -268,7 +283,7 @@ export const ActiveMarketsTables = ({
     {
       field: "term",
       headerName: t("dashboard.markets.tables.header.term"),
-      minWidth: 100,
+      minWidth: 120,
       flex: 1,
       headerAlign: "left",
       align: "left",
@@ -284,7 +299,7 @@ export const ActiveMarketsTables = ({
     {
       field: "apr",
       headerName: t("dashboard.markets.tables.header.apr"),
-      minWidth: 100,
+      minWidth: 64,
       flex: 1,
       headerAlign: "right",
       align: "right",
@@ -397,7 +412,7 @@ export const ActiveMarketsTables = ({
                 fractionDigits: 2,
                 compact: true,
               })
-            : "0"}
+            : "—"}
         </Box>
       ),
     },
@@ -426,9 +441,7 @@ export const ActiveMarketsTables = ({
       sortable: false,
       field: "button",
       headerName: "",
-      ...(isDefaultedTab || showComposableColumn
-        ? { width: actionColumnWidth }
-        : { minWidth: 100, flex: 1 }),
+      width: actionColumnWidth,
       headerAlign: "right",
       align: "right",
       renderCell: () => (
@@ -474,10 +487,7 @@ export const ActiveMarketsTables = ({
   let noMarketsSubtitle: string | undefined = t(
     "dashboard.markets.noMarkets.active.lenderSubtitle",
   )
-  if (composableOnly) {
-    noMarketsTitle = t("destinations.noComposableMarkets")
-    noMarketsSubtitle = undefined
-  } else if (isDefaultedTab && isDefaultsError) {
+  if (isDefaultedTab && isDefaultsError) {
     noMarketsTitle = t("defaultedMarkets.unavailable.title")
     noMarketsSubtitle = t("defaultedMarkets.unavailable.subtitle")
   } else if (isDefaultedTab) {
@@ -502,6 +512,10 @@ export const ActiveMarketsTables = ({
     mobileHeader
   )
 
+  if (!isLoading && hasUnavailableWrappedPositions && !tabRows.length) {
+    return isMobile ? mobileListHeader ?? null : null
+  }
+
   if (isMobile)
     return (
       <MobileMarketList
@@ -519,10 +533,18 @@ export const ActiveMarketsTables = ({
           withdrawalCycleFilter?.map((cycle) => cycle.id),
           composableOnly,
         ])}
-        emptyTitle={
-          composableOnly || showDefaultedEmpty ? noMarketsTitle : undefined
-        }
+        emptyTitle={showDefaultedEmpty ? noMarketsTitle : undefined}
         emptySubtitle={showDefaultedEmpty ? noMarketsSubtitle : undefined}
+        emptyState={
+          composableUnavailable ? (
+            <ComposableUnavailableState
+              compact
+              onRetry={destinations.refetch}
+              retrying={destinations.isFetching}
+              sx={{ padding: "24px 12px" }}
+            />
+          ) : undefined
+        }
       />
     )
 
@@ -554,7 +576,17 @@ export const ActiveMarketsTables = ({
           nameFilter={filters.nameFilter}
           assetFilter={filters.assetFilter}
           statusFilter={filters.statusFilter}
+          composableFilter={composableOnly}
           showNoFilteredMarkets
+          emptyState={
+            composableUnavailable ? (
+              <ComposableUnavailableState
+                onRetry={destinations.refetch}
+                retrying={destinations.isFetching}
+                sx={{ padding: "24px 16px 12px" }}
+              />
+            ) : undefined
+          }
         >
           <DataGrid
             disableVirtualization

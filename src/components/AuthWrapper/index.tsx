@@ -49,16 +49,19 @@ export default function AuthWrapper({
   title,
   children,
   requiresAdmin,
+  chainId: chainIdOverride,
 }: {
   buttonText?: string
   title?: string
   children: React.ReactNode | React.ReactNode[]
   requiresAdmin?: boolean
+  chainId?: number
 }) {
   const { address } = useAccount()
-  const { chainId } = useSelectedNetwork()
-  const token = useAuthToken()
-  const { mutate: login } = useLogin()
+  const selectedNetwork = useSelectedNetwork()
+  const effectiveChainId = chainIdOverride ?? selectedNetwork.chainId
+  const token = useAuthToken(effectiveChainId)
+  const { mutate: login } = useLogin(effectiveChainId)
   const [isMounted, setIsMounted] = useState(false)
 
   useEffect(() => {
@@ -77,6 +80,7 @@ export default function AuthWrapper({
     }
     return <Typography variant="h6">Connect your wallet to continue</Typography>
   }
+
   // If no token, give user button to login
   if (!token) {
     if (title) {
@@ -108,7 +112,7 @@ export default function AuthWrapper({
     )
   }
   // If token, but not admin and requiresAdmin, give user error
-  if (requiresAdmin && (!token.isAdmin || token.chainId !== chainId)) {
+  if (requiresAdmin && (!token.isAdmin || token.chainId !== effectiveChainId)) {
     if (title) {
       return (
         <PanelFallback

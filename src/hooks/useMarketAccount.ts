@@ -163,7 +163,7 @@ export function useMarketAccountQuery({
 
 export const useMarketAccount = (market: Market | undefined) => {
   const { address } = useAccount()
-  const { signer, provider, isWrongNetwork } = useEthersProvider({
+  const { signer, provider } = useEthersProvider({
     chainId: market?.chainId,
   })
   const signerOrProvider = signer ?? provider
@@ -172,6 +172,6 @@ export const useMarketAccount = (market: Market | undefined) => {
     market,
     account: address ?? constants.AddressZero,
     provider: signerOrProvider,
-    enabled: !!market && !!signerOrProvider && !isWrongNetwork,
+    enabled: !!market && !!signerOrProvider,
   })
 }

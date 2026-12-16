@@ -36,15 +36,34 @@ globalThis.ResizeObserver ??= function ResizeObserverStub() {
 } as unknown as typeof ResizeObserver
 
 const mockAddress = "0x0000000000000000000000000000000000000011"
+const mockReceipts = new Map<string, { status: string }>()
+let approveTx: jest.Mock
+const tokenInterface = new utils.Interface([
+  "function approve(address spender, uint256 amount)",
+])
 const mockSigner = {
   _isSigner: true,
   chainId: 1,
   getAddress: jest.fn(async () => mockAddress),
+  sendUncheckedTransaction: ({ data }: { data: string }) => {
+    const [spender, amount] = tokenInterface.decodeFunctionData("approve", data)
+    return approveTx(spender, amount)
+  },
+  provider: {
+    send: async (method: string, params: unknown[]) =>
+      method === "eth_getTransactionReceipt"
+        ? mockReceipts.get(String(params[0])) ?? null
+        : null,
+  },
 }
 let mockConnectedAddress = mockAddress
 let mockMobile = false
 let mockSafeConnected = false
 const mockSafeSend = jest.fn()
+const mockSafeStatus = jest.fn(async () => ({
+  txStatus: "SUCCESS",
+  txHash: "0xsafe" as string | null,
+}))
 
 jest.mock("viem", () => ({
   getAddress: (value: string) => value,
@@ -67,10 +86,13 @@ jest.mock("@safe-global/safe-apps-react-sdk", () => ({
     sdk: {
       txs: {
         send: (...args: unknown[]) => mockSafeSend(...args),
-        getBySafeTxHash: async () => ({ txHash: "0xsafe" }),
+        getBySafeTxHash: mockSafeStatus,
       },
       eth: {
-        getTransactionReceipt: async () => ({ transactionHash: "0xsafe" }),
+        getTransactionReceipt: async () => ({
+          transactionHash: "0xsafe",
+          status: "0x1",
+        }),
       },
     },
   }),
@@ -145,13 +167,10 @@ let client: QueryClient
 let token: Token
 let market: Market
 let account: MarketAccount
-let approveTx: jest.Mock
 let depositTx: jest.Mock
 let exactDepositTx: jest.Mock
 let cappedDepositTx: jest.Mock
-const tokenInterface = new utils.Interface([
-  "function approve(address spender, uint256 amount)",
-])
+
 const marketInterface = new utils.Interface([
   "function deposit(uint256 amount)",
   "function depositUpTo(uint256 amount)",
@@ -178,15 +197,14 @@ function setup({
     false,
     mockSigner as unknown as Signer,
   )
-  approveTx = jest.fn(async (_spender, raw) => ({
-    hash: "0xapprove",
-    wait: async () => {
-      account.underlyingApproval = BigNumber.from(raw)
-      return { status: 1 }
-    },
-  }))
+  mockReceipts.clear()
+  approveTx = jest.fn(async (_spender, raw) => {
+    account.underlyingApproval = BigNumber.from(raw)
+    mockReceipts.set("0xapprove", { status: "0x1" })
+    return "0xapprove"
+  })
   Reflect.set(token, "_contract", {
-    approve: approveTx,
+    allowance: async () => account.underlyingApproval,
     interface: tokenInterface,
   })
   market = new Market({
@@ -373,24 +391,22 @@ it("freezes the chosen amount while approving and synchronizes after approval", 
   mount({ allowance: "0" })
   max()
   let finish: () => void = () => undefined
-  approveTx.mockImplementationOnce(async () => ({
-    hash: "0xapprove",
-    wait: () =>
-      new Promise((resolve) => {
-        finish = () => {
-          account.underlyingApproval = token.parseAmount("100.123456").raw
-          resolve({ status: 1 })
-        }
-      }),
-  }))
+  approveTx.mockImplementationOnce(async () => {
+    finish = () => {
+      account.underlyingApproval = token.parseAmount("100.123456").raw
+      mockReceipts.set("0xapprove", { status: "0x1" })
+    }
+    return "0xapprove"
+  })
   fireEvent.click(screen.getByRole("button", { name: "Approve" }))
   await waitFor(() => expect(approveTx).toHaveBeenCalledTimes(1))
   setMaximum("50.123456")
   expect(input().value).toBe("100.12345")
   expect(screen.getByRole("button", { name: "Max" })).toBeDisabled()
   await act(async () => finish())
-  await drain()
-  expect(input().value).toBe("50.12345")
+  await waitFor(() => expect(input().value).toBe("50.12345"), {
+    timeout: 3000,
+  })
 })
 it("blocks a Max value below the minimum deposit", async () => {
   mount()
@@ -506,12 +522,14 @@ it.each(["account", "market"])(
 )
 
 it("uses depositUpTo for a Safe with sufficient allowance", async () => {
+  mockSafeSend.mockResolvedValueOnce({ safeTxHash: "0xsafe" })
   mount({ safe: true })
   max()
   submit()
-  await waitFor(() => expect(cappedDepositTx).toHaveBeenCalledTimes(1))
-  expect(exactDepositTx).not.toHaveBeenCalled()
-  expect(mockSafeSend).not.toHaveBeenCalled()
+  await waitFor(() => expect(mockSafeSend).toHaveBeenCalledTimes(1))
+  const [{ txs }] = mockSafeSend.mock.calls[0]
+  expect(txs).toHaveLength(1)
+  expect(marketInterface.parseTransaction(txs[0]).name).toBe("depositUpTo")
 })
 
 it("keeps a manually entered Safe deposit exact", async () => {
@@ -522,6 +540,16 @@ it("keeps a manually entered Safe deposit exact", async () => {
   await waitFor(() => expect(mockSafeSend).toHaveBeenCalledTimes(1))
   const { txs } = mockSafeSend.mock.calls[0][0]
   expect(marketInterface.parseTransaction(txs[1]).name).toBe("deposit")
+})
+
+it("offers retry when the Safe cancels an approval and deposit", async () => {
+  mockSafeSend.mockResolvedValueOnce({ safeTxHash: "0xsafe" })
+  mockSafeStatus.mockResolvedValueOnce({ txStatus: "CANCELLED", txHash: null })
+  mount({ safe: true, allowance: "0" })
+  max()
+  submit()
+  expect(await screen.findByRole("button", { name: "Try again" })).toBeEnabled()
+  expect(mockSafeSend).toHaveBeenCalledTimes(1)
 })
 
 it("resets a USDT-like Safe allowance before approving the capped amount", async () => {

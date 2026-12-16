@@ -3,7 +3,6 @@ import { useCallback, useMemo } from "react"
 import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
 
 import { BlockExplorerBaseUrl, getBlockExplorerBaseUrl } from "@/config/network"
-import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 
 const normalizeBaseUrl = (url: string) => url.replace(/\/+$/, "")
@@ -20,7 +19,6 @@ export const useBlockExplorer = (options?: UseBlockExplorerOptions) => {
 
   const { blockExplorerUrl: selectedExplorerUrl, chainId: targetChainId } =
     useSelectedNetwork()
-  const { explorerUrl, chainId: connectedChainId } = useCurrentNetwork()
 
   const baseUrl = useMemo(() => {
     if (overrideChainId) {
@@ -33,36 +31,16 @@ export const useBlockExplorer = (options?: UseBlockExplorerOptions) => {
       ? normalizeBaseUrl(selectedExplorerUrl)
       : undefined
 
-    const chainFromConnection = connectedChainId
-      ? getBlockExplorerBaseUrl(connectedChainId as SupportedChainId)
-      : undefined
-
-    const normalizedConnection = chainFromConnection
-      ? normalizeBaseUrl(chainFromConnection)
-      : undefined
-
-    const normalizedExplorerUrl = explorerUrl
-      ? normalizeBaseUrl(explorerUrl)
-      : undefined
-
     const fallbackTarget = targetChainId
       ? normalizeBaseUrl(getBlockExplorerBaseUrl(targetChainId))
       : undefined
 
     return (
-      normalizedExplorerUrl ??
-      normalizedConnection ??
       normalizedSelected ??
       fallbackTarget ??
       normalizeBaseUrl(BlockExplorerBaseUrl)
     )
-  }, [
-    overrideChainId,
-    selectedExplorerUrl,
-    explorerUrl,
-    connectedChainId,
-    targetChainId,
-  ])
+  }, [overrideChainId, selectedExplorerUrl, targetChainId])
 
   const build = useCallback(
     (path: string) => buildUrl(baseUrl, path),

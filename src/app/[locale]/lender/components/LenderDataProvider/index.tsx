@@ -1,8 +1,8 @@
 "use client"
 
-import { ReactNode, useEffect, useMemo } from "react"
+import { ReactNode, useCallback, useEffect, useMemo } from "react"
 
-import { LenderRole } from "@wildcatfi/wildcat-sdk"
+import { LenderRole, MarketAccount } from "@wildcatfi/wildcat-sdk"
 
 import { useBorrowerNames } from "@/app/[locale]/borrower/hooks/useBorrowerNames"
 import { LenderMarketsContext } from "@/app/[locale]/lender/context"
@@ -10,15 +10,22 @@ import { useLenderPolicyMarkets } from "@/app/[locale]/lender/hooks/useLenderPol
 import { useLendersMarkets } from "@/app/[locale]/lender/hooks/useLendersMarkets"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
+import { useEthersProvider } from "@/hooks/useEthersSigner"
+import { useLenderWrappedPositions } from "@/hooks/wrapper/useLenderWrappedPositions"
 import { useAppDispatch } from "@/store/hooks"
-import { setLendersSectionAmount } from "@/store/slices/lenderDashboardAmountSlice/lenderDashboardAmountsSlice"
+import {
+  setLendersSectionAmount,
+  setHasCompleteWrapperBalances,
+} from "@/store/slices/lenderDashboardAmountSlice/lenderDashboardAmountsSlice"
 import { EXCLUDED_MARKETS } from "@/utils/constants"
+import { getLenderLoan, hasLenderPosition } from "@/utils/lenderPositions"
 
 import { getAllMarketsAmounts } from "./allMarketsAmounts"
 
 export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
   const dispatch = useAppDispatch()
-  const { isWrongNetwork } = useCurrentNetwork()
+  const { isWrongNetwork, targetChainId } = useCurrentNetwork()
+  const { address } = useEthersProvider()
 
   const {
     data: marketAccounts,
@@ -40,6 +47,25 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
   const { policyMarkets, isPolicyMarketsLoading } =
     useLenderPolicyMarkets(marketAccounts)
 
+  const {
+    positions: wrappedPositions,
+    isLoading: isWrappedPositionsLoading,
+    hasUnavailablePositions: hasUnavailableWrappedPositions,
+  } = useLenderWrappedPositions(
+    isWrongNetwork ? undefined : targetChainId,
+    address,
+  )
+
+  const hasPosition = useCallback(
+    (account: MarketAccount) => hasLenderPosition(account, wrappedPositions),
+    [wrappedPositions],
+  )
+
+  const getLoan = useCallback(
+    (account: MarketAccount) => getLenderLoan(account, wrappedPositions),
+    [wrappedPositions],
+  )
+
   const lenderMarkets = useMemo(
     () =>
       marketAccounts
@@ -49,8 +75,8 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
             account.isAuthorizedOnController ||
             account.role !== LenderRole.Null,
         )
-        .filter((account) => account.hasEverInteracted),
-    [marketAccounts],
+        .filter(hasPosition),
+    [marketAccounts, hasPosition],
   )
 
   const othersMarkets = useMemo(
@@ -62,8 +88,8 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
             account.isAuthorizedOnController ||
             account.role !== LenderRole.Null,
         )
-        .filter((account) => !account.hasEverInteracted),
-    [marketAccounts],
+        .filter((account) => hasPosition(account) === false),
+    [marketAccounts, hasPosition],
   )
 
   const policyOnlyMarkets = useMemo(
@@ -78,9 +104,7 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
     () =>
       lenderMarkets.filter(
         (market) =>
-          !market.market.isClosed &&
-          market.hasEverInteracted &&
-          !isDefaulted(market.market.address),
+          !market.market.isClosed && !isDefaulted(market.market.address),
       ).length,
     [lenderMarkets, isDefaulted],
   )
@@ -98,9 +122,7 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
     () =>
       lenderMarkets.filter(
         (market) =>
-          market.market.isClosed &&
-          market.hasEverInteracted &&
-          !isDefaulted(market.market.address),
+          market.market.isClosed && !isDefaulted(market.market.address),
       ).length,
     [lenderMarkets, isDefaulted],
   )
@@ -133,6 +155,12 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
   )
 
   useEffect(() => {
+    dispatch(
+      setHasCompleteWrapperBalances(
+        !isWrappedPositionsLoading && !hasUnavailableWrappedPositions,
+      ),
+    )
+    if (isWrappedPositionsLoading) return
     dispatch(
       setLendersSectionAmount({
         name: "deposited",
@@ -209,6 +237,8 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
     terminatedOtherAmount,
     defaultedOtherAmount,
     isWrongNetwork,
+    isWrappedPositionsLoading,
+    hasUnavailableWrappedPositions,
     dispatch,
   ])
 
@@ -242,6 +272,10 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
       policyMarkets,
       isPolicyMarketsLoading,
       defaults,
+      isWrappedPositionsLoading,
+      hasUnavailableWrappedPositions,
+      hasPosition,
+      getLoan,
     }),
     [
       marketAccounts,
@@ -253,6 +287,10 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
       policyMarkets,
       isPolicyMarketsLoading,
       defaults,
+      isWrappedPositionsLoading,
+      hasUnavailableWrappedPositions,
+      hasPosition,
+      getLoan,
     ],
   )
 

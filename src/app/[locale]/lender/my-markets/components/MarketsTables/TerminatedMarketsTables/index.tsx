@@ -23,12 +23,14 @@ import {
   COMPOSABLE_GRID_RESIZE_THROTTLE_MS,
   ComposableExpansionProvider,
   ComposableRowPanel,
+  ComposableUnavailableState,
 } from "@/components/Destinations"
 import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
 import { MobileMarketList } from "@/components/Mobile/MobileMarketList"
 import { TablePagination } from "@/components/TablePagination"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { isDestinationsUnconfirmed } from "@/lib/destinations/freshness"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
 import { statusComparator, tokenAmountComparator } from "@/utils/comparators"
@@ -90,6 +92,9 @@ export const TerminatedMarketsTables = ({
   const { markets: destinationsByMarket } = destinations
   const {
     defaults: { isDefaulted, defaultedMarketsOfBorrower },
+    hasPosition,
+    getLoan,
+    hasUnavailableWrappedPositions,
   } = useLenderMarketsContext()
 
   const [paginationModel, setPaginationModel] = React.useState({
@@ -112,7 +117,7 @@ export const TerminatedMarketsTables = ({
 
   const rows: GridRowsProp<TerminatedMarketsTableModel> = marketAccounts.map(
     (account) => {
-      const { market, marketBalance } = account
+      const { market } = account
       const {
         address,
         borrower: borrowerAddress,
@@ -144,10 +149,10 @@ export const TerminatedMarketsTables = ({
         asset: underlyingToken.symbol,
         apr: annualInterestBips,
         withdrawalBatchDuration,
-        loan: marketBalance,
+        loan: getLoan(account),
         debt: getMarketTotalDebt(market),
         capacity: maxTotalSupply,
-        hasEverInteracted: account.hasEverInteracted,
+        hasPosition: hasPosition(account),
         chainId,
         destinationsCount:
           destinationsByMarket[address.toLowerCase()]?.length ?? 0,
@@ -156,12 +161,18 @@ export const TerminatedMarketsTables = ({
     },
   )
 
-  const prevActive = rows.filter((market) => market.hasEverInteracted)
-  const neverActive = rows.filter((market) => !market.hasEverInteracted)
+  const prevActive = rows.filter((market) => market.hasPosition)
+  const neverActive = rows.filter((market) => market.hasPosition === false)
 
-  const terminatedRows = [...prevActive, ...neverActive]
-
-  const showComposableColumn = destinations.showDestinations
+  const matchingRows = [...prevActive, ...neverActive]
+  const terminatedRows = composableOnly
+    ? matchingRows.filter((row) => row.destinationsCount > 0)
+    : matchingRows
+  const composableUnavailable =
+    composableOnly &&
+    terminatedRows.length === 0 &&
+    matchingRows.length > 0 &&
+    isDestinationsUnconfirmed(destinations)
 
   const columns: TypeSafeColDef<TerminatedMarketsTableModel>[] = [
     {
@@ -181,10 +192,10 @@ export const TerminatedMarketsTables = ({
             alignItems: "flex-start",
             gap: "6px",
             minWidth: 0,
-            borderLeft: params.row.loan.gt(0)
+            borderLeft: params.row.loan?.gt(0)
               ? `2px solid ${COLORS.carminePink}`
               : "none",
-            paddingLeft: params.row.loan.gt(0) ? "10px" : 0,
+            paddingLeft: params.row.loan?.gt(0) ? "10px" : 0,
           }}
         >
           <Typography
@@ -292,7 +303,7 @@ export const TerminatedMarketsTables = ({
                 fractionDigits: 2,
                 compact: true,
               })
-            : "0"}
+            : "—"}
         </Box>
       ),
     },
@@ -309,27 +320,23 @@ export const TerminatedMarketsTables = ({
         </Box>
       ),
     },
-    ...(showComposableColumn
-      ? [
-          {
-            field: "destinationsCount",
-            headerName: t("destinations.column"),
-            minWidth: 128,
-            flex: 1,
-            headerAlign: "right",
-            align: "right",
-            sortable: true,
-            renderCell: (
-              params: GridRenderCellParams<TerminatedMarketsTableModel, number>,
-            ) => (
-              <ComposableChipCell
-                rowId={params.row.id}
-                count={params.row.destinationsCount}
-              />
-            ),
-          } satisfies TypeSafeColDef<TerminatedMarketsTableModel>,
-        ]
-      : []),
+    {
+      field: "destinationsCount",
+      headerName: t("destinations.column"),
+      minWidth: 128,
+      flex: 1,
+      headerAlign: "right",
+      align: "right",
+      sortable: true,
+      renderCell: (
+        params: GridRenderCellParams<TerminatedMarketsTableModel, number>,
+      ) => (
+        <ComposableChipCell
+          rowId={params.row.id}
+          count={params.row.destinationsCount}
+        />
+      ),
+    } satisfies TypeSafeColDef<TerminatedMarketsTableModel>,
     {
       sortable: false,
       field: "button",
@@ -344,7 +351,7 @@ export const TerminatedMarketsTables = ({
             size="small"
             variant="contained"
             color="secondary"
-            disabled={!params.row.hasEverInteracted}
+            disabled={!params.row.hasPosition}
             onClick={(e: React.MouseEvent) => e.stopPropagation()}
           >
             Withdraw
@@ -355,6 +362,10 @@ export const TerminatedMarketsTables = ({
   ]
 
   const gridMinWidth = getGridMinWidth(columns, 2 * DATA_GRID_SIDE_PADDING)
+
+  if (!isLoading && hasUnavailableWrappedPositions && !terminatedRows.length) {
+    return isMobile ? mobileHeader ?? null : null
+  }
 
   if (isMobile)
     return (
@@ -370,8 +381,15 @@ export const TerminatedMarketsTables = ({
           withdrawalCycleFilter?.map((cycle) => cycle.id),
           composableOnly,
         ])}
-        emptyTitle={
-          composableOnly ? t("destinations.noComposableMarkets") : undefined
+        emptyState={
+          composableUnavailable ? (
+            <ComposableUnavailableState
+              compact
+              onRetry={destinations.refetch}
+              retrying={destinations.isFetching}
+              sx={{ padding: "24px 12px" }}
+            />
+          ) : undefined
         }
       />
     )
@@ -400,16 +418,18 @@ export const TerminatedMarketsTables = ({
           nameFilter={filters.nameFilter}
           assetFilter={filters.assetFilter}
           statusFilter={filters.statusFilter}
+          composableFilter={composableOnly}
           showNoFilteredMarkets
-          noMarketsTitle={
-            composableOnly
-              ? t("destinations.noComposableMarkets")
-              : t("dashboard.markets.noMarkets.closed.title")
-          }
-          noMarketsSubtitle={
-            composableOnly
-              ? undefined
-              : t("dashboard.markets.noMarkets.closed.subtitle")
+          noMarketsTitle={t("dashboard.markets.noMarkets.closed.title")}
+          noMarketsSubtitle={t("dashboard.markets.noMarkets.closed.subtitle")}
+          emptyState={
+            composableUnavailable ? (
+              <ComposableUnavailableState
+                onRetry={destinations.refetch}
+                retrying={destinations.isFetching}
+                sx={{ padding: "24px 16px 12px" }}
+              />
+            ) : undefined
           }
         >
           <DataGrid

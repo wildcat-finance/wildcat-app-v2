@@ -44,7 +44,7 @@ jest.mock("@/hooks/destinations/useDestinations", () => ({
     refreshFailed: false,
     stalePlatforms: [],
     isPending: false,
-    showDestinations: false,
+    isSettled: true,
   }),
 }))
 jest.mock("./TrendingMarketsCard", () => ({
@@ -131,6 +131,10 @@ const makeLenderMarketsContext = (
     isDefaultedForDisplay: () => false,
     defaultedMarketsOfBorrower: () => [],
   },
+  isWrappedPositionsLoading: false,
+  hasUnavailableWrappedPositions: false,
+  hasPosition: (account) => account.hasEverInteracted,
+  getLoan: (account) => account.marketBalance,
 })
 
 describe("TrendingMarketsCarousel", () => {

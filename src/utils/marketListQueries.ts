@@ -18,6 +18,9 @@ export const invalidateMarketListQueries = ({
     queryKey: QueryKeys.Lender.GET_LENDER_ACCOUNTS.PREFIX(chainId),
   })
   client.invalidateQueries({
+    queryKey: QueryKeys.Wrapper.GET_LENDER_POSITIONS(chainId),
+  })
+  client.invalidateQueries({
     queryKey: QueryKeys.Borrower.GET_OWN_MARKETS(chainId),
   })
   client.invalidateQueries({

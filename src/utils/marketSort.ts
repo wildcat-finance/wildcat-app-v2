@@ -1,6 +1,7 @@
 import { MarketAccount } from "@wildcatfi/wildcat-sdk"
 
 import { tokenAmountComparator } from "@/utils/comparators"
+import { getMarketTotalDebtUsd } from "@/utils/marketDebt"
 
 export type MarketAccountComparator = (
   a: MarketAccount,
@@ -47,3 +48,17 @@ export const compareByShortestCycle = compareChain(
 )
 
 export const compareByCurrentAprBestInMarket = compareByHighestYield
+
+export const compareByMostFunded = (
+  usdPrices: Record<string, number> | undefined,
+): MarketAccountComparator => {
+  const byFundedDesc: MarketAccountComparator = (a, b) => {
+    const usdA = getMarketTotalDebtUsd(a.market, usdPrices)
+    const usdB = getMarketTotalDebtUsd(b.market, usdPrices)
+    if (usdA !== undefined && usdB !== undefined) return usdB - usdA
+    if (usdA !== undefined) return -1
+    if (usdB !== undefined) return 1
+    return tokenAmountComparator(b.market.totalSupply, a.market.totalSupply)
+  }
+  return compareChain(byFundedDesc, byMarketAddressAsc)
+}

@@ -75,7 +75,13 @@ export const LenderNavSidebar = () => {
     terminatedOtherAmount +
     defaultedOtherAmount
 
-  const countsReady = !isDefaultsLoading && myMarketsCount + allMarketsCount > 0
+  const hasCompleteWrapperBalances = useAppSelector(
+    (state) => state.lenderDashboardAmounts.hasCompleteWrapperBalances,
+  )
+  const countsReady =
+    hasCompleteWrapperBalances &&
+    !isDefaultsLoading &&
+    myMarketsCount + allMarketsCount > 0
   const count = (amount: number) => (countsReady ? amount : undefined)
   const defaultedCount = (amount: number) =>
     isDefaultsLoading || isDefaultsError ? undefined : count(amount)

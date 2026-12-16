@@ -1,9 +1,16 @@
-import { MarketAccount, TokenAmount } from "@wildcatfi/wildcat-sdk"
+import {
+  MarketAccount,
+  TokenAmount,
+  minTokenAmount,
+} from "@wildcatfi/wildcat-sdk"
 import { BigNumber } from "ethers"
 import { formatEther } from "ethers/lib/utils"
+import { useAccount } from "wagmi"
 
 import { MARKET_BAR_DATA } from "@/app/[locale]/lender/market/[address]/components/BarCharts/CapacityBarChart/constants"
 import { MarketBarChartItem } from "@/components/BarChart/BarItem/interface"
+import { useLenderWrappedPositions } from "@/hooks/wrapper/useLenderWrappedPositions"
+import { getLenderLoan } from "@/utils/lenderPositions"
 
 const ONE_HUNDRED_E18 = BigNumber.from(10).pow(20)
 const getPercentageTokenAmount = (total: TokenAmount, amount: TokenAmount) =>
@@ -26,6 +33,11 @@ export const useGenerateCapacityBarData = (
   } = {}
   const { market } = account
   const asset = market.underlyingToken.symbol
+
+  const { address } = useAccount()
+  const { positions } = useLenderWrappedPositions(market.chainId, address)
+  const lenderLoan = getLenderLoan(account, positions)
+  const myLoan = lenderLoan && minTokenAmount(lenderLoan, market.totalSupply)
 
   const total = market.maxTotalSupply
 
@@ -60,19 +72,16 @@ export const useGenerateCapacityBarData = (
     }
   }
 
-  // Always display "my loan" and "other loans" if either is non-zero
-  setBarData("myLoan", account.marketBalance, market.totalSupply.gt(0))
-  setBarData(
-    "otherLoans",
-    market.totalSupply.sub(account.marketBalance),
-    market.totalSupply.gt(0),
-  )
+  if (myLoan) {
+    setBarData("myLoan", myLoan, market.totalSupply.gt(0))
+    setBarData(
+      "otherLoans",
+      market.totalSupply.satsub(myLoan),
+      market.totalSupply.gt(0),
+    )
+  }
   setBarData("availableToLend", market.maximumDeposit, true)
-  setBarData(
-    "loaned",
-    market.totalSupply.sub(account.marketBalance),
-    market.totalSupply.gt(0),
-  )
+  setBarData("loaned", market.totalSupply, market.totalSupply.gt(0))
 
   return barData
 }

@@ -19,6 +19,7 @@ import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersProvider } from "@/hooks/useEthersSigner"
 import { useScreenedSafeAppsSDK as useSafeAppsSDK } from "@/hooks/useScreenedSafeAppsSDK"
+import { assertSigningNetwork } from "@/utils/assertSigningNetwork"
 import { SDK_ERRORS_MAPPING } from "@/utils/errors"
 import { invalidateMarketListQueries } from "@/utils/marketListQueries"
 
@@ -150,6 +151,9 @@ export const useWithdrawFlow = ({
       queryKey: QueryKeys.Markets.GET_MARKET(chainId, marketAddress),
     })
     client.invalidateQueries({
+      queryKey: QueryKeys.Markets.GET_MARKET_RECORDS(chainId, marketAddress),
+    })
+    client.invalidateQueries({
       queryKey: QueryKeys.Markets.GET_MARKET_ACCOUNT.PREFIX(
         chainId,
         marketAddress,
@@ -201,13 +205,22 @@ export const useWithdrawFlow = ({
 
   const assertReady = useCallback(() => {
     if (!address) throw new Error("No account")
-    if (market.chainId !== targetChainId) {
-      throw new Error(
-        `Market chainId does not match target chainId:` +
-          ` Market ${market.chainId}, Target ${targetChainId}`,
-      )
-    }
-  }, [address, market.chainId, targetChainId])
+    assertSigningNetwork({
+      targetChainId,
+      expectedChainId: market.chainId,
+      signer,
+      safeConnected,
+      safeChainId: safe?.chainId,
+      requireSigner: !safeConnected,
+    })
+  }, [
+    address,
+    market.chainId,
+    safe?.chainId,
+    safeConnected,
+    signer,
+    targetChainId,
+  ])
 
   /**
    * The queue leg can become impossible between legs — a PeriodicTerm window

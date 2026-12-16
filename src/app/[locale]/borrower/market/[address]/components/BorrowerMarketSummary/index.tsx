@@ -129,6 +129,7 @@ export const BorrowerMarketSummary = ({
           </Typography>
 
           <AuthWrapper
+            chainId={chainId}
             buttonText={t("borrowerMarketDetails.description.buttons.login")}
           >
             <Button

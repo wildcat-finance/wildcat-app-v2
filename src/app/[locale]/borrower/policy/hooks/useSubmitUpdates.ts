@@ -13,6 +13,7 @@ import { useEthersSigner } from "@/hooks/useEthersSigner"
 import { useScreenedSafeAppsSDK as useSafeAppsSDK } from "@/hooks/useScreenedSafeAppsSDK"
 import { useAppDispatch } from "@/store/hooks"
 import { resetPolicyLendersState } from "@/store/slices/policyLendersSlice/policyLendersSlice"
+import { assertSigningNetwork } from "@/utils/assertSigningNetwork"
 import { describeContractRevert } from "@/utils/contractErrors"
 import {
   getBlockedLenders,
@@ -30,7 +31,11 @@ export function useSubmitUpdates(policy?: HooksInstance | MarketController) {
   const signer = useEthersSigner()
   const client = useQueryClient()
   const { targetChainId } = useCurrentNetwork()
-  const { connected: isConnectedToSafe, sdk: gnosisSafeSDK } = useSafeAppsSDK()
+  const {
+    connected: isConnectedToSafe,
+    sdk: gnosisSafeSDK,
+    safe,
+  } = useSafeAppsSDK()
   const dispatch = useAppDispatch()
 
   const waitForTransaction = async (txHash: string) => {
@@ -56,7 +61,17 @@ export function useSubmitUpdates(policy?: HooksInstance | MarketController) {
       setName,
       marketsToUpdate,
     }: SubmitPolicyUpdatesInputs) => {
-      if (!signer || !policy) return
+      if (!policy) {
+        throw new Error("Policy is unavailable")
+      }
+      assertSigningNetwork({
+        targetChainId,
+        expectedChainId: policy.chainId,
+        signer,
+        safeConnected: isConnectedToSafe,
+        safeChainId: safe?.chainId,
+        requireSigner: !isConnectedToSafe,
+      })
 
       const txs: PartialTransaction[] = []
 
@@ -144,6 +159,11 @@ export function useSubmitUpdates(policy?: HooksInstance | MarketController) {
           console.error("Failed to retrieve txHash.")
           throw new Error("Transaction failed or hash not found.")
         } else {
+          if (!signer) {
+            throw new Error(
+              "Wallet signer is unavailable on the selected network",
+            )
+          }
           // eslint-disable-next-line no-restricted-syntax
           for (const tx of txs) {
             // eslint-disable-next-line no-await-in-loop

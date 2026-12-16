@@ -5,6 +5,7 @@ import { toastRequest } from "@/components/Toasts"
 import { QueryKeys } from "@/config/query-keys"
 import { useEthersSigner } from "@/hooks/useEthersSigner"
 import { useAppSelector } from "@/store/hooks"
+import { assertSigningNetwork } from "@/utils/assertSigningNetwork"
 
 export const useRegisterTestnetBorrower = () => {
   const signer = useEthersSigner()
@@ -14,8 +15,17 @@ export const useRegisterTestnetBorrower = () => {
   )
   return useMutation({
     mutationFn: async (borrower: string) => {
-      if (!signer || !isTestnet) {
-        throw new Error("Invalid chain or signer")
+      if (!isTestnet) {
+        throw new Error(
+          "Borrower registration faucet is only available on testnets",
+        )
+      }
+      assertSigningNetwork({
+        targetChainId: chainId,
+        signer,
+      })
+      if (!signer) {
+        throw new Error("Wallet signer is unavailable on the selected network")
       }
       const owner = getMockArchControllerOwnerContract(chainId, signer)
       await toastRequest(

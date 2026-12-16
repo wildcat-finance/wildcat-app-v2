@@ -167,40 +167,28 @@ export const RepayModal = ({
     repay(finalRepayAmount || repayAmount)
   }
 
-  const handleApprove = () => {
+  const handleApprove = async () => {
     setTxHash("")
-    if (!isAllowanceSufficient) {
+    if (isAllowanceSufficient) return
+    try {
       if (
         marketAccount.underlyingApproval.gt(0) &&
         isUSDTLikeToken(market.underlyingToken.address)
       ) {
-        approve(repayAmount.token.getAmount(0)).then(() => {
-          approve(repayAmount).then(() => {
-            // track that we just approved this amount
-            setJustApprovedAmount(repayAmount)
-            // only clear amount if approving more than balance
-            if (repayAmount.gt(marketAccount.underlyingBalance)) {
-              setAmount("")
-              setDays("")
-              setFinalRepayAmount(undefined)
-            }
-            modal.setFlowStep(ModalSteps.gettingValues)
-          })
-        })
-      } else {
-        approve(repayAmount).then(() => {
-          // track that we just approved this amount
-          setJustApprovedAmount(repayAmount)
-          // only clear amount if approving more than balance
-          if (repayAmount.gt(marketAccount.underlyingBalance)) {
-            setAmount("")
-            setDays("")
-            setFinalRepayAmount(undefined)
-          }
-          modal.setFlowStep(ModalSteps.gettingValues)
-        })
+        await approve(repayAmount.token.getAmount(0))
       }
+      await approve(repayAmount)
+    } catch {
+      // useApprove already shows the wallet or confirmation error.
+      return
     }
+    setJustApprovedAmount(repayAmount)
+    if (repayAmount.gt(marketAccount.underlyingBalance)) {
+      setAmount("")
+      setDays("")
+      setFinalRepayAmount(undefined)
+    }
+    modal.setFlowStep(ModalSteps.gettingValues)
   }
 
   const handleTryAgain = () => {

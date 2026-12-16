@@ -7,6 +7,7 @@ export {
   useComposableExpansion,
 } from "./ComposableExpansion"
 export { ComposableCardFooter, ComposableChip } from "./ComposableToggles"
+export { ComposableUnavailableState } from "./ComposableUnavailable"
 export { DestinationsPanel } from "./DestinationsPanel"
 export { MarketDestinationsSection } from "./MarketDestinationsSection"
 export {

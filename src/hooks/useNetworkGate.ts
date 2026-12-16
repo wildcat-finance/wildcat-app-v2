@@ -3,12 +3,14 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { isSupportedChainId } from "@wildcatfi/wildcat-sdk"
 import { usePathname } from "next/navigation"
-import { useAccount, useSwitchChain } from "wagmi"
+import { useSwitchChain } from "wagmi"
 
 import {
   ServiceAgreementGateResponse,
   ServiceAgreementPartyInput,
 } from "@/app/api/service-agreement/interface"
+import { isSelectableChainId } from "@/config/network"
+import { useActiveWalletNetwork } from "@/hooks/useOptionalSafeAppsSDK"
 import { ROUTES } from "@/routes"
 import { useAppDispatch } from "@/store/hooks"
 import { setSelectedNetwork } from "@/store/slices/selectedNetworkSlice/selectedNetworkSlice"
@@ -47,6 +49,13 @@ const NO_WALLET_RESTRICTED_PATHS = [
   ROUTES.lender.myMarkets,
 ]
 
+const WALLET_ONLY_PATHS = [
+  ROUTES.borrower.policy,
+  ROUTES.borrower.notifications,
+  ROUTES.borrower.profile,
+  ROUTES.lender.profile,
+]
+
 const isNotPublicPath = (pathname: string) => {
   if (pathname.startsWith(ROUTES.borrower.market)) {
     return true
@@ -73,10 +82,12 @@ export const useNetworkGate = ({
   // Unconfigured wallet networks still have an ID, but no chain metadata.
   const {
     address,
-    chain: walletChain,
-    chainId: walletChainId,
+    walletChain,
+    walletChainId,
     isConnected,
-  } = useAccount()
+    isSafeConnected,
+    safeChainId,
+  } = useActiveWalletNetwork()
   const { switchChainAsync, isPending: isSwitching } = useSwitchChain()
 
   const effectiveChainId = desiredChainId ?? selectedChainId
@@ -162,11 +173,21 @@ export const useNetworkGate = ({
     const lenderMarketPath = isLenderMarketPath(pathname)
     const borrowerMarketPath = pathname.startsWith(ROUTES.borrower.market)
 
-    if (!address && isNotPublicPath(pathname)) {
+    if (
+      !address &&
+      (isNotPublicPath(pathname) ||
+        WALLET_ONLY_PATHS.includes(pathname) ||
+        pathname.startsWith(`${ROUTES.borrower.profile}/`))
+    ) {
       return "/"
     }
 
-    if (isWrongNetwork && isNotPublicPath(pathname) && !borrowerMarketPath) {
+    if (
+      isWrongNetwork &&
+      !isSafeConnected &&
+      isNotPublicPath(pathname) &&
+      !borrowerMarketPath
+    ) {
       return "/"
     }
 
@@ -178,17 +199,28 @@ export const useNetworkGate = ({
       slaQuery.isSuccess &&
       !isAgreementSigned
     ) {
-      if (isWrongNetwork) {
+      if (isWrongNetwork && !isSafeConnected) {
         return "/"
       }
       return ROUTES.lender.agreement
     }
 
     return null
-  }, [address, isAgreementSigned, isWrongNetwork, pathname, slaQuery.isSuccess])
+  }, [
+    address,
+    isAgreementSigned,
+    isSafeConnected,
+    isWrongNetwork,
+    pathname,
+    slaQuery.isSuccess,
+  ])
 
   const requestSwitchNetwork = useCallback(async () => {
-    if (typeof desiredChainId !== "number") return
+    if (
+      typeof desiredChainId !== "number" ||
+      !isSelectableChainId(desiredChainId)
+    )
+      return
 
     if (!address) {
       if (desiredChainId !== selectedChainId) {
@@ -234,6 +266,8 @@ export const useNetworkGate = ({
     desiredChainId,
     walletChainId,
     walletChain,
+    isSafeConnected,
+    safeChainId,
     isConnected,
     isTestnet,
     isWrongNetwork,
