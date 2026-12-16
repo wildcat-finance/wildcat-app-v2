@@ -26,10 +26,6 @@ import { setTouModalOpen } from "@/store/slices/touModalSlice/touModalSlice"
 import { COLORS } from "@/theme/colors"
 import { dayjs } from "@/utils/dayjs"
 import {
-  getNetworkDisplayName,
-  getWrongNetworkDescription,
-} from "@/utils/networkMismatch"
-import {
   getServiceAgreementRouteForParty,
   isServiceAgreementPath,
 } from "@/utils/serviceAgreementParty"
@@ -79,10 +75,6 @@ export const ToUReacceptanceModal = () => {
     touParty,
     selectedChainId,
     isWrongNetwork,
-    walletNetworkName,
-    isSafeConnected,
-    requestSwitchNetwork,
-    isSwitching,
     isAgreementFetching,
     refetchAgreementStatus,
   } = useNetworkGate()
@@ -288,7 +280,6 @@ export const ToUReacceptanceModal = () => {
     (!needsFirstBorrowerAcceptance || canPromptFirstBorrowerAcceptance)
   if (!forcedOpen && !autoOpen) return null
 
-  const targetNetworkName = getNetworkDisplayName(selectedChainId)
   const deadlineLabel = touDeadline
     ? dayjs(touDeadline).utc().format("MMMM DD, YYYY")
     : null
@@ -410,17 +401,6 @@ export const ToUReacceptanceModal = () => {
         <Typography variant="text3" color={COLORS.santasGrey}>
           {description}
         </Typography>
-
-        {isWrongNetwork && !isReadOnly && (
-          <Typography variant="text3" color={COLORS.dullRed}>
-            {getWrongNetworkDescription({
-              targetNetworkName,
-              walletNetworkName,
-              isSafeConnected,
-              action: "sign",
-            })}
-          </Typography>
-        )}
 
         {(!isReadOnly || view === "decline") && signingAs && (
           <Typography variant="text3" color={COLORS.blackRock}>
@@ -589,45 +569,13 @@ export const ToUReacceptanceModal = () => {
           </Button>
         )}
 
-        {view === "main" &&
-          !isReadOnly &&
-          isWrongNetwork &&
-          !isSafeConnected && (
-            <Button
-              variant="contained"
-              size="large"
-              onClick={() => requestSwitchNetwork?.()}
-              disabled={isSwitching}
-              fullWidth
-            >
-              {isSwitching
-                ? "Switching..."
-                : `Switch Wallet to ${targetNetworkName}`}
-            </Button>
-          )}
-
-        {view === "main" &&
-          !isReadOnly &&
-          isWrongNetwork &&
-          isSafeConnected && (
-            <Button
-              variant="contained"
-              color="secondary"
-              size="large"
-              onClick={handleDismiss}
-              fullWidth
-            >
-              Close
-            </Button>
-          )}
-
-        {view === "main" && !isReadOnly && !isWrongNetwork && (
+        {view === "main" && !isReadOnly && (
           <>
             <Button
               variant="contained"
               size="large"
               onClick={() => accept.mutate()}
-              disabled={isBusy || !accept.isReady}
+              disabled={isBusy || !accept.isReady || isWrongNetwork}
               fullWidth
             >
               {accept.isPending ? "Signing..." : "Sign Terms of Use"}
@@ -638,7 +586,7 @@ export const ToUReacceptanceModal = () => {
                 color="secondary"
                 size="large"
                 onClick={openDecline}
-                disabled={isBusy}
+                disabled={isBusy || isWrongNetwork}
                 fullWidth
               >
                 Decline
@@ -659,29 +607,15 @@ export const ToUReacceptanceModal = () => {
             >
               Back
             </Button>
-            {isWrongNetwork && !isSafeConnected ? (
-              <Button
-                variant="contained"
-                size="large"
-                onClick={() => requestSwitchNetwork?.()}
-                disabled={isSwitching}
-                fullWidth
-              >
-                {isSwitching
-                  ? "Switching..."
-                  : `Switch Wallet to ${targetNetworkName}`}
-              </Button>
-            ) : (
-              <Button
-                variant="contained"
-                size="large"
-                onClick={handleDecline}
-                disabled={isBusy || !decline.isReady || isWrongNetwork}
-                fullWidth
-              >
-                {decline.isPending ? "Signing..." : "Sign Decline"}
-              </Button>
-            )}
+            <Button
+              variant="contained"
+              size="large"
+              onClick={handleDecline}
+              disabled={isBusy || !decline.isReady || isWrongNetwork}
+              fullWidth
+            >
+              {decline.isPending ? "Signing..." : "Sign Decline"}
+            </Button>
           </>
         )}
       </Box>

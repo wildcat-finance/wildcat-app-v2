@@ -6,8 +6,6 @@ export const useCurrentNetwork = () => {
   const {
     selectedChainId,
     walletChainId,
-    walletNetworkName,
-    isWalletChainSupported,
     isConnected,
     isWrongNetwork,
     isSafeConnected,
@@ -23,8 +21,6 @@ export const useCurrentNetwork = () => {
     explorerUrl: selectedNetwork.blockExplorerUrl,
     hasV1Deployment: selectedNetwork.hasV1Deployment,
     walletChainId,
-    walletNetworkName,
-    isWalletChainSupported,
     isConnected,
     isSafeConnected,
     safeChainId,
