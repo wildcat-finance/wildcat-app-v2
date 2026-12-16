@@ -117,29 +117,6 @@ it("does not auto-open during a network mismatch even when staleExpired", () => 
   expect(container.innerHTML).toBe("")
 })
 
-it("shows a Switch Wallet action when manually opened during a network mismatch", () => {
-  const requestSwitchNetwork = jest.fn()
-  jest.mocked(useNetworkGate).mockReturnValue({
-    touState: "staleExpired",
-    touCurrentVersion: current,
-    touAcceptedVersion: accepted,
-    touParty: "Lender",
-    selectedChainId: 1,
-    isWrongNetwork: true,
-    walletNetworkName: "Plasma",
-    isSafeConnected: false,
-    requestSwitchNetwork,
-    isSwitching: false,
-  } as unknown as ReturnType<typeof useNetworkGate>)
-  render(<ToUReacceptanceModal />)
-  const switchButton = screen.getByRole("button", {
-    name: "Switch Wallet to Ethereum Mainnet",
-  })
-  fireEvent.click(switchButton)
-  expect(requestSwitchNetwork).toHaveBeenCalled()
-  expect(screen.queryByRole("button", { name: "Sign Terms of Use" })).toBeNull()
-})
-
 it("renders read-only view for an unregistered wallet manually opening Borrower terms", () => {
   mockIsRegisteredBorrower = false
   jest.mocked(useNetworkGate).mockReturnValue({
@@ -155,20 +132,4 @@ it("renders read-only view for an unregistered wallet manually opening Borrower 
   expect(
     screen.getByRole("button", { name: "Review Terms of Use" }),
   ).toBeTruthy()
-})
-
-it("does not stamp session dismissal when closing a manually opened modal on the wrong network", () => {
-  jest.mocked(useNetworkGate).mockReturnValue({
-    touState: "staleWithinGrace",
-    touCurrentVersion: current,
-    touAcceptedVersion: accepted,
-    touParty: "Lender",
-    selectedChainId: 1,
-    isWrongNetwork: true,
-    walletNetworkName: "Plasma",
-    isSafeConnected: true,
-  } as unknown as ReturnType<typeof useNetworkGate>)
-  render(<ToUReacceptanceModal />)
-  fireEvent.click(screen.getByRole("button", { name: "Close" }))
-  expect(sessionStorage.length).toBe(0)
 })

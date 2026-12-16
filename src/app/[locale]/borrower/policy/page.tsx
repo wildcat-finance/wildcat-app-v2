@@ -22,7 +22,6 @@ import { EditLenderFlowStatuses } from "@/app/[locale]/borrower/policy/component
 import { MarketsTab } from "@/app/[locale]/borrower/policy/components/MarketsTab"
 import { PolicySelect } from "@/app/[locale]/borrower/policy/components/PolicySelect"
 import { MarketRoleProviders } from "@/components/RoleProviders/MarketRoleProviders"
-import { NetworkMismatchGate } from "@/components/WrongNetworkAlert"
 import { useKycClosedPolicies } from "@/hooks/useKycClosedPolicies"
 import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 import { getKycFactoryAddress } from "@/lib/kyc/deployments"
@@ -190,9 +189,8 @@ export default function PolicyPage() {
   )
 
   return (
-    <NetworkMismatchGate
-      alertContainerSx={{ width: "100%", padding: "32px 24px 0" }}
-      contentSx={{
+    <Box
+      sx={{
         width: "100%",
         height: `calc(100vh - ${pageCalcHeights.page})`,
         display: "flex",
@@ -298,6 +296,6 @@ export default function PolicyPage() {
       {activeTab === PolicyTabs.DETAILS && (
         <GlossarySidebar step={CreateMarketSteps.POLICY} />
       )}
-    </NetworkMismatchGate>
+    </Box>
   )
 }

@@ -8,34 +8,22 @@ import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
 import UpArrow from "@/assets/icons/upArrow_icon.svg"
 import { NetworkSelectDialog } from "@/components/Header/HeaderNetworkButton/NetworkSelectDialog"
 import { ConnectButton } from "@/components/Header/HeaderNetworkButton/style"
+import { MobileSelectNetwork } from "@/components/MobileSelectNetwork"
 import { NetworkIcon } from "@/components/NetworkIcon"
 import { NETWORKS_BY_ID } from "@/config/network"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { COLORS } from "@/theme/colors"
 
-const getMobileNetworkLabel = (chainId: SupportedChainId, name: string) => {
-  switch (chainId) {
-    case SupportedChainId.Mainnet:
-      return "Ethereum"
-    case SupportedChainId.Sepolia:
-      return "Sepolia"
-    case SupportedChainId.PlasmaMainnet:
-      return "Plasma"
-    case SupportedChainId.PlasmaTestnet:
-      return "Plasma Testnet"
-    default:
-      return name
-  }
+type HeaderNetworkButtonProps = {
+  mobile?: boolean
 }
 
-export const HeaderNetworkButton = () => {
+export const HeaderNetworkButton = ({
+  mobile = false,
+}: HeaderNetworkButtonProps) => {
   const { targetChainId } = useCurrentNetwork()
   const network = NETWORKS_BY_ID[targetChainId as SupportedChainId]
-  const mobileLabel = getMobileNetworkLabel(
-    targetChainId as SupportedChainId,
-    network.name,
-  )
 
   const [open, setOpen] = useState(false)
 
@@ -111,7 +99,7 @@ export const HeaderNetworkButton = () => {
           </Box>
 
           <Chip
-            label={mobileLabel}
+            label={network.isTestnet ? "Testnet" : "Mainnet"}
             variant="filled"
             sx={{
               backgroundColor: COLORS.hawkesBlue,
@@ -133,7 +121,11 @@ export const HeaderNetworkButton = () => {
         </Box>
       )}
 
-      <NetworkSelectDialog open={open} handleClose={handleClose} />
+      {mobile ? (
+        <MobileSelectNetwork open={open} handleClose={handleClose} />
+      ) : (
+        <NetworkSelectDialog open={open} handleClose={handleClose} />
+      )}
     </>
   )
 }

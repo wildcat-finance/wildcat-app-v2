@@ -677,7 +677,7 @@ export const MarketsSection = () => {
         </Box>
       </Box>
 
-      {!isWrongNetwork && !bannerDisplayConfig.hideBanner && isYourSection && (
+      {!bannerDisplayConfig.hideBanner && isYourSection && (
         <Box padding="24px 16px 0">
           <LeadBanner
             title={bannerDisplayConfig.title}

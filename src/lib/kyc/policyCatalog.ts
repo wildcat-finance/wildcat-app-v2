@@ -7,11 +7,8 @@ import {
   type KycBankPolicy,
 } from "@wildcatfi/wildcat-sdk"
 import {
-  encodeAbiParameters,
   encodeFunctionData,
   isAddress,
-  keccak256,
-  parseAbiParameters,
   zeroAddress,
   type Address,
   type Hex,
@@ -53,13 +50,6 @@ export function buildKycPolicy(rules: FlagRules): KycBankPolicy[] {
   })
   return [{ bank: KycBanks.core, requiredMask, forbiddenMask }]
 }
-
-const policyParameters = parseAbiParameters(
-  "(uint16 bank, uint256 requiredMask, uint256 forbiddenMask)[] policies",
-)
-
-export const getKycPolicyHash = (policies: readonly KycBankPolicy[]): Hex =>
-  keccak256(encodeAbiParameters(policyParameters, [policies]))
 
 export function buildDeployKycPolicyTx(
   factory: Address,

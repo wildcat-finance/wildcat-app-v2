@@ -17,14 +17,21 @@ import { ROUTES } from "@/routes"
 export const RedirectsProvider = ({ children }: GenericProviderProps) => {
   const router = useRouter()
   const pathname = usePathname()
-  const { redirectPath, isRedirectLoading, selectedChainId, isSafeConnected } =
-    useNetworkGate({ pathname })
+  const {
+    redirectPath,
+    isRedirectLoading,
+    selectedChainId,
+    walletChainId,
+    isSafeConnected,
+  } = useNetworkGate({ pathname })
   const isNetworkRehydrated = useIsSelectedNetworkRehydrated()
   const segments = useSelectedLayoutSegments()
   useTrackInAppHistory()
 
   const previousPathname = useRef(pathname)
-  const previousNetworkRef = useRef<number | undefined>(undefined)
+  const previousNetworkRef = useRef<
+    { selectedChainId?: number; walletChainId?: number } | undefined
+  >(undefined)
 
   const [role, secondSegment] = segments
 
@@ -53,15 +60,15 @@ export const RedirectsProvider = ({ children }: GenericProviderProps) => {
     if (!isNetworkRehydrated) return
     const prev = previousNetworkRef.current
 
-    // Only redirect off borrower policy routes when the app's selected network
-    // changes (a policy on chain A does not exist on chain B). External wallet
-    // chain changes are handled in-place by the mismatch gate without losing
-    // route state.
-    const selectedNetworkChanged =
+    const networkChanged =
       !isSafeConnected &&
       prev !== undefined &&
-      selectedChainId !== undefined &&
-      prev !== selectedChainId
+      ((prev.selectedChainId &&
+        selectedChainId &&
+        prev.selectedChainId !== selectedChainId) ||
+        (prev.walletChainId &&
+          walletChainId &&
+          prev.walletChainId !== walletChainId))
 
     const isBorrowerPolicyRoute =
       role === "borrower" &&
@@ -69,16 +76,17 @@ export const RedirectsProvider = ({ children }: GenericProviderProps) => {
         secondSegment === "edit-policy" ||
         secondSegment === "create-policy")
 
-    if (selectedNetworkChanged && isBorrowerPolicyRoute) {
+    if (networkChanged && isBorrowerPolicyRoute) {
       router.replace(ROUTES.borrower.root)
     }
 
-    previousNetworkRef.current = selectedChainId
+    previousNetworkRef.current = { selectedChainId, walletChainId }
   }, [
     role,
     secondSegment,
     router,
     selectedChainId,
+    walletChainId,
     isSafeConnected,
     isNetworkRehydrated,
   ])

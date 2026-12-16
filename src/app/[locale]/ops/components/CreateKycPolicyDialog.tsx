@@ -14,6 +14,7 @@ import {
 } from "@mui/material"
 import { useQuery } from "@tanstack/react-query"
 import {
+  getKycPolicyHash,
   kycRoleProviderFactoryAbi,
   type SupportedChainId,
 } from "@wildcatfi/wildcat-sdk"
@@ -31,7 +32,6 @@ import {
   buildKycPolicy,
   describeKycMask,
   type FlagRules,
-  getKycPolicyHash,
 } from "@/lib/kyc/policyCatalog"
 import { COLORS } from "@/theme/colors"
 

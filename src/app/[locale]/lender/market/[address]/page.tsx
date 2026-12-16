@@ -968,21 +968,6 @@ export default function LenderMarketDetails({
             />
           )}
 
-          {isDifferentChain && !showMobileMarketActions && (
-            <Box
-              sx={{
-                display: "flex",
-                flexDirection: "column",
-                padding: "12px",
-                backgroundColor: COLORS.bunker,
-                borderRadius: "14px",
-                width: "100%",
-              }}
-            >
-              <SwitchChainAlert desiredChainId={market.chainId} />
-            </Box>
-          )}
-
           {showMobileMarketActions && (
             <MobileMarketActions
               marketAccount={marketAccount}

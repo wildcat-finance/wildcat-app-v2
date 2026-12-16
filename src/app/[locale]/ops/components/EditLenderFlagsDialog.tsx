@@ -71,7 +71,7 @@ export function EditLenderFlagsDialog({
     bank.data?.flags ?? 0n,
     edits,
   )
-  const otherFlags = flags & ~EDITABLE_LENDER_MASK
+  const otherFlags = flags & ~(EDITABLE_LENDER_MASK | KycMasks.sanctioned)
   const conflictingCountries =
     !!(flags & KycMasks.countryUS) && !!(flags & KycMasks.countryNonUS)
   const canSave =
@@ -124,6 +124,13 @@ export function EditLenderFlagsDialog({
                   {t("admin.registry.firstFlag")}
                 </Typography>
               )}
+              <Typography variant="text3">
+                {t(
+                  bank.data.flags & KycMasks.sanctioned
+                    ? "admin.registry.sanctionSet"
+                    : "admin.registry.sanctionClear",
+                )}
+              </Typography>
               {FLAG_GROUPS.map(({ title, flags: group }) => (
                 <Box
                   key={title}

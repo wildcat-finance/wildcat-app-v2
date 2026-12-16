@@ -3,14 +3,17 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { isSupportedChainId } from "@wildcatfi/wildcat-sdk"
 import { usePathname } from "next/navigation"
+import { useSwitchChain } from "wagmi"
 
 import {
   ServiceAgreementGateResponse,
   ServiceAgreementPartyInput,
 } from "@/app/api/service-agreement/interface"
-import { isAppSupportedChainId, NETWORKS_BY_ID } from "@/config/network"
+import { isSelectableChainId } from "@/config/network"
 import { useActiveWalletNetwork } from "@/hooks/useOptionalSafeAppsSDK"
 import { ROUTES } from "@/routes"
+import { useAppDispatch } from "@/store/hooks"
+import { setSelectedNetwork } from "@/store/slices/selectedNetworkSlice/selectedNetworkSlice"
 import {
   getServiceAgreementPartyForPath,
   isServiceAgreementPath,
@@ -22,7 +25,6 @@ import {
 } from "@/utils/serviceAgreementState"
 
 import { useSelectedNetwork } from "./useSelectedNetwork"
-import { useSwitchTargetNetwork } from "./useSwitchTargetNetwork"
 
 export type UseNetworkGateOptions = {
   desiredChainId?: number
@@ -74,6 +76,7 @@ export const useNetworkGate = ({
   agreementParty,
   includeAgreementStatus = true,
 }: UseNetworkGateOptions = {}) => {
+  const dispatch = useAppDispatch()
   const currentPathname = usePathname()
   const { chainId: selectedChainId, isTestnet } = useSelectedNetwork()
   // Unconfigured wallet networks still have an ID, but no chain metadata.
@@ -85,8 +88,7 @@ export const useNetworkGate = ({
     isSafeConnected,
     safeChainId,
   } = useActiveWalletNetwork()
-  const { switchTargetNetwork, selectAppNetwork, isSwitching } =
-    useSwitchTargetNetwork()
+  const { switchChainAsync, isPending: isSwitching } = useSwitchChain()
 
   const effectiveChainId = desiredChainId ?? selectedChainId
   const touParty =
@@ -105,13 +107,6 @@ export const useNetworkGate = ({
     walletChainId !== effectiveChainId
 
   const isWrongNetwork = Boolean(isWalletMismatch)
-
-  const isWalletChainSupported =
-    typeof walletChainId === "number" && isAppSupportedChainId(walletChainId)
-
-  const walletNetworkName = isWalletChainSupported
-    ? NETWORKS_BY_ID[walletChainId].name
-    : walletChain?.name
 
   const agreementQueryEnabled =
     includeAgreementStatus &&
@@ -176,6 +171,7 @@ export const useNetworkGate = ({
 
     const isAgreementPath = isServiceAgreementPath(pathname)
     const lenderMarketPath = isLenderMarketPath(pathname)
+    const borrowerMarketPath = pathname.startsWith(ROUTES.borrower.market)
 
     if (
       !address &&
@@ -186,11 +182,13 @@ export const useNetworkGate = ({
       return "/"
     }
 
-    // Do not redirect away from restricted routes when the wallet is simply on
-    // the wrong network — pages render an in-place mismatch gate instead so the
-    // user's URL and unsaved form state are preserved.
-    if (isWrongNetwork) {
-      return null
+    if (
+      isWrongNetwork &&
+      !isSafeConnected &&
+      isNotPublicPath(pathname) &&
+      !borrowerMarketPath
+    ) {
+      return "/"
     }
 
     if (
@@ -201,20 +199,61 @@ export const useNetworkGate = ({
       slaQuery.isSuccess &&
       !isAgreementSigned
     ) {
+      if (isWrongNetwork && !isSafeConnected) {
+        return "/"
+      }
       return ROUTES.lender.agreement
     }
 
     return null
-  }, [address, isAgreementSigned, isWrongNetwork, pathname, slaQuery.isSuccess])
+  }, [
+    address,
+    isAgreementSigned,
+    isSafeConnected,
+    isWrongNetwork,
+    pathname,
+    slaQuery.isSuccess,
+  ])
 
-  const requestSwitchNetwork = useCallback(
-    async (targetChainId?: number) => {
-      const nextChainId = targetChainId ?? effectiveChainId
-      if (typeof nextChainId !== "number") return false
-      return switchTargetNetwork(nextChainId)
-    },
-    [effectiveChainId, switchTargetNetwork],
-  )
+  const requestSwitchNetwork = useCallback(async () => {
+    if (
+      typeof desiredChainId !== "number" ||
+      !isSelectableChainId(desiredChainId)
+    )
+      return
+
+    if (!address) {
+      if (desiredChainId !== selectedChainId) {
+        dispatch(setSelectedNetwork(desiredChainId))
+      }
+      return
+    }
+
+    // Compare against the wallet chain, not the selected one: when the app
+    // already targets the desired chain but the wallet is elsewhere, the
+    // switch prompt must still fire or the button is a no-op.
+    if (desiredChainId !== walletChainId) {
+      if (!switchChainAsync) return
+
+      try {
+        await switchChainAsync({ chainId: desiredChainId })
+      } catch {
+        // User rejected or switch failed — do not update selected network
+        return
+      }
+    }
+
+    if (desiredChainId !== selectedChainId) {
+      dispatch(setSelectedNetwork(desiredChainId))
+    }
+  }, [
+    address,
+    desiredChainId,
+    dispatch,
+    selectedChainId,
+    switchChainAsync,
+    walletChainId,
+  ])
 
   const canInteract =
     isConnected &&
@@ -227,8 +266,6 @@ export const useNetworkGate = ({
     desiredChainId,
     walletChainId,
     walletChain,
-    walletNetworkName,
-    isWalletChainSupported,
     isSafeConnected,
     safeChainId,
     isConnected,
@@ -251,12 +288,8 @@ export const useNetworkGate = ({
     refetchAgreementStatus: slaQuery.refetch,
     redirectPath,
     isRedirectLoading:
-      !redirectPath &&
-      !isWrongNetwork &&
-      agreementQueryEnabled &&
-      slaQuery.isPending,
+      !redirectPath && agreementQueryEnabled && slaQuery.isPending,
     requestSwitchNetwork,
-    selectAppNetwork,
     isSwitching,
   }
 }

@@ -3,9 +3,7 @@
 import { Box, Button, Typography } from "@mui/material"
 import { useAccount } from "wagmi"
 
-import { WrongNetworkAlert } from "@/components/WrongNetworkAlert"
 import { useLogin } from "@/hooks/useApiAuth"
-import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 
 import { AcceptInvitationForm } from "./components/AcceptInvitationForm"
 import {
@@ -37,7 +35,6 @@ const InvitationState = ({
 
 const BorrowerInvitationPage = () => {
   const { address } = useAccount()
-  const { isWrongNetwork } = useCurrentNetwork()
   const login = useLogin()
   const {
     inviteExists,
@@ -52,15 +49,6 @@ const BorrowerInvitationPage = () => {
         title="Connect wallet"
         description="Connect the invited wallet to review and accept your borrower invitation."
       />
-    )
-  }
-  if (isWrongNetwork) {
-    return (
-      <Box sx={InvitationPageContainer}>
-        <Box sx={{ width: "100%", maxWidth: "640px" }}>
-          <WrongNetworkAlert />
-        </Box>
-      </Box>
     )
   }
   if (isLoadingInvite) {

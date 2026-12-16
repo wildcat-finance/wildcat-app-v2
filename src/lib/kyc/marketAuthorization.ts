@@ -55,7 +55,10 @@ export type KycReclaimableHooks = {
   closed: number[]
 }
 
-const marketClosedAbi = parseAbi(["function isClosed() view returns (bool)"])
+const marketStateAbi = parseAbi([
+  "function isClosed() view returns (bool)",
+  "function scaledTotalSupply() view returns (uint256)",
+])
 
 export async function readKycReclaimableMarkets(
   client: PublicClient,
@@ -110,8 +113,13 @@ export async function readKycReclaimableMarkets(
     contracts: markets.flatMap((market) => [
       {
         address: market,
-        abi: marketClosedAbi,
+        abi: marketStateAbi,
         functionName: "isClosed" as const,
+      },
+      {
+        address: market,
+        abi: marketStateAbi,
+        functionName: "scaledTotalSupply" as const,
       },
       {
         ...kyc,
@@ -125,8 +133,11 @@ export async function readKycReclaimableMarkets(
     .map((hooks, i) => {
       const list = marketLists[i]
       const closed = list.flatMap((_, index) => {
-        const at = (offset + index) * 2
-        return states[at] && !states[at + 1] ? [index] : []
+        const at = (offset + index) * 3
+        const isClosed = states[at]
+        const scaledSupply = states[at + 1]
+        const reclaimed = states[at + 2]
+        return isClosed && scaledSupply === 0n && !reclaimed ? [index] : []
       })
       offset += list.length
       return {

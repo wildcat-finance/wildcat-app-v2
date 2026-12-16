@@ -308,6 +308,8 @@
       "listError": "Could not load registered lenders. You can still open a wallet by its full address.",
       "readError": "Could not read this wallet’s flags.",
       "firstFlag": "Saving the first flag registers this wallet.",
+      "sanctionSet": "Protocol sanctions flag is set (read-only).",
+      "sanctionClear": "Protocol sanctions flag is clear (read-only).",
       "verification": "Verification and investor type",
       "jurisdiction": "Jurisdiction",
       "restrictions": "Restrictions",
@@ -427,7 +429,7 @@
         }
       },
       "noMarkets": {
-        "wrongNetwork": "Wallet Network Mismatch",
+        "wrongNetwork": "No Wildcat Markets On This Network",
         "explore": {
           "title": "No Markets Available",
           "subtitle": "There are no markets to display at the moment."
@@ -506,7 +508,7 @@
         "marketType": "Market Type"
       },
       "noMarkets": {
-        "wrongNetwork": "Wallet Network Mismatch",
+        "wrongNetwork": "No Wildcat Markets On This Network",
         "active": {
           "title": "No Active Markets.",
           "subtitle": "Create a new market, or check your terminated ones."

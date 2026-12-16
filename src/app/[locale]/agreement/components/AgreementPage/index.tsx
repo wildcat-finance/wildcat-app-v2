@@ -15,10 +15,6 @@ import {
 } from "@/hooks/useServiceAgreementVersions"
 import { COLORS } from "@/theme/colors"
 import { dayjs } from "@/utils/dayjs"
-import {
-  getNetworkDisplayName,
-  getWrongNetworkDescription,
-} from "@/utils/networkMismatch"
 import { formatServiceAgreementVersionLabel } from "@/utils/serviceAgreementVersions"
 
 import { AgreementText } from "../AgreementText"
@@ -48,20 +44,9 @@ export const AgreementPage = ({
   const displayedQuery = isHistorical ? historicalQuery : currentQuery
   const displayedAgreement = displayedQuery.data
   const displayedVersion = requestedVersion ?? currentAgreement?.version
-  const {
-    touState,
-    touCurrentVersion,
-    touAcceptedVersion,
-    isWrongNetwork,
-    selectedChainId,
-    walletNetworkName,
-    isSafeConnected,
-    requestSwitchNetwork,
-    isSwitching,
-  } = useNetworkGate({
+  const { touState, touCurrentVersion, touAcceptedVersion } = useNetworkGate({
     agreementParty: party,
   })
-  const targetNetworkName = getNetworkDisplayName(selectedChainId)
   const [historyOpen, setHistoryOpen] = useState(false)
   const readerRef = useRef<HTMLDivElement>(null)
   const historyToggleRef = useRef<HTMLButtonElement>(null)
@@ -309,27 +294,6 @@ export const AgreementPage = ({
             </Box>
           )}
 
-          {isWrongNetwork && (
-            <Box
-              role="alert"
-              sx={{
-                mb: 2,
-                p: "12px 16px",
-                borderRadius: "12px",
-                backgroundColor: COLORS.remy,
-              }}
-            >
-              <Typography variant="text3" color={COLORS.dullRed}>
-                {getWrongNetworkDescription({
-                  targetNetworkName,
-                  walletNetworkName,
-                  isSafeConnected,
-                  action: "sign",
-                })}
-              </Typography>
-            </Box>
-          )}
-
           {isHistorical && (
             <Typography
               component="div"
@@ -427,32 +391,8 @@ export const AgreementPage = ({
             <Trans i18nKey="agreement.page.cancel" />
           </Button>
         )}
-        {canSign &&
-          (needsReacceptance || needsLenderSignature) &&
-          isWrongNetwork &&
-          !isSafeConnected && (
-            <Button
-              variant="contained"
-              size="large"
-              disabled={isSwitching}
-              onClick={() => requestSwitchNetwork?.()}
-              sx={{
-                minWidth: "168.63px",
-                height: "44px",
-                [theme.breakpoints.down("md")]: {
-                  width: "100%",
-                },
-              }}
-            >
-              {isSwitching
-                ? "Switching..."
-                : `Switch Wallet to ${targetNetworkName}`}
-            </Button>
-          )}
-        {!isWrongNetwork && canSign && needsReacceptance && (
-          <ReacceptButton party={party} />
-        )}
-        {!isWrongNetwork && canSign && needsLenderSignature && <SignButton />}
+        {canSign && needsReacceptance && <ReacceptButton party={party} />}
+        {canSign && needsLenderSignature && <SignButton />}
 
         <Button
           variant="contained"

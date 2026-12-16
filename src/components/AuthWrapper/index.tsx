@@ -3,17 +3,11 @@
 import { useEffect, useState } from "react"
 
 import { Box, Button, Typography } from "@mui/material"
-import { SupportedChainId } from "@wildcatfi/wildcat-sdk"
 import { useAccount } from "wagmi"
 
 import { useAuthToken, useLogin } from "@/hooks/useApiAuth"
-import { useNetworkGate } from "@/hooks/useNetworkGate"
 import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 import { COLORS } from "@/theme/colors"
-import {
-  getNetworkDisplayName,
-  getWrongNetworkDescription,
-} from "@/utils/networkMismatch"
 
 // Centered panel used when `title` is set (e.g. the admin page). Callers without
 // a title keep the compact inline fallback below.
@@ -68,23 +62,6 @@ export default function AuthWrapper({
   const { address } = useAccount()
   const selectedNetwork = useSelectedNetwork()
   const effectiveChainId = chainIdOverride ?? selectedNetwork.chainId
-  const targetNetworkName = getNetworkDisplayName(
-    effectiveChainId,
-    selectedNetwork.name,
-  )
-  const {
-    isWrongNetwork,
-    walletChainId,
-    walletNetworkName,
-    isWalletChainSupported,
-    isSafeConnected,
-    requestSwitchNetwork,
-    selectAppNetwork,
-    isSwitching,
-  } = useNetworkGate({
-    desiredChainId: chainIdOverride,
-    includeAgreementStatus: false,
-  })
   const token = useAuthToken(effectiveChainId)
   const { mutate: login } = useLogin(effectiveChainId)
   const [isMounted, setIsMounted] = useState(false)
@@ -104,88 +81,6 @@ export default function AuthWrapper({
       )
     }
     return <Typography variant="h6">Connect your wallet to continue</Typography>
-  }
-
-  // Block protected actions while the wallet is on a different network,
-  // even if a cached JWT exists in storage.
-  if (isWrongNetwork) {
-    const canSwitchAppToWallet =
-      !chainIdOverride &&
-      !isSafeConnected &&
-      isWalletChainSupported &&
-      typeof walletChainId === "number" &&
-      walletChainId !== effectiveChainId &&
-      Boolean(walletNetworkName)
-
-    if (title) {
-      return (
-        <PanelFallback
-          title={title}
-          message={getWrongNetworkDescription({
-            targetNetworkName,
-            walletNetworkName,
-            isSafeConnected,
-            canSwitchApp: canSwitchAppToWallet,
-          })}
-          action={
-            isSafeConnected ? undefined : (
-              <Box
-                sx={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: "8px",
-                }}
-              >
-                <Button
-                  variant="contained"
-                  size="large"
-                  disabled={isSwitching}
-                  onClick={() => requestSwitchNetwork(effectiveChainId)}
-                >
-                  {isSwitching
-                    ? "Switching..."
-                    : `Switch Wallet to ${targetNetworkName}`}
-                </Button>
-                {canSwitchAppToWallet && (
-                  <Button
-                    variant="outlined"
-                    color="secondary"
-                    size="small"
-                    disabled={isSwitching}
-                    onClick={() =>
-                      selectAppNetwork(walletChainId as SupportedChainId)
-                    }
-                  >
-                    Switch App to {walletNetworkName}
-                  </Button>
-                )}
-              </Box>
-            )
-          }
-        />
-      )
-    }
-
-    if (isSafeConnected) {
-      return (
-        <Typography variant="text3" sx={{ color: COLORS.dullRed }}>
-          Open Wildcat from a Safe on {targetNetworkName} to edit
-        </Typography>
-      )
-    }
-
-    return (
-      <Button
-        variant="outlined"
-        color="secondary"
-        size="small"
-        disabled={isSwitching}
-        onClick={() => requestSwitchNetwork(effectiveChainId)}
-      >
-        {isSwitching ? "Switching..." : `Switch to ${targetNetworkName}`}
-      </Button>
-    )
   }
 
   // If no token, give user button to login
