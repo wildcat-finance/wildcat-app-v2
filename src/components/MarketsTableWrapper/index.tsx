@@ -20,6 +20,7 @@ export type MarketsTableWrapperProps = {
 
   isFilteredEmpty: boolean
   onResetFilters: () => void
+  emptyState?: ReactNode
 }
 
 export const MarketsTableWrapper = ({
@@ -32,6 +33,7 @@ export const MarketsTableWrapper = ({
   highlightNoMarketsBanner,
   isFilteredEmpty,
   onResetFilters,
+  emptyState,
 }: MarketsTableWrapperProps) => {
   const { t } = useTranslation()
 
@@ -56,7 +58,9 @@ export const MarketsTableWrapper = ({
         </Box>
       )}
 
-      {isEmpty && !isFilteredEmpty && (
+      {isEmpty && emptyState}
+
+      {isEmpty && !emptyState && !isFilteredEmpty && (
         <Box
           sx={{
             width: "100%",
@@ -79,7 +83,7 @@ export const MarketsTableWrapper = ({
         </Box>
       )}
 
-      {isEmpty && isFilteredEmpty && (
+      {isEmpty && !emptyState && isFilteredEmpty && (
         <Box
           sx={{
             width: "100%",

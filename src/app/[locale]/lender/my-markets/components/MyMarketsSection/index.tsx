@@ -251,7 +251,6 @@ export const MyMarketsSection = () => {
 
   const isDefaultedTab = myMarketsTab === LenderMyMarketsTab.DEFAULTED
 
-  const composableCount = composableMarketAccounts.length
   const composableFilterActive = composableOnly && !isDefaultedTab
   const isLoading =
     isLoadingInitial ||
@@ -259,8 +258,7 @@ export const MyMarketsSection = () => {
     isWrappedPositionsLoading ||
     (isPolicyMarketsLoading && myMarketAccounts.length === 0) ||
     (composableFilterActive && destinations.isPending)
-  const showComposableSwitch =
-    !isDefaultedTab && (composableCount > 0 || composableOnly)
+  const showComposableSwitch = !isDefaultedTab
 
   const visibleMarketAccounts = composableFilterActive
     ? composableMarketAccounts
@@ -272,7 +270,7 @@ export const MyMarketsSection = () => {
     defaulted: filteredDefaultedMarkets,
   } = useMemo(
     () =>
-      visibleMarketAccounts.reduce(
+      filteredMarketAccounts.reduce(
         (all, account) => {
           if (defaults.isDefaulted(account.market.address)) {
             all.defaulted.push(account)
@@ -289,7 +287,7 @@ export const MyMarketsSection = () => {
           defaulted: [] as MarketAccount[],
         },
       ),
-    [visibleMarketAccounts, defaults],
+    [filteredMarketAccounts, defaults],
   )
 
   const assetOptions = useMemo(

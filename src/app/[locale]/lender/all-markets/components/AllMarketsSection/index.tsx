@@ -204,35 +204,37 @@ export const AllMarketsSection = () => {
     [marketAccounts, hasPosition],
   )
 
-  const { filteredMarketAccounts, composableCount } = useMemo(() => {
-    const filtered = filterMarketAccounts(
+  const matchingMarketAccounts = useMemo(
+    () =>
+      filterMarketAccounts(
+        otherMarketAccounts,
+        marketSearch,
+        marketStatuses,
+        marketAssets,
+        borrowers ?? [],
+        marketWithdrawalCycles,
+      ),
+    [
       otherMarketAccounts,
       marketSearch,
       marketStatuses,
       marketAssets,
-      borrowers ?? [],
+      borrowers,
       marketWithdrawalCycles,
-    )
-    const composable = filtered.filter((account) =>
-      composableSet.has(account.market.address.toLowerCase()),
-    )
-    return {
-      filteredMarketAccounts: composableFilterActive ? composable : filtered,
-      composableCount: composable.length,
-    }
-  }, [
-    otherMarketAccounts,
-    marketSearch,
-    marketStatuses,
-    marketAssets,
-    borrowers,
-    marketWithdrawalCycles,
-    composableSet,
-    composableFilterActive,
-  ])
+    ],
+  )
 
-  const showComposableSwitch =
-    !isDefaultedTab && (composableCount > 0 || composableOnly)
+  const filteredMarketAccounts = useMemo(
+    () =>
+      composableFilterActive
+        ? matchingMarketAccounts.filter((account) =>
+            composableSet.has(account.market.address.toLowerCase()),
+          )
+        : matchingMarketAccounts,
+    [matchingMarketAccounts, composableSet, composableFilterActive],
+  )
+
+  const showComposableSwitch = !isDefaultedTab
   const isLoading =
     isLoadingInitial ||
     defaults.isLoading ||
@@ -423,7 +425,7 @@ export const AllMarketsSection = () => {
 
       {!isWrongNetwork && (
         <OtherMarketsTable
-          marketAccounts={filteredMarketAccounts}
+          marketAccounts={matchingMarketAccounts}
           onboardingByMarket={onboardingByMarket}
           borrowers={borrowers ?? []}
           isLoading={isLoading}

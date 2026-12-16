@@ -3,14 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import * as React from "react"
 
-import {
-  Box,
-  Button,
-  ButtonBase,
-  FormControlLabel,
-  Skeleton,
-  Typography,
-} from "@mui/material"
+import { Box, Button, ButtonBase, Skeleton, Typography } from "@mui/material"
 import {
   DataGrid,
   GridRow,
@@ -27,7 +20,6 @@ import { useTranslation } from "react-i18next"
 import { TypeSafeColDef } from "@/app/[locale]/borrower/components/MarketsSection/сomponents/MarketsTables/interface"
 import { LinkCell } from "@/app/[locale]/borrower/components/MarketsTables/style"
 import { useLenderMarketsContext } from "@/app/[locale]/lender/context"
-import ExtendedCheckbox from "@/components/@extended/ExtendedСheckbox"
 import { MarketStatusChip } from "@/components/@extended/MarketStatusChip"
 import { MarketTypeChip } from "@/components/@extended/MarketTypeChip"
 import {
@@ -42,6 +34,7 @@ import {
   ComposableExpansionProvider,
   ComposableOnlySwitch,
   ComposableRowPanel,
+  ComposableUnavailableState,
 } from "@/components/Destinations"
 import { MarketsFilterSelect } from "@/components/MarketsFilterSelect"
 import { MarketsFilterSelectItem } from "@/components/MarketsFilterSelect/interface"
@@ -55,10 +48,11 @@ import { TotalDebtHeader } from "@/components/TotalDebtHeader"
 import { useDestinations } from "@/hooks/destinations/useDestinations"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { isDestinationsUnconfirmed } from "@/lib/destinations/freshness"
 import { marketStatusesMock } from "@/mocks/mocks"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
-import { lh, pxToRem } from "@/theme/units"
+import { pxToRem } from "@/theme/units"
 import {
   statusComparator,
   tokenAmountComparator,
@@ -299,8 +293,6 @@ export const ExploreMarketsTable = ({
   const [withdrawalCycles, setWithdrawalCycles] = useState<
     MarketsFilterSelectItem[]
   >([])
-  const [showSelfOnboard, setShowSelfOnboard] = useState(true)
-  const [showOnboardByBorrower, setShowOnboardByBorrower] = useState(false)
   const [showComposableOnly, setShowComposableOnly] = useState(false)
 
   const destinations = useDestinations(targetChainId)
@@ -321,8 +313,6 @@ export const ExploreMarketsTable = ({
     setAssets([])
     setStatuses([])
     setWithdrawalCycles([])
-    setShowSelfOnboard(true)
-    setShowOnboardByBorrower(true)
     setShowComposableOnly(false)
   }
 
@@ -373,16 +363,14 @@ export const ExploreMarketsTable = ({
     [marketAccounts],
   )
 
-  const { rows, composableCount, isFilteredEmpty } = useMemo<{
+  const { rows, isFilteredEmpty, isComposableEmpty } = useMemo<{
     rows: GridRowsProp<LenderOtherMarketsTableModel>
-    composableCount: number
     isFilteredEmpty: boolean
+    isComposableEmpty: boolean
   }>(() => {
     const penaltyBorrowers = getPenaltyBorrowers(
       marketAccounts.map((a) => a.market),
     )
-    // Count markets that could be shown before applying any user filters,
-    // including onboarding. Resetting cannot reveal ineligible markets.
     const availableMarkets = marketAccounts.filter(({ market }) => {
       const onboardingMode = getKnownMarketOnboardingMode(
         market.version,
@@ -394,11 +382,10 @@ export const ExploreMarketsTable = ({
         isExploreVisible(market) &&
         !penaltyBorrowers.has(market.borrower.toLowerCase()) &&
         defaults.defaultedMarketsOfBorrower(market.borrower).length === 0 &&
-        (onboardingMode === MarketOnboardingMode.SelfOnboard ||
-          onboardingMode === MarketOnboardingMode.BorrowerApproval)
+        onboardingMode === MarketOnboardingMode.SelfOnboard
       )
     })
-    const filtered = filterMarketAccounts(
+    const onboardFiltered = filterMarketAccounts(
       availableMarkets,
       search,
       statuses,
@@ -406,22 +393,6 @@ export const ExploreMarketsTable = ({
       borrowers,
       withdrawalCycles,
     )
-
-    const onboardFiltered = filtered.filter((account) => {
-      const onboardingMode = getKnownMarketOnboardingMode(
-        account.market.version,
-        account.market.address,
-        onboardingByMarket,
-      )
-
-      if (onboardingMode === MarketOnboardingMode.SelfOnboard) {
-        return showSelfOnboard
-      }
-      if (onboardingMode === MarketOnboardingMode.BorrowerApproval) {
-        return showOnboardByBorrower
-      }
-      return false
-    })
 
     const composableFiltered = onboardFiltered.filter((account) =>
       composableMarkets.has(account.market.address.toLowerCase()),
@@ -462,8 +433,11 @@ export const ExploreMarketsTable = ({
     const accountsToMap = sorted.slice(0, visibleRows)
 
     return {
-      composableCount: composableFiltered.length,
       isFilteredEmpty: availableMarkets.length > 0 && candidates.length === 0,
+      isComposableEmpty:
+        showComposableOnly &&
+        onboardFiltered.length > 0 &&
+        composableFiltered.length === 0,
       rows: accountsToMap.map((account) => {
         const { market } = account
         const {
@@ -523,8 +497,6 @@ export const ExploreMarketsTable = ({
     assets,
     statuses,
     withdrawalCycles,
-    showSelfOnboard,
-    showOnboardByBorrower,
     onboardingByMarket,
     isTestnet,
     isMobile,
@@ -534,6 +506,9 @@ export const ExploreMarketsTable = ({
     showComposableOnly,
     defaults,
   ])
+
+  const composableUnavailable =
+    isComposableEmpty && isDestinationsUnconfirmed(destinations)
 
   const gridPaginationModel = useMemo(
     () =>
@@ -545,9 +520,6 @@ export const ExploreMarketsTable = ({
         : paginationModel,
     [rows.length, paginationModel],
   )
-
-  const showComposableToggle = composableCount > 0 || showComposableOnly
-  const hasAnyDestinations = destinations.showDestinations
 
   // Stable identity: a fresh columns array makes the DataGrid rebuild column
   // state and re-render every cell on each keystroke/filter/poll render
@@ -653,11 +625,6 @@ export const ExploreMarketsTable = ({
               justifyContent: "flex-start",
               paddingLeft:
                 params.value.kind === HooksKind.OpenTerm ? "6px" : "4px",
-              "& .MuiTypography-root": {
-                fontSize: pxToRem(11),
-                lineHeight: lh(16, 11),
-                color: COLORS.blackRock,
-              },
             }}
           >
             <Box minWidth="170px">
@@ -827,27 +794,23 @@ export const ExploreMarketsTable = ({
           )
         },
       },
-      ...(hasAnyDestinations
-        ? [
-            {
-              field: "destinationsCount",
-              headerName: t("destinations.column"),
-              flex: 144,
-              minWidth: 144,
-              headerAlign: "right",
-              align: "right",
-              sortable: true,
-              renderCell: (
-                params: GridRenderCellParams<LenderOtherMarketsTableModel>,
-              ) => (
-                <ComposableChipCell
-                  rowId={params.row.id}
-                  count={params.row.destinationsCount}
-                />
-              ),
-            } satisfies TypeSafeColDef<LenderOtherMarketsTableModel>,
-          ]
-        : []),
+      {
+        field: "destinationsCount",
+        headerName: t("destinations.column"),
+        flex: 144,
+        minWidth: 144,
+        headerAlign: "right",
+        align: "right",
+        sortable: true,
+        renderCell: (
+          params: GridRenderCellParams<LenderOtherMarketsTableModel>,
+        ) => (
+          <ComposableChipCell
+            rowId={params.row.id}
+            count={params.row.destinationsCount}
+          />
+        ),
+      } satisfies TypeSafeColDef<LenderOtherMarketsTableModel>,
       {
         sortable: false,
         field: "button",
@@ -909,7 +872,7 @@ export const ExploreMarketsTable = ({
         },
       },
     ],
-    [t, hasAnyDestinations],
+    [t],
   )
 
   if (isMobile)
@@ -994,12 +957,10 @@ export const ExploreMarketsTable = ({
               <MobileMarketsToolbar
                 variant="embedded"
                 left={
-                  showComposableToggle && (
-                    <ComposableOnlySwitch
-                      checked={showComposableOnly}
-                      onChange={setShowComposableOnly}
-                    />
-                  )
+                  <ComposableOnlySwitch
+                    checked={showComposableOnly}
+                    onChange={setShowComposableOnly}
+                  />
                 }
                 right={
                   <>
@@ -1013,10 +974,6 @@ export const ExploreMarketsTable = ({
                       setMarketAssets={setAssets}
                       setMarketStatuses={setStatuses}
                       setMarketWithdrawalCycles={setWithdrawalCycles}
-                      showSelfOnboard={showSelfOnboard}
-                      showOnboardByBorrower={showOnboardByBorrower}
-                      setShowSelfOnboard={setShowSelfOnboard}
-                      setShowOnboardByBorrower={setShowOnboardByBorrower}
                     />
 
                     <MobileSearchButton
@@ -1034,29 +991,38 @@ export const ExploreMarketsTable = ({
           </>
         }
         emptyState={
-          <Box
-            sx={{
-              width: "100%",
-              padding: "24px 12px",
-              textAlign: "center",
-            }}
-          >
-            <Typography variant="mobText3" color={COLORS.santasGrey}>
-              {isFilteredEmpty
-                ? t("dashboard.markets.noMarkets.filteredEmpty")
-                : t("dashboard.markets.noMarkets.explore.title")}
-            </Typography>
-            {isFilteredEmpty && (
-              <Button
-                variant="contained"
-                size="small"
-                onClick={resetFilters}
-                sx={{ marginTop: "8px" }}
-              >
-                {t("buttons.resetFilters")}
-              </Button>
-            )}
-          </Box>
+          composableUnavailable ? (
+            <ComposableUnavailableState
+              compact
+              onRetry={destinations.refetch}
+              retrying={destinations.isFetching}
+              sx={{ padding: "24px 12px" }}
+            />
+          ) : (
+            <Box
+              sx={{
+                width: "100%",
+                padding: "24px 12px",
+                textAlign: "center",
+              }}
+            >
+              <Typography variant="mobText3" color={COLORS.santasGrey}>
+                {isFilteredEmpty
+                  ? t("dashboard.markets.noMarkets.filteredEmpty")
+                  : t("dashboard.markets.noMarkets.explore.title")}
+              </Typography>
+              {isFilteredEmpty && (
+                <Button
+                  variant="contained"
+                  size="small"
+                  onClick={resetFilters}
+                  sx={{ marginTop: "8px" }}
+                >
+                  {t("buttons.resetFilters")}
+                </Button>
+              )}
+            </Box>
+          )
         }
       />
     )
@@ -1081,13 +1047,6 @@ export const ExploreMarketsTable = ({
         >
           Top Markets
         </Typography>
-
-        {showComposableToggle && (
-          <ComposableOnlySwitch
-            checked={showComposableOnly}
-            onChange={setShowComposableOnly}
-          />
-        )}
       </Box>
 
       <Box
@@ -1148,52 +1107,9 @@ export const ExploreMarketsTable = ({
             marginLeft: "auto",
           }}
         >
-          <FormControlLabel
-            label="Self-Onboard"
-            control={
-              <ExtendedCheckbox
-                checked={showSelfOnboard}
-                onChange={(e) => setShowSelfOnboard(e.target.checked)}
-                sx={{
-                  "& ::before": {
-                    transform: "translate(-3px, -3px) scale(0.75)",
-                  },
-                }}
-              />
-            }
-            sx={{
-              marginRight: "6px",
-              "& .MuiTypography-root": {
-                fontSize: pxToRem(13),
-                lineHeight: lh(20, 13),
-                color: COLORS.blackRock,
-                whiteSpace: "nowrap",
-              },
-            }}
-          />
-
-          <FormControlLabel
-            label="Onboard by Borrower"
-            control={
-              <ExtendedCheckbox
-                checked={showOnboardByBorrower}
-                onChange={(e) => setShowOnboardByBorrower(e.target.checked)}
-                sx={{
-                  "& ::before": {
-                    transform: "translate(-3px, -3px) scale(0.75)",
-                  },
-                }}
-              />
-            }
-            sx={{
-              marginRight: "12px",
-              "& .MuiTypography-root": {
-                fontSize: pxToRem(13),
-                lineHeight: lh(20, 13),
-                color: COLORS.blackRock,
-                whiteSpace: "nowrap",
-              },
-            }}
+          <ComposableOnlySwitch
+            checked={showComposableOnly}
+            onChange={setShowComposableOnly}
           />
 
           <Box sx={ExploreFilterSelectsSx}>
@@ -1228,6 +1144,20 @@ export const ExploreMarketsTable = ({
           isFilteredEmpty={isFilteredEmpty}
           onResetFilters={resetFilters}
           highlightNoMarketsBanner
+          emptyState={
+            composableUnavailable ? (
+              <ComposableUnavailableState
+                onRetry={destinations.refetch}
+                retrying={destinations.isFetching}
+                sx={{
+                  width: "100%",
+                  padding: "24px 16px",
+                  borderRadius: "12px",
+                  backgroundColor: COLORS.hintOfRed,
+                }}
+              />
+            ) : undefined
+          }
         >
           <ComposableExpansionProvider destinations={destinations}>
             <DataGrid

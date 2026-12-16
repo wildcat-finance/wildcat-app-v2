@@ -140,7 +140,7 @@ export const MarketsBlock = ({
     {
       field: "term",
       headerName: t("borrowerProfile.profile.activeMarkets.table.term"),
-      minWidth: 100,
+      minWidth: 120,
       flex: 1,
       headerAlign: "left",
       align: "left",

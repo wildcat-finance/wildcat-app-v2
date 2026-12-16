@@ -202,6 +202,7 @@
         },
         "filter": {
           "beginning": "No",
+          "composable": "composable",
           "type": {
             "active": "active",
             "terminated": "terminated",
@@ -1749,12 +1750,23 @@
       }
     }
   },
+  "trendingMarkets": {
+    "allTime": "All Time",
+    "apr": "{{apr}}% APR"
+  },
   "destinations": {
     "column": "Composability",
     "chip_one": "{{count}} integration",
     "chip_other": "{{count}} integrations",
     "composableOnly": "Composable only",
+    "onlyInWildcat": "Only in Wildcat",
     "noComposableMarkets": "No composable markets match these filters",
+    "unavailable": {
+      "title": "Integrations couldn't load",
+      "subtitle": "We can't tell which markets are composable right now. Try again, or turn off Composable only to see every market.",
+      "retry": "Try again",
+      "retrying": "Trying again…"
+    },
     "panel": {
       "stale": "Couldn't refresh. Showing the last data we have.",
       "heading": "Use {{token}} in DeFi",
