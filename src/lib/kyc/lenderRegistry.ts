@@ -4,6 +4,7 @@ import {
   KycMasks,
   KycSources,
   kycRegistryAbi,
+  type SupportedChainId,
 } from "@wildcatfi/wildcat-sdk"
 import {
   encodeFunctionData,
@@ -12,11 +13,15 @@ import {
   type PublicClient,
 } from "viem"
 
+import { NETWORKS_BY_ID } from "@/config/network"
+
 import { POLICY_FLAGS, RESTRICTION_FLAGS } from "./policyCatalog"
 
 export const LENDER_FLAGS = { ...POLICY_FLAGS, ...RESTRICTION_FLAGS }
 export type LenderFlag = keyof typeof LENDER_FLAGS
-export type LenderFlagEdits = Partial<Record<LenderFlag, boolean>>
+export type LenderFlagEdits = Partial<
+  Record<LenderFlag | "sanctioned", boolean>
+>
 export const EDITABLE_LENDER_MASK = (
   Object.keys(LENDER_FLAGS) as LenderFlag[]
 ).reduce((mask, flag) => mask | KycMasks[flag], 0n)
@@ -42,7 +47,7 @@ export const FLAG_GROUPS = [
 
 export function changeLenderFlag(
   edits: LenderFlagEdits,
-  flag: LenderFlag,
+  flag: keyof LenderFlagEdits,
   enabled: boolean,
 ) {
   const next = { ...edits, [flag]: enabled }
@@ -52,7 +57,7 @@ export function changeLenderFlag(
 }
 
 export function lenderFlagUpdate(current: bigint, edits: LenderFlagEdits) {
-  const changed = Object.keys(edits) as LenderFlag[]
+  const changed = Object.keys(edits) as (keyof LenderFlagEdits)[]
   const flags = changed.reduce(
     (mask, flag) =>
       edits[flag] ? mask | KycMasks[flag] : mask & ~KycMasks[flag],
@@ -133,12 +138,24 @@ export async function readKycLenderBank(
   return { blockNumber, registered, flags, expiringMask, expiries }
 }
 
+const testnetOnly =
+  KycMasks.sanctioned | KycMasks.sourceSoma | KycMasks.sourceWildcat
+
+export const canUpdateCoreFlags = (chainId: SupportedChainId, mask: bigint) =>
+  NETWORKS_BY_ID[chainId]?.isTestnet === true || (mask & testnetOnly) === 0n
+
 export function buildSyncCoreFlagsTx(
+  chainId: SupportedChainId,
   registry: Address,
   account: Address,
   setMask: bigint,
   clearMask: bigint,
 ): { to: Address; data: Hex } {
+  if (!canUpdateCoreFlags(chainId, setMask | clearMask)) {
+    throw new Error(
+      "Manual sanctions and data source changes are testnet only.",
+    )
+  }
   return {
     to: registry,
     data: encodeFunctionData({

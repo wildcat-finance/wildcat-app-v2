@@ -5,7 +5,9 @@ import { useTranslation } from "react-i18next"
 
 import { COLORS } from "@/theme/colors"
 
-export type OpsSection = "verifications" | "kyc" | "allowances" | "registry"
+import { switcherStyle } from "../../style"
+
+export type OpsSection = "profiles" | "allowances" | "kyc"
 
 const SwitcherButton = ({
   label,
@@ -20,6 +22,7 @@ const SwitcherButton = ({
 }) => (
   <Button
     variant="text"
+    aria-pressed={activeSection === section}
     onClick={() => onSetSection(section)}
     sx={{
       gap: "6px",
@@ -37,39 +40,21 @@ export const OpsSectionSwitcher = ({
   activeSection,
   setActiveSection,
   showKyc,
-  showRegistry,
 }: {
   activeSection: OpsSection
   setActiveSection: (section: OpsSection) => void
   showKyc: boolean
-  showRegistry: boolean
 }) => {
   const { t } = useTranslation()
 
   return (
-    <Box
-      sx={{
-        width: "fit-content",
-        display: "flex",
-        flexWrap: "wrap",
-        gap: "12px",
-      }}
-    >
+    <Box role="group" aria-label={t("ops.title")} sx={switcherStyle}>
       <SwitcherButton
-        label={t("ops.lenderKyc.title")}
-        section="verifications"
+        label="Lender profiles"
+        section="profiles"
         activeSection={activeSection}
         onSetSection={setActiveSection}
       />
-
-      {showKyc && (
-        <SwitcherButton
-          label={t("admin.kyc.adminTitle")}
-          section="kyc"
-          activeSection={activeSection}
-          onSetSection={setActiveSection}
-        />
-      )}
 
       {showKyc && (
         <SwitcherButton
@@ -80,10 +65,10 @@ export const OpsSectionSwitcher = ({
         />
       )}
 
-      {showRegistry && (
+      {showKyc && (
         <SwitcherButton
-          label={t("admin.registry.title")}
-          section="registry"
+          label={t("admin.kyc.adminTitle")}
+          section="kyc"
           activeSection={activeSection}
           onSetSection={setActiveSection}
         />

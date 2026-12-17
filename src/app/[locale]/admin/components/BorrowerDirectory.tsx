@@ -27,7 +27,7 @@ import {
 } from "../directory"
 import { useAllBorrowerInvitations } from "../hooks/useAllBorrowerInvitations"
 import { useAllBorrowerProfiles } from "../hooks/useAllBorrowerProfiles"
-import { directoryStyle } from "../style"
+import { directoryIconProps, directoryStyle } from "../style"
 
 type Selection = { action: Action; borrower: Borrower } | "invite"
 
@@ -54,7 +54,9 @@ function SortHeading({
         onClick={() => onSort(asc ? `${column}Desc` : `${column}Asc`)}
       >
         {label}
-        {active && <Chevron className={asc ? "up" : ""} aria-hidden />}
+        {active && (
+          <Chevron className={asc ? "up" : ""} {...directoryIconProps} />
+        )}
       </button>
     </th>
   )
@@ -97,7 +99,7 @@ function DirectoryRow({
             aria-expanded={open}
             aria-label={`Details for ${name} ${wallet}`}
           >
-            <Chevron className={open ? "" : "right"} aria-hidden />
+            <Chevron className={open ? "" : "right"} {...directoryIconProps} />
             <span>
               {name}
               <code>{wallet}</code>
@@ -128,7 +130,10 @@ function DirectoryRow({
             }}
           >
             {action}
-            <Chevron className={open ? "up" : "right"} aria-hidden />
+            <Chevron
+              className={open ? "up" : "right"}
+              {...directoryIconProps}
+            />
           </button>
         </td>
       </tr>
@@ -235,7 +240,9 @@ export function BorrowerDirectory() {
           placeholder="Search name, alias or wallet"
           InputProps={{
             inputProps: { "aria-label": "Search name, alias or wallet" },
-            startAdornment: <Search aria-hidden width="18" height="18" />,
+            startAdornment: (
+              <Search width="18" height="18" {...directoryIconProps} />
+            ),
           }}
           sx={{ width: "min(320px, 100%)" }}
         />
@@ -379,7 +386,7 @@ export function BorrowerDirectory() {
                       disabled={!current}
                       onClick={() => go(current - 1)}
                     >
-                      <Chevron className="left" aria-hidden />
+                      <Chevron className="left" {...directoryIconProps} />
                     </button>
                     <select
                       aria-label="Page"
@@ -398,7 +405,7 @@ export function BorrowerDirectory() {
                       disabled={current === pages - 1}
                       onClick={() => go(current + 1)}
                     >
-                      <Chevron className="right" aria-hidden />
+                      <Chevron className="right" {...directoryIconProps} />
                     </button>
                   </div>
                 )}

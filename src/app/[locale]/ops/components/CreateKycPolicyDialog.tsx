@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next"
 import { type Address, type PublicClient, zeroAddress } from "viem"
 import { usePublicClient } from "wagmi"
 
+import { dialogStyle } from "@/app/[locale]/admin/style"
 import { InputLabel } from "@/components/InputLabel"
 import { AuthorityStatus } from "@/components/RoleProviders/AuthorityStatus"
 import { NETWORKS_BY_ID } from "@/config/network"
@@ -32,6 +33,7 @@ import {
   buildKycPolicy,
   describeKycMask,
   type FlagRules,
+  requiresVerified,
 } from "@/lib/kyc/policyCatalog"
 import { COLORS } from "@/theme/colors"
 
@@ -55,6 +57,7 @@ export function CreateKycPolicyDialog({
   const [rules, setRules] = useState<FlagRules>({})
   const publicClient = usePublicClient({ chainId })
   const { canWrite, send } = tx
+  const network = NETWORKS_BY_ID[chainId]
   const banks = buildKycPolicy(rules)
   const { bank, requiredMask, forbiddenMask } = banks[0]
   const hasRequired = requiredMask !== 0n
@@ -84,22 +87,27 @@ export function CreateKycPolicyDialog({
     <Dialog
       open
       onClose={onClose}
+      sx={dialogStyle}
+      data-hj-suppress
       fullWidth
       maxWidth="sm"
       aria-labelledby="kyc-create-title"
-      PaperProps={{
-        sx: {
-          m: { xs: 1, sm: 2 },
-          width: { xs: "calc(100% - 16px)", sm: "calc(100% - 32px)" },
-          maxHeight: { xs: "calc(100% - 16px)", sm: "calc(100% - 32px)" },
-          minWidth: "0 !important",
-        },
-      }}
     >
-      <DialogTitle id="kyc-create-title" sx={{ px: 1.5, py: 1 }}>
+      <DialogTitle
+        id="kyc-create-title"
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 1,
+        }}
+      >
         {t("admin.kyc.create")}
+        <Typography variant="text3" color={COLORS.blackRock07}>
+          {network.name}
+        </Typography>
       </DialogTitle>
-      <DialogContent dividers sx={{ px: 1.5, py: 1.25 }}>
+      <DialogContent dividers>
         <Stack spacing={1.25}>
           <InputLabel label={t("admin.kyc.name")}>
             <TextField
@@ -112,7 +120,10 @@ export function CreateKycPolicyDialog({
               onChange={(event) => setName(event.target.value)}
             />
           </InputLabel>
-          <Typography variant="text3">{t("admin.kyc.ruleHelp")}</Typography>
+          <Typography variant="text3" color={COLORS.blackRock07}>
+            Lenders must have every required flag. Any excluded flag blocks
+            access. Restrictions always apply. Rules are permanent.
+          </Typography>
           <KycPolicyRuleGrid
             rules={rules}
             onChange={setRules}
@@ -128,8 +139,10 @@ export function CreateKycPolicyDialog({
           borderRadius: "8px",
           px: 1.5,
           py: 1,
-          mx: 1.5,
-          mt: 1,
+          mx: 3,
+          my: 1.5,
+          maxHeight: "28dvh",
+          overflow: "auto",
         }}
       >
         <Typography id="kyc-preview" component="h3" variant="text3Highlighted">
@@ -159,6 +172,18 @@ export function CreateKycPolicyDialog({
           <dt>{t("admin.kyc.excludeAny")}</dt>
           <dd>{describeKycMask(bank, forbiddenMask, t).join(", ")}</dd>
         </Box>
+        {hasRequired && !requiresVerified(banks) && !existing && (
+          <Typography
+            component="p"
+            variant="text3"
+            role="status"
+            color={COLORS.amberText}
+            sx={{ mt: 0.75 }}
+          >
+            This policy won’t appear in the borrower list unless you require
+            Verified.
+          </Typography>
+        )}
         {existing && (
           <Typography
             component="p"

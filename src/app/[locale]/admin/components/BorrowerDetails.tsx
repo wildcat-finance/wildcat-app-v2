@@ -11,7 +11,7 @@ import { dayjs } from "@/utils/dayjs"
 
 import { Borrower, dateLabel, shortWallet, stages } from "../directory"
 import { entityLabel, jurisdictionLabel } from "../legal"
-import { detailStyle } from "../style"
+import { detailStyle, directoryIconProps } from "../style"
 
 const statusIcons = { registered: Check, awaiting: Clock, ready: Stack }
 
@@ -19,7 +19,7 @@ export const Status = ({ stage }: Pick<Borrower, "stage">) => {
   const Icon = statusIcons[stage]
   return (
     <span className={`badge ${stage}`}>
-      <Icon aria-hidden />
+      <Icon {...directoryIconProps} />
       {stages[stage]}
     </span>
   )
@@ -59,7 +59,9 @@ function Step({
   const Icon = status === "pending" ? null : statusIcons[status]
   return (
     <li>
-      <span className={`node ${status}`}>{Icon && <Icon aria-hidden />}</span>
+      <span className={`node ${status}`}>
+        {Icon && <Icon {...directoryIconProps} />}
+      </span>
       <div className="event">
         <div className="spread">
           <Typography variant="text2Highlighted">{title}</Typography>

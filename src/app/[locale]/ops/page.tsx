@@ -16,18 +16,10 @@ import { COLORS } from "@/theme/colors"
 
 import { BorrowerAllowancesSection } from "./components/BorrowerAllowancesSection"
 import { KycAdminSection } from "./components/KycAdminSection"
-import { LenderKycTable } from "./components/LenderKycTable"
-import { LenderRegistrySection } from "./components/LenderRegistrySection"
+import { LenderProfilesSection } from "./components/LenderProfilesSection"
 import { OpsSection, OpsSectionSwitcher } from "./components/OpsSectionSwitcher"
 import { useOpsLenderKyc } from "./hooks/useOpsLenderKyc"
-
-const OpsPageContainer = {
-  height: "calc(100vh - 43px - 43px - 52px)",
-  overflow: "auto",
-  padding: "52px 20px 0 44px",
-  display: "flex",
-  flexDirection: "column",
-}
+import { panelStyle } from "./style"
 
 const OpsStatusFallback = ({
   title,
@@ -66,10 +58,17 @@ const OpsPanel = () => {
   const { chainId } = useSelectedNetwork()
   const kycFactory = getKycFactoryAddress(chainId)
   const kycRegistry = getKycRegistryAddress(chainId)
-  const { data, isLoading, error, errorUpdateCount, isForbidden } =
-    useOpsLenderKyc()
+  const {
+    data,
+    isLoading,
+    error,
+    errorUpdateCount,
+    isForbidden,
+    isError,
+    dataUpdatedAt,
+  } = useOpsLenderKyc()
   const [lastError, setLastError] = useState<unknown>()
-  const [section, setActiveSection] = useState<OpsSection>("verifications")
+  const [section, setSection] = useState<OpsSection>("profiles")
 
   useEffect(() => {
     if (error) setLastError(error)
@@ -107,7 +106,7 @@ const OpsPanel = () => {
 
   if (showSkeleton || !liveData) {
     return (
-      <Box data-hj-suppress sx={{ ...OpsPageContainer, rowGap: "8px" }}>
+      <Box data-hj-suppress sx={panelStyle}>
         {["first", "second", "third", "fourth"].map((key) => (
           <Skeleton
             key={key}
@@ -120,21 +119,25 @@ const OpsPanel = () => {
     )
   }
 
-  const activeSection: OpsSection =
-    ((section === "kyc" || section === "allowances") && !kycFactory) ||
-    (section === "registry" && !kycRegistry)
-      ? "verifications"
-      : section
+  const activeSection = kycFactory ? section : "profiles"
 
   return (
-    <Box data-hj-suppress sx={OpsPageContainer}>
+    <Box data-hj-suppress sx={panelStyle}>
       <OpsSectionSwitcher
         activeSection={activeSection}
-        setActiveSection={setActiveSection}
+        setActiveSection={setSection}
         showKyc={!!kycFactory}
-        showRegistry={!!kycRegistry}
       />
-      {activeSection === "verifications" && <LenderKycTable />}
+      {activeSection === "profiles" && (
+        <LenderProfilesSection
+          key={chainId}
+          chainId={chainId}
+          registry={kycRegistry}
+          data={liveData}
+          stale={isError}
+          dataUpdatedAt={dataUpdatedAt}
+        />
+      )}
       {activeSection === "kyc" && kycFactory && (
         <KycAdminSection key={chainId} chainId={chainId} factory={kycFactory} />
       )}
@@ -143,13 +146,6 @@ const OpsPanel = () => {
           key={chainId}
           chainId={chainId}
           factory={kycFactory}
-        />
-      )}
-      {activeSection === "registry" && kycRegistry && (
-        <LenderRegistrySection
-          key={chainId}
-          chainId={chainId}
-          registry={kycRegistry}
         />
       )}
     </Box>

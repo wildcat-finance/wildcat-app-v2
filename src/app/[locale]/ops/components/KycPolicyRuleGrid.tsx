@@ -81,7 +81,11 @@ export function KycPolicyRuleGrid({
         </tr>
       </thead>
       {FLAG_GROUPS.map((group) => {
-        if (group.title === "admin.registry.restrictions") return null
+        if (
+          group.title !== "admin.registry.verification" &&
+          group.title !== "admin.registry.jurisdiction"
+        )
+          return null
         return (
           <tbody key={group.title}>
             <tr>
@@ -90,11 +94,6 @@ export function KycPolicyRuleGrid({
                 {group.title === "admin.registry.jurisdiction" && (
                   <Typography component="span" variant="text4" sx={{ ml: 1 }}>
                     {t("admin.kyc.onePerColumn")}
-                  </Typography>
-                )}
-                {group.title === "admin.registry.provenance" && (
-                  <Typography component="span" variant="text4" sx={{ ml: 1 }}>
-                    {t("admin.kyc.attestationSource")}
                   </Typography>
                 )}
               </th>

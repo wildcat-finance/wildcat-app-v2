@@ -3,6 +3,13 @@ import { TYPOGRAPHY } from "@/theme/typography"
 
 const line = `1px solid ${COLORS.whiteLilac}`
 const muted = COLORS.blackRock07
+
+// The SVG loader can strip the viewBox. Keep 24px icons scalable in the directories.
+export const directoryIconProps = {
+  viewBox: "0 0 24 24",
+  "aria-hidden": true,
+} as const
+
 const spread = {
   display: "flex",
   alignItems: "center",
