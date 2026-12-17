@@ -1,378 +1,352 @@
 import { useState } from "react"
 
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  MenuItem,
-  Select,
-  Stack,
-  TextField,
-  Typography,
-} from "@mui/material"
+import { Button, Typography } from "@mui/material"
 import { useQuery } from "@tanstack/react-query"
 import {
-  getDeploymentAddress,
-  hasDeploymentAddress,
   type HooksInstance,
+  type Market,
+  kycRoleProviderV2Abi,
+  kycRoleProviderFactoryAbi,
+  type KycBankPolicy,
   type RoleProvider,
-  typechain,
 } from "@wildcatfi/wildcat-sdk"
-import humanizeDuration from "humanize-duration"
 import { useTranslation } from "react-i18next"
-import {
-  type Address,
-  getAddress,
-  type Hex,
-  isAddress,
-  parseAbi,
-  type PublicClient,
-  zeroAddress,
-} from "viem"
+import { getAddress, type PublicClient } from "viem"
 import { usePublicClient } from "wagmi"
 
-import { InputLabel } from "@/components/InputLabel"
 import { QueryKeys } from "@/config/query-keys"
 import { useHooksTransaction } from "@/hooks/useHooksTransaction"
 import { getKycFactoryAddress } from "@/lib/kyc/deployments"
+import { describeKycMask } from "@/lib/kyc/policyCatalog"
 import { readKycRoleProviders } from "@/lib/kyc/policyClassification"
-import { COLORS } from "@/theme/colors"
-import { trimAddress } from "@/utils/formatters"
-import { hasActivePullRoleProvider } from "@/utils/marketCapabilities"
+import {
+  getOpenAccessProviderAddress,
+  hasActivePullRoleProvider,
+} from "@/utils/marketCapabilities"
 
 import { AuthorityStatus } from "./AuthorityStatus"
+import { PolicyAddress } from "./PolicyAddress"
+import {
+  credentialLifetime,
+  isBorrowerGrant,
+  isMaxLifetime,
+  requiresDepositCredential,
+} from "./providerData"
+import { ProviderDialog } from "./ProviderDialog"
 
-const providerAbi = parseAbi(["function isPullProvider() view returns (bool)"])
-const hooksInterface = typechain.IOpenTermHooks__factory.createInterface()
-const UINT24 = 2n ** 24n
-type Policy = Pick<HooksInstance, "chainId" | "address" | "roleProviders">
+type Policy = Pick<HooksInstance, "chainId" | "address" | "borrower">
 
-export function MarketRoleProviders({ policy }: { policy: Policy }) {
+function KycRules({ banks }: { banks: readonly KycBankPolicy[] }) {
   const { t } = useTranslation()
+  const describe = (key: "requiredMask" | "forbiddenMask") =>
+    banks
+      .flatMap((bank) => describeKycMask(bank.bank, bank[key], t))
+      .join(", ") || t("admin.kyc.none")
+  return (
+    <>
+      <p>
+        <strong>{t("admin.kyc.requireAll")}</strong> ·{" "}
+        {describe("requiredMask")}
+      </p>
+      <p>
+        <strong>{t("admin.kyc.excludeAny")}</strong> ·{" "}
+        {describe("forbiddenMask")}
+      </p>
+    </>
+  )
+}
+
+function depositSummary(markets: Market[]) {
+  if (!markets.length) return "No markets use this policy yet."
+  const checks = markets.map(requiresDepositCredential)
+  if (checks.includes(undefined))
+    return "Some deposit requirements are unavailable."
+  if (markets.length === 1) {
+    return checks[0]
+      ? `${markets[0].name} requires a deposit credential.`
+      : `${markets[0].name} does not require a deposit credential.`
+  }
+  return `${checks.filter(Boolean).length} of ${
+    markets.length
+  } markets require a deposit credential.`
+}
+
+export function MarketRoleProviders({
+  policy,
+  markets,
+  providers,
+  current,
+}: {
+  policy: Policy
+  markets: Market[]
+  providers: RoleProvider[]
+  current: boolean
+}) {
   const { chainId } = policy
   const hooks = getAddress(policy.address)
-  const publicClient = usePublicClient({ chainId })
-  const kycFactory = getKycFactoryAddress(chainId)
-  const openAccess = hasDeploymentAddress(chainId, "OpenAccessRoleProvider")
-    ? getAddress(getDeploymentAddress(chainId, "OpenAccessRoleProvider"))
-    : undefined
-  const attachedProviders = policy.roleProviders.filter(
-    (provider) => provider.isApproved,
-  )
-  const attachedAddresses = attachedProviders.map(({ providerAddress }) =>
-    getAddress(providerAddress),
-  )
-  const choices = Array.from(
-    new Set([...(openAccess ? [openAccess] : []), ...attachedAddresses]),
-  )
-  const kycProviders = useQuery({
-    queryKey: QueryKeys.Kyc.GET_KYC_ROLE_PROVIDERS(chainId, attachedAddresses),
-    enabled: !!publicClient && !!kycFactory && attachedAddresses.length > 0,
-    queryFn: () =>
-      readKycRoleProviders(
-        publicClient as PublicClient,
-        kycFactory as Address,
-        attachedAddresses,
-      ),
-  })
-  const labelKey = (address: string) => {
-    const lower = address.toLowerCase()
-    if (openAccess && lower === openAccess.toLowerCase())
-      return "common.kyc.openAccess"
-    if (kycProviders.data?.get(lower))
-      return "marketParameters.roleProviders.kycPolicy"
-    const provider = attachedProviders.find(
-      (item) => item.providerAddress.toLowerCase() === lower,
-    )
-    if (provider && !hasActivePullRoleProvider([provider]))
-      return "common.kyc.allowlist"
-    return undefined
-  }
-  const label = (address: string) => {
-    const key = labelKey(address)
-    return key ? `${t(key)} (${trimAddress(address)})` : address
-  }
-  const lifetime = (ttl: number, pull: boolean) =>
-    ttl === 0 && pull
-      ? t("common.kyc.checkedOnUse")
-      : humanizeDuration(ttl * 1000, {
-          largest: 2,
-          round: true,
-          units: ["y", "d", "h", "m", "s"],
-        })
-  const listItem = (provider: RoleProvider) =>
-    [
-      label(provider.providerAddress),
-      lifetime(provider.timeToLive, hasActivePullRoleProvider([provider])),
-    ].join(" · ")
-  const [choice, setChoice] = useState<string>(choices[0] ?? "custom")
-  const [input, setInput] = useState("")
-  const [ttlDraft, setTtlDraft] = useState<string>()
-  const [confirmRemoval, setConfirmRemoval] = useState(false)
-  const address = choice === "custom" ? input : choice
-  const selected =
-    isAddress(address) && address !== zeroAddress
-      ? getAddress(address)
-      : undefined
+  const client = usePublicClient({ chainId })
+  const factory = getKycFactoryAddress(chainId)
+  const openAccess = getOpenAccessProviderAddress(chainId)
   const tx = useHooksTransaction({ chainId, hooks })
-  const { canWrite, send } = tx
-  const attachment = useQuery({
-    queryKey: QueryKeys.Kyc.GET_ROLE_PROVIDER_ATTACHMENT(
-      chainId,
-      hooks,
-      selected,
-    ),
-    enabled: canWrite && !!publicClient && !!selected,
-    queryFn: async (): Promise<{
-      ttl: number | null
-      kind: "pull" | "push" | "no-code"
-    }> => {
-      const client = publicClient as PublicClient
-      const provider = selected as Address
-      const word = await client.readContract({
-        address: hooks,
-        abi: typechain.IOpenTermHooks__factory.abi,
-        functionName: "getRoleProvider",
-        args: [provider],
-      })
-      if (word !== 0n) {
-        const pullIndex = (word / 2n ** 40n) % UINT24
-        return {
-          ttl: Number(word / 2n ** 224n),
-          kind: pullIndex !== UINT24 - 1n ? "pull" : "push",
-        }
-      }
-      const code = await client.getBytecode({ address: provider })
-      if (!code || code === "0x") return { ttl: null, kind: "no-code" }
-      const pull = await client.readContract({
-        address: provider,
-        abi: providerAbi,
-        functionName: "isPullProvider",
-        account: hooks,
-      })
-      return { ttl: null, kind: pull ? "pull" : "push" }
-    },
-    refetchInterval: 15_000,
+  const [editor, setEditor] = useState<RoleProvider | "new">()
+  const candidates = providers
+    .filter(
+      (p) =>
+        hasActivePullRoleProvider([p]) &&
+        p.providerAddress.toLowerCase() !== openAccess,
+    )
+    .map((p) => getAddress(p.providerAddress))
+  const kyc = useQuery({
+    queryKey: QueryKeys.Kyc.GET_KYC_ROLE_PROVIDERS(chainId, candidates),
+    enabled: !!client && !!factory && candidates.length > 0,
+    queryFn: () =>
+      readKycRoleProviders(client as PublicClient, factory!, candidates),
+    refetchInterval: (q) =>
+      !q.state.data || [...q.state.data.values()].includes(null)
+        ? 30_000
+        : false,
   })
-  const current = attachment.data
-  const attached = current?.ttl != null
-  const ttl =
-    ttlDraft ?? String(current?.ttl ?? (current?.kind === "push" ? "" : 0))
-  const validTtl = /^\d+$/.test(ttl) && Number(ttl) <= 0xffffffff
-  const ready =
-    canWrite &&
-    selected &&
-    attachment.isSuccess &&
-    current?.kind !== "no-code" &&
-    !send.isPending
-  let status = t("common.kyc.checking")
-  if (current?.ttl != null)
-    status = t("borrower.kyc.attached", {
-      lifetime: lifetime(current.ttl, current.kind === "pull"),
-    })
-  else if (attachment.isSuccess) status = t("borrower.kyc.detached")
-  const reset = () => {
-    setTtlDraft(undefined)
-    setConfirmRemoval(false)
-    send.reset()
+
+  // An attached policy can outlive its listing in the new-market catalog.
+  const verified = candidates.filter(
+    (address) => kyc.data?.get(address.toLowerCase()),
+  )
+  const rules = useQuery({
+    queryKey: ["kyc", "providerRules", chainId, ...verified],
+    enabled: !!client && verified.length > 0,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const contracts = verified.map((address) => ({
+        address,
+        abi: kycRoleProviderV2Abi,
+      }))
+      const reader = client as PublicClient
+      const [names, banks] = await Promise.all([
+        reader.multicall({
+          allowFailure: true,
+          contracts: contracts.map((c) => ({
+            ...c,
+            functionName: "name" as const,
+          })),
+        }),
+        reader.multicall({
+          allowFailure: true,
+          contracts: contracts.map((c) => ({
+            ...c,
+            functionName: "policies" as const,
+          })),
+        }),
+      ])
+      return new Map(
+        verified.map((address, i) => [
+          address,
+          { name: names[i].result, banks: banks[i].result },
+        ]),
+      )
+    },
+  })
+  const authorization = useQuery({
+    queryKey: [
+      ...QueryKeys.Kyc.GET_KYC_HOOKS_AUTHORIZATION(chainId, hooks),
+      "isHooksAuthorized",
+      factory,
+    ],
+    enabled: !!client && !!factory && verified.length > 0,
+    refetchInterval: 30_000,
+    queryFn: () =>
+      (client as PublicClient).readContract({
+        address: factory!,
+        abi: kycRoleProviderFactoryAbi,
+        functionName: "isHooksAuthorized",
+        args: [hooks],
+      }),
+  })
+
+  function describe(p: RoleProvider) {
+    const key = p.providerAddress.toLowerCase()
+    if (isBorrowerGrant(p, policy.borrower))
+      return {
+        name: "Borrower access list",
+        method: "Manual approval",
+        detail:
+          "This is the borrower’s built-in permission to approve wallets on these hooks. A valid manual grant can satisfy the access check without KYC.",
+      }
+    if (!hasActivePullRoleProvider([p]))
+      return {
+        name: "Push provider",
+        method: "Provider grants access",
+        detail:
+          "This provider grants credentials directly to individual wallets.",
+      }
+    if (key === openAccess)
+      return {
+        name: "Open access",
+        method: "Self-onboarding",
+        detail:
+          "Any wallet can obtain a credential from this provider. Other market restrictions still apply.",
+      }
+    if (kyc.data?.get(key))
+      return {
+        name: "KYC policy",
+        method: rules.data?.get(getAddress(key))?.name || "Registry checks",
+        kyc: true,
+        detail:
+          "The wallet must pass the provider’s rules and the hooks must be authorized by its KYC factory.",
+      }
+    if (factory && kyc.data?.get(key) == null)
+      return {
+        name: "Pull provider",
+        method: kyc.isLoading ? "Checking provider…" : "KYC status unavailable",
+        detail:
+          "The hooks ask this provider for a credential. Its KYC status could not be confirmed.",
+      }
+    return {
+      name: "Pull provider",
+      method: "Contract checks",
+      detail:
+        "The hooks ask this provider for a credential when they check access.",
+    }
   }
 
+  const edit = (value: RoleProvider | "new") => {
+    tx.send.reset()
+    setEditor(value)
+  }
   return (
-    <Stack spacing={2} sx={{ maxWidth: 640, py: 3, overflowWrap: "anywhere" }}>
-      <Typography component="h2" variant="title2">
-        {t("borrower.kyc.providers")}
-      </Typography>
-      <Typography variant="text2">{t("borrower.kyc.policyScope")}</Typography>
-      <Typography variant="text3">
-        {t("borrower.kyc.policyAddress", { address: hooks })}
-      </Typography>
-      <AuthorityStatus tx={tx} />
-      <Typography component="h3" variant="title3">
-        {t("borrower.kyc.current")}
-      </Typography>
-      {attachedProviders.length ? (
-        <Stack component="ul" spacing={0.5} sx={{ pl: 2 }}>
-          {attachedProviders.map((provider) => (
-            <Typography
-              component="li"
-              variant="text3"
-              key={provider.providerAddress}
-              title={provider.providerAddress}
-            >
-              {listItem(provider)}
-            </Typography>
-          ))}
-        </Stack>
-      ) : (
-        <Typography variant="text3">{t("borrower.kyc.noneIndexed")}</Typography>
-      )}
-      {canWrite && (
-        <>
-          <InputLabel label={t("borrower.kyc.selectProvider")}>
-            <Select
-              value={choice}
-              disabled={send.isPending}
-              onChange={(event) => {
-                setChoice(event.target.value)
-                reset()
-              }}
-            >
-              {choices.map((item) => (
-                <MenuItem key={item} value={item}>
-                  {label(item)}
-                </MenuItem>
-              ))}
-              {choice !== "custom" &&
-                !choices.some((item) => item === choice) && (
-                  <MenuItem value={choice}>{label(choice)}</MenuItem>
-                )}
-              <MenuItem value="custom">{t("borrower.kyc.custom")}</MenuItem>
-            </Select>
-          </InputLabel>
-          {choice === "custom" && (
-            <InputLabel label={t("borrower.kyc.provider")}>
-              <TextField
-                sx={{ height: "auto" }}
-                placeholder={t("common.kyc.addressPlaceholder")}
-                value={input}
-                disabled={send.isPending}
-                error={!!input && !selected}
-                helperText={
-                  input && !selected
-                    ? t("common.kyc.invalidAddress")
-                    : t("borrower.kyc.customHelp")
-                }
-                onChange={(event) => {
-                  setInput(event.target.value.trim())
-                  reset()
-                }}
-              />
-            </InputLabel>
-          )}
-          {selected &&
-            (attachment.isError || current?.kind === "no-code" ? (
-              <Typography
-                variant="text3"
-                color={COLORS.wildWatermelon}
-                role="alert"
-              >
-                {attachment.isError
-                  ? t("borrower.kyc.attachmentError")
-                  : t("borrower.kyc.noCode")}
-              </Typography>
-            ) : (
-              <Typography variant="text3" role="status">
-                {status}
-              </Typography>
-            ))}
-          {current?.kind === "pull" && choice === "custom" && (
-            <Typography variant="text3">
-              {t("borrower.kyc.pullNotice")}
-            </Typography>
-          )}
-          {current?.kind === "push" && (
-            <Typography variant="text3">
-              {t("borrower.kyc.pushNotice")}
-            </Typography>
-          )}
-          <InputLabel label={t("borrower.kyc.ttl")}>
-            <TextField
-              sx={{ height: "auto" }}
-              placeholder={t("borrower.kyc.ttlPlaceholder")}
-              value={ttl}
-              disabled={send.isPending}
-              inputProps={{ inputMode: "numeric" }}
-              error={!!ttl && !validTtl}
-              helperText={
-                ttl && !validTtl
-                  ? t("borrower.kyc.invalidTtl")
-                  : t("borrower.kyc.ttlHelp")
-              }
-              onChange={(event) => setTtlDraft(event.target.value)}
-            />
-          </InputLabel>
-          <Stack direction="row" spacing={1}>
-            <Button
-              variant="contained"
-              disabled={!ready || !validTtl || Number(ttl) === current?.ttl}
-              onClick={() =>
-                ready &&
-                send.mutate({
-                  to: hooks,
-                  data: hooksInterface.encodeFunctionData("addRoleProvider", [
-                    selected,
-                    Number(ttl),
-                  ]) as Hex,
-                  intent: [
-                    "addRoleProvider",
-                    hooks,
-                    selected,
-                    String(Number(ttl)),
-                  ],
-                  errorAbi: hooksInterface,
-                })
-              }
-            >
-              {attached
-                ? t("borrower.kyc.updateTtl")
-                : t("borrower.kyc.attach")}
-            </Button>
-            {attached && (
-              <Button
-                variant="outlined"
-                disabled={!ready}
-                onClick={() => setConfirmRemoval(true)}
-              >
-                {t("borrower.kyc.detach")}
-              </Button>
-            )}
-          </Stack>
-          <Dialog
-            open={confirmRemoval && attached}
-            onClose={() => setConfirmRemoval(false)}
-            aria-labelledby="remove-provider-title"
-            sx={{ "& .MuiDialog-paper": { minWidth: "0 !important" } }}
+    <>
+      <div className="sectionTools">
+        <div style={{ flex: "1 1 390px", overflowWrap: "anywhere" }}>
+          {depositSummary(markets)}{" "}
+          {providers.length > 1 &&
+            "A valid credential from any one provider is enough."}
+        </div>
+        {factory && tx.canWrite && (
+          <Button
+            variant="contained"
+            size="small"
+            disabled={!current || tx.send.isPending}
+            onClick={() => edit("new")}
           >
-            <DialogTitle id="remove-provider-title" variant="title3">
-              {t("borrower.kyc.detach")}
-            </DialogTitle>
-            <DialogContent>
-              <Typography variant="text2" sx={{ overflowWrap: "anywhere" }}>
-                {t("borrower.kyc.confirmRemove", {
-                  provider: selected,
-                  policy: hooks,
-                })}
-              </Typography>
-            </DialogContent>
-            <DialogActions>
-              <Button autoFocus onClick={() => setConfirmRemoval(false)}>
-                {t("common.buttons.cancel")}
-              </Button>
-              <Button
-                variant="contained"
-                disabled={!ready || !attached}
-                onClick={() => {
-                  if (!ready || !attached) return
-                  setConfirmRemoval(false)
-                  send.mutate({
-                    to: hooks,
-                    data: hooksInterface.encodeFunctionData(
-                      "removeRoleProvider",
-                      [selected],
-                    ) as Hex,
-                    intent: ["removeRoleProvider", hooks, selected],
-                    errorAbi: hooksInterface,
-                  })
-                }}
-              >
-                {t("common.buttons.confirm")}
-              </Button>
-            </DialogActions>
-          </Dialog>
-        </>
+            Attach provider
+          </Button>
+        )}
+      </div>
+      {factory && !editor && (
+        <div className="statusLine">
+          <AuthorityStatus tx={tx} />
+        </div>
       )}
-    </Stack>
+      {verified.length > 0 && authorization.data === false && (
+        <div className="statusLine" role="alert">
+          The KYC factory has not authorized these hooks. Check KYC
+          authorization on the market page.
+        </div>
+      )}
+      {verified.length > 0 && authorization.isError && (
+        <div className="statusLine" role="alert">
+          Could not check KYC authorization.{" "}
+          <Button onClick={() => authorization.refetch()}>Retry</Button>
+        </div>
+      )}
+      {providers.length ? (
+        <div role="list" aria-label="Attached providers">
+          <div className="providerHead" aria-hidden="true">
+            <span>Provider</span>
+            <span>Address</span>
+            <span>Credential lifetime</span>
+          </div>
+          {providers.map((provider) => {
+            const address = getAddress(provider.providerAddress)
+            const pull = hasActivePullRoleProvider([provider])
+            const { name, method, detail, kyc: isKyc } = describe(provider)
+            const lifetime = credentialLifetime(provider.timeToLive, pull)
+            const banks = rules.data?.get(address)?.banks
+            return (
+              <div key={address} role="listitem" className="providerRow">
+                <div>
+                  <div className="method">
+                    <Typography variant="text2Highlighted">{name}</Typography>
+                    <span className={isKyc ? "badge kyc" : "badge"}>
+                      {pull ? "Pull" : "Push"}
+                    </span>
+                  </div>
+                  <div className="sub">{method}</div>
+                </div>
+                <div className="address">
+                  <PolicyAddress address={address} label={name} />
+                </div>
+                <div className="lifetime">
+                  <span className="lifetimeLabel">Credential lifetime · </span>
+                  {lifetime}
+                </div>
+                {factory && tx.canWrite && (
+                  <Button
+                    className="manage"
+                    aria-label={`Manage ${name} ${address}`}
+                    variant="outlined"
+                    size="small"
+                    disabled={!current || tx.send.isPending}
+                    onClick={() => edit(provider)}
+                  >
+                    Manage
+                  </Button>
+                )}
+                <details className="explanation">
+                  <summary>
+                    {isKyc ? "View KYC rules" : "How access works"}
+                  </summary>
+                  <p>{detail}</p>
+                  {isKyc && !authorization.isError && authorization.data && (
+                    <p>These hooks are authorized by the KYC factory.</p>
+                  )}
+                  {isKyc && banks && <KycRules banks={banks} />}
+                  {isKyc &&
+                    !banks &&
+                    (rules.isLoading ? (
+                      <p>Loading KYC rules…</p>
+                    ) : (
+                      <p>
+                        Could not load KYC rules.{" "}
+                        <Button onClick={() => rules.refetch()}>Retry</Button>
+                      </p>
+                    ))}
+                  {pull && provider.timeToLive === 0 && (
+                    <p>
+                      Checks can reuse a credential at the same block timestamp.
+                    </p>
+                  )}
+                  {isMaxLifetime(provider.timeToLive) && (
+                    <p>
+                      The maximum expiry is 7 February 2106 UTC. Credentials can
+                      still be revoked.
+                    </p>
+                  )}
+                </details>
+              </div>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="empty">
+          {current
+            ? "No providers are attached."
+            : "No provider records available."}
+        </div>
+      )}
+      {editor && factory && (
+        <ProviderDialog
+          chainId={chainId}
+          hooks={hooks}
+          factory={factory}
+          openAccess={openAccess}
+          providers={providers}
+          current={current}
+          provider={editor === "new" ? undefined : editor}
+          borrower={policy.borrower}
+          tx={tx}
+          close={() => setEditor(undefined)}
+        />
+      )}
+    </>
   )
 }
