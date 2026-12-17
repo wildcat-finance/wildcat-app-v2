@@ -85,7 +85,7 @@ export const isSelfOnboardLensMarket = (
     })),
   )
 
-type VerifiedOnlyMarketData = Pick<
+type KycMarketData = Pick<
   Market,
   "chainId" | "version" | "hooksConfig" | "hooksInstance"
 >
@@ -121,8 +121,8 @@ export const hasKycCandidatePullProvider = (
   )
 }
 
-export const isVerifiedOnlyMarket = (
-  market: VerifiedOnlyMarketData,
+export const isKycMarket = (
+  market: KycMarketData,
   verifiedPolicies: ReadonlyMap<string, boolean | null>,
 ) => {
   if (
@@ -142,5 +142,17 @@ export const isVerifiedOnlyMarket = (
   return (
     addresses.length > 0 &&
     addresses.every((address) => verifiedPolicies.get(address) === true)
+  )
+}
+
+export const isVerifiedOnlyMarket = (
+  market: KycMarketData,
+  verifiedPolicies: ReadonlyMap<string, boolean | null>,
+) => {
+  if (!isKycMarket(market, verifiedPolicies)) return false
+  const addresses = getActivePullProviderAddresses(market)
+  return (market.hooksInstance?.roleProviders ?? []).every(
+    ({ isApproved, providerAddress }) =>
+      !isApproved || addresses.includes(providerAddress.toLowerCase()),
   )
 }

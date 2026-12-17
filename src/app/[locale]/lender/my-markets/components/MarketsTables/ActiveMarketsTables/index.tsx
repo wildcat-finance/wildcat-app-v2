@@ -44,7 +44,10 @@ import {
 import { EXTERNAL_LINKS } from "@/constants/external-links"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
-import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
+import {
+  useKycMarkets,
+  useVerifiedOnlyMarkets,
+} from "@/hooks/useVerifiedOnlyMarkets"
 import { isDestinationsUnconfirmed } from "@/lib/destinations/freshness"
 import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
@@ -134,6 +137,7 @@ export const ActiveMarketsTables = ({
     [allMarketAccounts],
   )
   const isVerifiedOnly = useVerifiedOnlyMarkets(targetChainId, marketList)
+  const usesKyc = useKycMarkets(targetChainId, marketList)
   const isDefaultedTab = tab === LenderMyMarketsTab.DEFAULTED
 
   const [paginationModel, setPaginationModel] = React.useState({
@@ -202,6 +206,7 @@ export const ActiveMarketsTables = ({
         marketTokenSymbol: marketToken.symbol,
         depositStatus: account.depositAvailability,
         verifiedOnly: isVerifiedOnly(market),
+        usesKyc: usesKyc(market),
         stateSource: account.stateSource,
       }
     },
@@ -480,7 +485,7 @@ export const ActiveMarketsTables = ({
       align: "right",
       renderCell: (params) => {
         const action =
-          !isDefaultedTab && params.row.verifiedOnly
+          !isDefaultedTab && params.row.usesKyc
             ? getVerifiedOnlyMarketAction(
                 params.row.depositStatus,
                 verificationState,

@@ -64,6 +64,7 @@ jest.mock("@/hooks/wrapper/useWrapperBalances", () => ({
 }))
 jest.mock("wagmi", () => ({ useAccount: jest.fn() }))
 jest.mock("@/hooks/useVerifiedOnlyMarkets", () => ({
+  useKycMarkets: () => () => mockVerifiedOnly,
   useVerifiedOnlyMarkets: () => () => mockVerifiedOnly,
 }))
 jest.mock("@/providers/lenderVerificationContext", () => ({

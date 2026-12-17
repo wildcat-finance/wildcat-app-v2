@@ -185,6 +185,9 @@ export default function CreateMarketPage() {
     retryKyc,
     kycAuthorized,
     kycErrorMessage,
+    isBorrowerAccessPending,
+    isBorrowerAccessFailed,
+    retryBorrowerAccess,
     checkKycMarket,
     getDeployedMarket,
   } = useDeployV2Market()
@@ -199,6 +202,13 @@ export default function CreateMarketPage() {
     !selectedHooksInstance && accessControl === "kycPolicies"
       ? kycPolicies ?? []
       : undefined
+
+  let successMessageKey = "createNewMarket.deploy.success.message"
+  if (isBorrowerAccessPending)
+    successMessageKey = "borrower.kyc.removeAccessPending"
+  else if (isBorrowerAccessFailed)
+    successMessageKey = "borrower.kyc.removeAccessInterrupted"
+  else if (kycAuthorized) successMessageKey = "borrower.kyc.authorized"
 
   const canDismissFinalDialog = !isDeploying && !isSuccess
 
@@ -1215,11 +1225,7 @@ export default function CreateMarketPage() {
                     {t("createNewMarket.deploy.success.title")}
                   </Typography>
                   <Typography variant="text3" sx={DeploySubtitle}>
-                    {t(
-                      kycAuthorized
-                        ? "borrower.kyc.authorized"
-                        : "createNewMarket.deploy.success.message",
-                    )}
+                    {t(successMessageKey)}
                   </Typography>
                 </Box>
               </Box>
@@ -1233,6 +1239,17 @@ export default function CreateMarketPage() {
                     fullWidth
                   >
                     {t("createNewMarket.deploy.success.buttons.mla")}
+                  </Button>
+                )}
+                {isBorrowerAccessFailed && (
+                  <Button
+                    variant="contained"
+                    color="secondary"
+                    size="large"
+                    fullWidth
+                    onClick={retryBorrowerAccess}
+                  >
+                    {t("borrower.kyc.retryRemoveAccess")}
                   </Button>
                 )}
                 <Button

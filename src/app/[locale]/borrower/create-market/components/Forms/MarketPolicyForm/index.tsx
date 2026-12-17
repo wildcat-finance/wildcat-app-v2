@@ -347,6 +347,9 @@ export const MarketPolicyForm = ({
               }
             />
           )}
+          <Typography variant="text3" color={COLORS.blackRock07}>
+            {t("borrower.kyc.removeAccessNote")}
+          </Typography>
           {canSelectPolicies && capacity.data && (
             <Typography variant="text3" color={COLORS.blackRock07}>
               {t(

@@ -15,12 +15,13 @@ import { QueryKeys } from "@/config/query-keys"
 import { readVerifiedKycPolicies } from "@/lib/kyc/policyClassification"
 import {
   getActivePullProviderAddresses,
+  isKycMarket,
   isVerifiedOnlyMarket,
 } from "@/utils/marketCapabilities"
 
 const EMPTY_POLICIES: ReadonlyMap<string, boolean | null> = new Map()
 
-export function useVerifiedOnlyMarkets(
+function useVerifiedPolicies(
   chainId: SupportedChainId,
   markets: readonly Market[],
 ) {
@@ -57,7 +58,26 @@ export function useVerifiedOnlyMarkets(
       return !policies || [...policies.values()].includes(null) ? 30_000 : false
     },
   })
-  const verifiedPolicies = data ?? EMPTY_POLICIES
+  return data ?? EMPTY_POLICIES
+}
+
+export function useKycMarkets(
+  chainId: SupportedChainId,
+  markets: readonly Market[],
+) {
+  const verifiedPolicies = useVerifiedPolicies(chainId, markets)
+  return useCallback(
+    (market: Market) =>
+      market.chainId === chainId && isKycMarket(market, verifiedPolicies),
+    [chainId, verifiedPolicies],
+  )
+}
+
+export function useVerifiedOnlyMarkets(
+  chainId: SupportedChainId,
+  markets: readonly Market[],
+) {
+  const verifiedPolicies = useVerifiedPolicies(chainId, markets)
   return useCallback(
     (market: Market) =>
       market.chainId === chainId &&

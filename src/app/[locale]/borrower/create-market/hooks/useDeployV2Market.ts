@@ -15,6 +15,7 @@ import {
   hasDeploymentAddress,
   SupportedChainId,
   kycRoleProviderFactoryAbi,
+  typechain,
 } from "@wildcatfi/wildcat-sdk"
 import {
   DeployMarketStatus,
@@ -57,6 +58,7 @@ import { assertSigningNetwork } from "@/utils/assertSigningNetwork"
 import { describeContractRevert } from "@/utils/contractErrors"
 import { invalidateMarketListQueries } from "@/utils/marketListQueries"
 import { isSafeExecutionTimeoutError } from "@/utils/transactions"
+import { classifyWalletSignError } from "@/utils/walletErrors"
 
 import { getCreateMarketFormFingerprint } from "../validation/deployFingerprint"
 
@@ -93,11 +95,13 @@ type DeployV2MarketVariables = DeployNewV2MarketParams & {
   resumeKyc?: boolean
 }
 
+const hooksInterface = typechain.IOpenTermHooks__factory.createInterface()
+
 export const useDeployV2Market = () => {
   const { t } = useTranslation()
   const signer = useEthersSigner()
   const client = useQueryClient()
-  const { isTestnet, targetChainId } = useCurrentNetwork()
+  const { isTestnet, targetChainId, isWrongNetwork } = useCurrentNetwork()
   const publicClient = usePublicClient({ chainId: targetChainId })
   const safeTransaction = useSafeTransaction()
   const {
@@ -157,15 +161,22 @@ export const useDeployV2Market = () => {
     setPendingKyc(undefined)
   }, [targetChainId, account])
 
-  type DeployStep = "mockToken" | "market" | "kyc" | "wrapper"
+  type DeployStep =
+    | "mockToken"
+    | "market"
+    | "kyc"
+    | "wrapper"
+    | "borrowerAccess"
 
   const getDeploySteps = ({
     includeMockToken,
     includeKyc,
+    includeBorrowerAccess,
     includeWrapper,
   }: {
     includeMockToken: boolean
     includeKyc: boolean
+    includeBorrowerAccess: boolean
     includeWrapper: boolean
   }) =>
     [
@@ -173,6 +184,7 @@ export const useDeployV2Market = () => {
       "market",
       ...(includeKyc ? (["kyc"] as DeployStep[]) : []),
       ...(includeWrapper ? (["wrapper"] as DeployStep[]) : []),
+      ...(includeBorrowerAccess ? (["borrowerAccess"] as DeployStep[]) : []),
     ] as DeployStep[]
 
   const getStepToastConfig = (
@@ -323,6 +335,89 @@ export const useDeployV2Market = () => {
     if (!authorized) throw new KycCheckError("readError")
   }
 
+  const removeBorrowerProvider = async (market: string) => {
+    const hooksFactory = getV2HooksFactoryAddress(targetChainId)
+    if (!hooksFactory || !publicClient)
+      throw new KycCheckError("factoryUnavailable")
+    const kycClient = publicClient as PublicClient
+    const { hooks } = await readKyc(() =>
+      getMarketKycHooks(kycClient, getAddress(market), hooksFactory),
+    )
+    const instance = {
+      address: hooks,
+      abi: typechain.IOpenTermHooks__factory.abi,
+    } as const
+    const borrower = await readKyc(() =>
+      kycClient.readContract({ ...instance, functionName: "borrower" }),
+    )
+    const isAttached = () =>
+      readKyc(async () => {
+        const provider = await kycClient.readContract({
+          ...instance,
+          functionName: "getRoleProvider",
+          args: [borrower],
+        })
+        return provider !== 0n
+      })
+    if (!(await isAttached())) return
+    const sender = safeTransaction.connected
+      ? safeTransaction.safe.safeAddress
+      : await signer?.getAddress()
+    if (sender?.toLowerCase() !== borrower.toLowerCase())
+      throw new KycCheckError("connectBorrower", { address: borrower })
+    const hash = await sendHooksTransaction({
+      chainId: targetChainId,
+      signer,
+      safe: {
+        connected: safeTransaction.connected,
+        chainId: safeTransaction.safe.chainId,
+        submitSafeTransaction: safeTransaction.submitSafeTransaction,
+        resumeSafeTransaction: safeTransaction.resumeSafeTransaction,
+      },
+      to: hooks,
+      data: hooksInterface.encodeFunctionData("removeRoleProvider", [
+        borrower,
+      ]) as Hex,
+      intent: ["removeRoleProvider", hooks, borrower],
+    })
+    await readKyc(() =>
+      kycClient.waitForTransactionReceipt({
+        hash: hash as Hex,
+        timeout: 120_000,
+      }),
+    )
+    if (await isAttached()) throw new KycCheckError("readError")
+  }
+
+  const describeBorrowerAccessFailure = (error: unknown) => {
+    if (classifyWalletSignError(error) === "declined") return ""
+    if (isWrongNetwork) return t("common.kyc.network")
+    return describeKycFailure(error, "borrower.kyc.txFailed")
+  }
+
+  const borrowerAccessMessages = {
+    pending: t("borrower.kyc.removeAccessPending"),
+    success: t("borrower.kyc.removeAccessDone"),
+    error: t("borrower.kyc.removeAccessInterrupted"),
+  }
+
+  const borrowerAccess = useMutation({
+    mutationFn: ({
+      market,
+      messages,
+    }: {
+      market: string
+      messages: typeof borrowerAccessMessages
+    }) =>
+      toastRequest(removeBorrowerProvider(market), {
+        ...messages,
+        getErrorMessage: (error) =>
+          `${messages.error} ${describeBorrowerAccessFailure(error)}`.trim(),
+      }),
+    onSuccess: () =>
+      invalidateMarketListQueries({ client, chainId: targetChainId }),
+  })
+
   const getDeployedMarket = (salt: string) => {
     if (deployed?.salt === salt) return deployed.market
     const draft = account
@@ -372,6 +467,7 @@ export const useDeployV2Market = () => {
       const deploymentSteps = getDeploySteps({
         includeMockToken: includeMockTokenStep,
         includeKyc: !!newKycPolicies,
+        includeBorrowerAccess: !!newKycPolicies,
         includeWrapper: !!deployWrapper,
       })
       // A deployment is only reusable if it was made for this exact salt -
@@ -802,9 +898,20 @@ export const useDeployV2Market = () => {
       }
 
       if (!newKycPolicies) await uploadMla()
-      return { kycAuthorized: !!newKycPolicies }
+      return {
+        kycAuthorized: !!newKycPolicies,
+        borrowerAccess: newKycPolicies && {
+          market: marketAddress,
+          messages: getStepToastConfig(
+            deploymentSteps,
+            "borrowerAccess",
+            borrowerAccessMessages,
+          ),
+        },
+      }
     },
-    onSuccess: (_, variables) => {
+    onSuccess: (result, variables) => {
+      if (result.borrowerAccess) borrowerAccess.mutate(result.borrowerAccess)
       const borrowerAddress =
         variables?.hooksTemplate?.signerAddress?.toLowerCase()
 
@@ -834,6 +941,15 @@ export const useDeployV2Market = () => {
     console.log("Failed to upload MLA selection")
   }
 
+  const borrowerAccessMarket = deployResult?.borrowerAccess?.market
+  const retryBorrowerAccess = () => {
+    if (borrowerAccessMarket)
+      borrowerAccess.mutate({
+        market: borrowerAccessMarket,
+        messages: borrowerAccessMessages,
+      })
+  }
+
   const retryKyc = () => {
     if (pendingKyc && deployVariables) {
       deployNewMarket({ ...deployVariables, resumeKyc: true })
@@ -856,6 +972,9 @@ export const useDeployV2Market = () => {
     retryKyc,
     kycAuthorized: !!deployResult?.kycAuthorized,
     kycErrorMessage,
+    isBorrowerAccessPending: !!borrowerAccessMarket && borrowerAccess.isPending,
+    isBorrowerAccessFailed: !!borrowerAccessMarket && borrowerAccess.isError,
+    retryBorrowerAccess,
     checkKycMarket,
     checkKycHooks,
     getDeployedMarket,

@@ -35,6 +35,7 @@ export type ActiveMarketsTableModel = {
   marketTokenSymbol: string
   depositStatus: DepositStatus
   verifiedOnly: boolean
+  usesKyc: boolean
   stateSource: ReadStateSource
   button?: string
 }
