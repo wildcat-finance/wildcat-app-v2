@@ -59,7 +59,7 @@ import {
 import { useDestinations } from "@/hooks/destinations/useDestinations"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
-import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
+import { useMarketKyc } from "@/hooks/useVerifiedOnlyMarkets"
 import { isDestinationsUnconfirmed } from "@/lib/destinations/freshness"
 import { marketStatusesMock } from "@/mocks/mocks"
 import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
@@ -239,6 +239,7 @@ export type LenderOtherMarketsTableModel = {
   destinationsCount: number
   marketTokenSymbol: string
   verifiedOnly: boolean
+  usesKyc: boolean
   stateSource: ReadStateSource
 }
 
@@ -317,7 +318,7 @@ export const ExploreMarketsTable = ({
     () => marketAccounts.map((account) => account.market),
     [marketAccounts],
   )
-  const isVerifiedOnly = useVerifiedOnlyMarkets(targetChainId, marketList)
+  const classifyMarket = useMarketKyc(targetChainId, marketList)
 
   const destinations = useDestinations(targetChainId)
   const isLoading =
@@ -420,7 +421,9 @@ export const ExploreMarketsTable = ({
     )
 
     const verifiedCandidates = verifiedFilterActive
-      ? onboardFiltered.filter((account) => isVerifiedOnly(account.market))
+      ? onboardFiltered.filter(
+          (account) => classifyMarket(account.market).verifiedOnly,
+        )
       : onboardFiltered
     const candidates = showComposableOnly
       ? verifiedCandidates.filter((account) =>
@@ -516,7 +519,7 @@ export const ExploreMarketsTable = ({
           destinationsCount:
             destinationsByMarket[address.toLowerCase()]?.length ?? 0,
           marketTokenSymbol: market.marketToken.symbol,
-          verifiedOnly: isVerifiedOnly(market),
+          ...classifyMarket(market),
           stateSource: account.stateSource,
         }
       }),
@@ -538,7 +541,7 @@ export const ExploreMarketsTable = ({
     showComposableOnly,
     verifiedFilterActive,
     defaults,
-    isVerifiedOnly,
+    classifyMarket,
   ])
 
   const composableUnavailable =
@@ -862,7 +865,7 @@ export const ExploreMarketsTable = ({
             params.row.onboardingMode,
             params.row.depositStatus,
             {
-              verifiedOnly: params.row.verifiedOnly,
+              usesKyc: params.row.usesKyc,
               state: verificationState,
               stateSource: params.row.stateSource,
             },

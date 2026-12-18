@@ -34,8 +34,8 @@ export const Sidebar = () => {
   const isAgreementPath = isServiceAgreementPath(pathname)
   const verificationState = useLenderVerificationStatus()
   const termsOutdated = useLenderKycTermsOutdated(isLenderPath(pathname))
-  const isVerifiedOnlyMarket = useAppSelector(
-    (state) => state.lenderMarketRouting.isVerifiedOnly,
+  const isKycMarket = useAppSelector(
+    (state) => state.lenderMarketRouting.usesKyc,
   )
   const connectEntry = useLenderKycConnectEntry()
   const kycCardState =
@@ -43,7 +43,7 @@ export const Sidebar = () => {
   const showKycCard =
     !!kycCardState &&
     kycCardState !== "verified" &&
-    !(pathname.includes(ROUTES.lender.market) && isVerifiedOnlyMarket)
+    !(pathname.includes(ROUTES.lender.market) && isKycMarket)
 
   if (isAgreementPath) return null
 

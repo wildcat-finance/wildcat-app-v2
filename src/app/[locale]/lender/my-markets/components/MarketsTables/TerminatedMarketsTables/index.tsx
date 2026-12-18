@@ -29,6 +29,7 @@ import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
 import { MobileMarketList } from "@/components/Mobile/MobileMarketList"
 import { TablePagination } from "@/components/TablePagination"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
+import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
@@ -255,8 +256,14 @@ export const TerminatedMarketsTables = ({
       sortComparator: statusComparator,
       renderCell: (params) => (
         <Box sx={{ ...LinkCell, justifyContent: "flex-start" }}>
-          <Box width="120px">
+          <Box
+            display="flex"
+            flexDirection="column"
+            alignItems="flex-start"
+            gap="4px"
+          >
             <MarketStatusChip status={params.value} />
+            {params.row.verifiedOnly && <VerifiedOnlyChip />}
           </Box>
         </Box>
       ),

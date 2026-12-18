@@ -17,6 +17,7 @@ import {
 } from "@/store/slices/lenderDashboardSlice/lenderDashboardSlice"
 
 jest.mock("@/hooks/useVerifiedOnlyMarkets", () => ({
+  useMarketKyc: () => () => ({ usesKyc: false, verifiedOnly: false }),
   useVerifiedOnlyMarkets: () => () => false,
 }))
 jest.mock("react-i18next", () => ({

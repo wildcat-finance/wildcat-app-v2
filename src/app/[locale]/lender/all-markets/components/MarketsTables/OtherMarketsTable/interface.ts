@@ -38,6 +38,7 @@ export type OtherMarketsTableModel = {
   destinationsCount: number
   marketTokenSymbol: string
   verifiedOnly: boolean
+  usesKyc: boolean
   stateSource: ReadStateSource
 }
 

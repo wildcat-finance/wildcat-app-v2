@@ -19,6 +19,7 @@ import { MarketOnboardingMode } from "@/utils/marketOnboarding"
 import { ExploreMarketsTable } from "."
 
 jest.mock("@/hooks/useVerifiedOnlyMarkets", () => ({
+  useMarketKyc: () => () => ({ usesKyc: false, verifiedOnly: false }),
   useVerifiedOnlyMarkets: () => () => false,
 }))
 jest.mock("react-i18next", () => ({

@@ -185,6 +185,7 @@ export default function CreateMarketPage() {
     retryKyc,
     kycAuthorized,
     kycErrorMessage,
+    isRemovingBorrower,
     checkKycMarket,
     getDeployedMarket,
   } = useDeployV2Market()
@@ -1099,7 +1100,11 @@ export default function CreateMarketPage() {
 
                   <Box sx={DeployTypoBox}>
                     <Typography variant="title3">
-                      {t("borrower.kyc.deployInterrupted")}
+                      {t(
+                        isRemovingBorrower
+                          ? "borrower.kyc.removeAccessInterrupted"
+                          : "borrower.kyc.deployInterrupted",
+                      )}
                     </Typography>
                     <Typography variant="text3" sx={DeploySubtitle}>
                       {kycErrorMessage}
@@ -1133,7 +1138,11 @@ export default function CreateMarketPage() {
                     fullWidth
                     onClick={retryKyc}
                   >
-                    {t("borrower.kyc.retryAuthorization")}
+                    {t(
+                      isRemovingBorrower
+                        ? "borrower.kyc.retryRemoveAccess"
+                        : "borrower.kyc.retryAuthorization",
+                    )}
                   </Button>
                 </Box>
               </Box>
@@ -1256,7 +1265,11 @@ export default function CreateMarketPage() {
                   {t("createNewMarket.deploy.loading.title")}
                 </Typography>
                 <Typography variant="text3" sx={DeploySubtitle}>
-                  {t("createNewMarket.deploy.loading.message")}
+                  {t(
+                    isRemovingBorrower
+                      ? "borrower.kyc.removeAccessPending"
+                      : "createNewMarket.deploy.loading.message",
+                  )}
                 </Typography>
               </Box>
             </Box>

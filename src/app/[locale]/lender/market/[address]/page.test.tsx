@@ -44,6 +44,7 @@ import LenderMarketDetails from "./page"
 let mockDefaultStatus: boolean | undefined = false
 let mockDisplayStatus: boolean | undefined = false
 let mockShouldWarn = false
+let mockUsesKyc = false
 let mockVerifiedOnly = false
 
 jest.mock("@wildcatfi/wildcat-sdk", () => ({
@@ -64,6 +65,10 @@ jest.mock("@/hooks/wrapper/useWrapperBalances", () => ({
 }))
 jest.mock("wagmi", () => ({ useAccount: jest.fn() }))
 jest.mock("@/hooks/useVerifiedOnlyMarkets", () => ({
+  useMarketKyc: () => () => ({
+    usesKyc: mockUsesKyc,
+    verifiedOnly: mockVerifiedOnly,
+  }),
   useVerifiedOnlyMarkets: () => () => mockVerifiedOnly,
 }))
 jest.mock("@/providers/lenderVerificationContext", () => ({
@@ -316,6 +321,7 @@ describe("lender market authorization loading", () => {
     mockDefaultStatus = false
     mockDisplayStatus = false
     mockShouldWarn = false
+    mockUsesKyc = false
     mockVerifiedOnly = false
     jest.mocked(useWagmiHydrated).mockReturnValue(true)
     jest
@@ -461,18 +467,22 @@ describe("lender market authorization loading", () => {
     })
   })
 
-  it("offers verification on mobile when a verified-only market requires access", async () => {
-    jest.mocked(useMobileResolution).mockReturnValue(true)
-    mockVerifiedOnly = true
-    readLive.mockResolvedValueOnce(liveResponse(false))
-    mountPage()
+  it.each([true, false])(
+    "offers KYC on mobile when access is required (verifiedOnly=%s)",
+    async (verifiedOnly) => {
+      jest.mocked(useMobileResolution).mockReturnValue(true)
+      mockUsesKyc = true
+      mockVerifiedOnly = verifiedOnly
+      readLive.mockResolvedValueOnce(liveResponse(false))
+      mountPage()
 
-    const actions = await screen.findByText("Account actions")
-    expect(actions.dataset.verificationAction).toBe(
-      LenderMarketAction.GetVerified,
-    )
-    expectNoInvitation()
-  })
+      const actions = await screen.findByText("Account actions")
+      expect(actions.dataset.verificationAction).toBe(
+        LenderMarketAction.GetVerified,
+      )
+      expectNoInvitation()
+    },
+  )
 
   it("keeps one desktop chart placeholder until a wallet without access can see market status", async () => {
     jest

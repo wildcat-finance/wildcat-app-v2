@@ -62,7 +62,7 @@ import { useMarketMla } from "@/hooks/useMarketMla"
 import { useMarketSummary } from "@/hooks/useMarketSummary"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
-import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
+import { useMarketKyc } from "@/hooks/useVerifiedOnlyMarkets"
 import { useWagmiHydrated } from "@/hooks/useWagmiHydrated"
 import { useWrapperBalances } from "@/hooks/wrapper/useWrapperBalances"
 import { useWrapperForMarket } from "@/hooks/wrapper/useWrapperForMarket"
@@ -75,7 +75,7 @@ import {
   LenderMarketSections,
   setIsLender,
   setIsLoading,
-  setIsVerifiedOnly,
+  setUsesKyc,
   setDefaultSection,
   resetPageState,
   setSection,
@@ -88,7 +88,7 @@ import {
   WrapDebtTokenTab,
 } from "@/store/slices/wrapDebtTokenFlowSlice/wrapDebtTokenFlowSlice"
 import { COLORS } from "@/theme/colors"
-import { getVerifiedOnlyMarketAction } from "@/utils/marketOnboarding"
+import { getKycMarketAction } from "@/utils/marketOnboarding"
 
 import { CapacityBarChart } from "./components/BarCharts/CapacityBarChart"
 import { MarketActions } from "./components/MarketActions"
@@ -231,24 +231,24 @@ export default function LenderMarketDetails({
     () => (classifiedMarket ? [classifiedMarket] : []),
     [classifiedMarket],
   )
-  const isVerifiedOnly = useVerifiedOnlyMarkets(
+  const classifyMarket = useMarketKyc(
     (classifiedMarket?.chainId ?? selectedChainId) as SupportedChainId,
     verifiedMarkets,
   )
-  const verifiedOnly = !!classifiedMarket && isVerifiedOnly(classifiedMarket)
+  const { verifiedOnly, usesKyc } = classifyMarket(classifiedMarket)
   const verificationStatus = useLenderVerificationStatus()
-  const verificationState = verifiedOnly ? verificationStatus : undefined
-  const canPromptVerification = verifiedOnly && isKnownNotDefaultedForDisplay
+  const verificationState = usesKyc ? verificationStatus : undefined
+  const canPromptVerification = usesKyc && isKnownNotDefaultedForDisplay
   const verificationAction =
     canPromptVerification && liveAccount
-      ? getVerifiedOnlyMarketAction(
+      ? getKycMarketAction(
           liveAccount.depositAvailability,
           verificationState,
           liveAccount.stateSource,
         )
       : undefined
   const isVerificationStateLoading =
-    verifiedOnly &&
+    usesKyc &&
     isConnected &&
     !isDifferentChain &&
     accessState === "unauthorized" &&
@@ -351,7 +351,7 @@ export default function LenderMarketDetails({
   const showLenderRequestBanner =
     bannerState === "request-access" &&
     isKnownNotDefaultedForDisplay &&
-    !verifiedOnly
+    !usesKyc
   const showLenderActionsRow =
     showLenderTransactions && !!liveAccount && !!marketAccount
   const showStandaloneActions = !isTransactionsLoading && !showLenderActionsRow
@@ -387,8 +387,8 @@ export default function LenderMarketDetails({
   }, [dispatch, isLoading])
 
   useEffect(() => {
-    dispatch(setIsVerifiedOnly(verifiedOnly))
-  }, [dispatch, verifiedOnly])
+    dispatch(setUsesKyc(usesKyc))
+  }, [dispatch, usesKyc])
 
   useEffect(() => {
     dispatch(setIsLender(showLenderTransactions))

@@ -304,6 +304,9 @@ export type KycHooksTarget = { hooks: Address; hooksFactory: Address }
 
 const marketHooksAbi = parseAbi(["function hooks() view returns (uint256)"])
 
+const providerAddress = (word: bigint) =>
+  getAddress(sliceHex(toHex(word, { size: 32 }), 4, 24))
+
 export async function getMarketKycHooks(
   client: PublicClient,
   market: Address,
@@ -318,6 +321,54 @@ export async function getMarketKycHooks(
     hooksFactory,
     hooks: getAddress(decodeHooksConfig(config).hooksAddress),
   }
+}
+
+// A retry can run long after deployment. Removing the borrower affects every
+// market on the hooks, so only automate it while the original setup still holds.
+export async function readNewKycBorrowerAccess(
+  client: PublicClient,
+  factory: Address,
+  hooksFactory: Address,
+  market: Address,
+  policies: readonly SelectedKycPolicy[],
+) {
+  const { hooks } = await getMarketKycHooks(client, market, hooksFactory)
+  const instance = {
+    address: hooks,
+    abi: typechain.IOpenTermHooks__factory.abi,
+  }
+  const [borrower, pull, push, markets, authorized] = await client.multicall({
+    allowFailure: false,
+    contracts: [
+      { ...instance, functionName: "borrower" },
+      { ...instance, functionName: "getPullProviders" },
+      { ...instance, functionName: "getPushProviders" },
+      {
+        address: hooksFactory,
+        abi: typechain.HooksFactory__factory.abi,
+        functionName: "getMarketsForHooksInstance",
+        args: [hooks],
+      },
+      {
+        ...kycContract(factory),
+        functionName: "isHooksAuthorized",
+        args: [hooks],
+      },
+    ],
+  })
+  const selected = new Set(policies.map(({ address }) => getAddress(address)))
+  if (
+    !authorized ||
+    markets.length !== 1 ||
+    !isAddressEqual(markets[0], market) ||
+    !pull.length ||
+    pull.length !== selected.size ||
+    !pull.every((word) => selected.has(providerAddress(word))) ||
+    !push.every((word) => isAddressEqual(providerAddress(word), borrower))
+  ) {
+    throw new KycCheckError("policyUnavailable")
+  }
+  return { hooks, borrower, attached: push.length > 0 }
 }
 
 export async function readKycMarketAuthorization(
@@ -344,7 +395,7 @@ export async function readKycMarketAuthorization(
     contracts: providers.map((word) => ({
       ...kyc,
       functionName: "isRoleProvider" as const,
-      args: [getAddress(sliceHex(toHex(word, { size: 32 }), 4, 24))] as const,
+      args: [providerAddress(word)] as const,
     })),
   })
   if (!official.some(Boolean)) return null

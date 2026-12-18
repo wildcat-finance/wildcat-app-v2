@@ -20,13 +20,13 @@ import {
 import { useDestinations } from "@/hooks/destinations/useDestinations"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
-import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
+import { useMarketKyc } from "@/hooks/useVerifiedOnlyMarkets"
 import { isStale } from "@/lib/destinations/freshness"
 import { toHuman } from "@/lib/protocol-stats/format"
 import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { COLORS } from "@/theme/colors"
 import { formatBps, formatCompactNumber, trimAddress } from "@/utils/formatters"
-import { getVerifiedOnlyMarketAction } from "@/utils/marketOnboarding"
+import { getKycMarketAction } from "@/utils/marketOnboarding"
 import { compareByCurrentAprBestInMarket } from "@/utils/marketSort"
 import {
   getMarketStatusChip,
@@ -367,7 +367,7 @@ export const TrendingMarketsCarousel = () => {
     () => marketAccounts.map((account) => account.market),
     [marketAccounts],
   )
-  const isVerifiedOnly = useVerifiedOnlyMarkets(chainId, marketList)
+  const classifyMarket = useMarketKyc(chainId, marketList)
   const destinationsState = useDestinations(chainId)
   const { markets: destinationsByMarket } = destinationsState
   const [expandedSlotKey, setExpandedSlotKey] = useState<string | null>(null)
@@ -666,9 +666,9 @@ export const TrendingMarketsCarousel = () => {
     const termLabel = isOpenTerm
       ? `Open Term • ${formatWithdrawalCycle(market.withdrawalBatchDuration)}`
       : `Fixed Term: ${formatMaturityDate(term.fixedPeriod ?? 0)}`
-    const verifiedOnly = isVerifiedOnly(market)
-    const verificationAction = verifiedOnly
-      ? getVerifiedOnlyMarketAction(
+    const { verifiedOnly, usesKyc } = classifyMarket(market)
+    const verificationAction = usesKyc
+      ? getKycMarketAction(
           slot.account.depositAvailability,
           verificationState,
           slot.account.stateSource,

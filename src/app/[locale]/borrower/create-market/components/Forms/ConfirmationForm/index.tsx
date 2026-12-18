@@ -222,10 +222,12 @@ export const ConfirmationForm = ({
           value={accessControlValue ?? "-"}
         />
         {kycPolicyNames.length > 0 && (
-          <ConfirmationFormItem
-            label={t("borrower.kyc.qualifyAny")}
-            value={kycPolicyNames.join(" · ")}
-          />
+          <Box sx={{ gridColumn: "1 / -1" }}>
+            <ConfirmationFormItem
+              label={t("borrower.kyc.qualifyAny")}
+              value={kycPolicyNames.join(" · ")}
+            />
+          </Box>
         )}
       </Box>
 

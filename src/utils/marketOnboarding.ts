@@ -69,7 +69,7 @@ export const getKnownMarketOnboardingMode = (
   return getMarketOnboardingMode(onboardingByMarket, marketAddress)
 }
 
-export const getVerifiedOnlyMarketAction = (
+export const getKycMarketAction = (
   depositStatus: DepositStatus,
   verificationState: LenderKycVerificationState | undefined,
   stateSource: ReadStateSource,
@@ -92,7 +92,7 @@ export const getLenderMarketAction = (
   onboardingMode: MarketOnboardingMode | undefined,
   depositStatus: DepositStatus,
   verification?: {
-    verifiedOnly: boolean
+    usesKyc: boolean
     state: LenderKycVerificationState | undefined
     stateSource: ReadStateSource
   },
@@ -101,14 +101,14 @@ export const getLenderMarketAction = (
     return LenderMarketAction.Deposit
   }
 
-  const verifiedOnlyAction = verification?.verifiedOnly
-    ? getVerifiedOnlyMarketAction(
+  const kycAction = verification?.usesKyc
+    ? getKycMarketAction(
         depositStatus,
         verification.state,
         verification.stateSource,
       )
     : undefined
-  if (verifiedOnlyAction) return verifiedOnlyAction
+  if (kycAction) return kycAction
 
   if (
     onboardingMode === MarketOnboardingMode.BorrowerApproval &&
