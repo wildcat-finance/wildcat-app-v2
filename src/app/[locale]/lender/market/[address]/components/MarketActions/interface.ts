@@ -1,6 +1,7 @@
 import { MarketAccount, TokenWrapper } from "@wildcatfi/wildcat-sdk"
 
 import { LenderWithdrawalsForMarketResult } from "@/app/[locale]/lender/market/[address]/hooks/useGetLenderWithdrawals"
+import { LenderMarketAction } from "@/utils/marketOnboarding"
 
 export type MarketActionsProps = {
   marketAccount: MarketAccount
@@ -11,4 +12,6 @@ export type MarketActionsProps = {
   isLiveMarketReady: boolean
   isMarketDefaulted?: boolean
   isDefaultStatusUnknown?: boolean
+  verifiedOnly?: boolean
+  verificationAction?: LenderMarketAction
 }

@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import {
   DepositStatus,
   MarketAccount,
+  ReadStateSource,
   TokenAmount,
 } from "@wildcatfi/wildcat-sdk"
 
@@ -36,6 +37,9 @@ export type OtherMarketsTableModel = {
   capacityLeft: TokenAmount
   destinationsCount: number
   marketTokenSymbol: string
+  verifiedOnly: boolean
+  usesKyc: boolean
+  stateSource: ReadStateSource
 }
 
 export type OtherMarketsTableProps = {
@@ -49,6 +53,7 @@ export type OtherMarketsTableProps = {
     statusFilter: MarketStatus[]
     withdrawalCycleFilter?: SmallFilterSelectItem[]
     composableOnly?: boolean
+    verifiedOnly?: boolean
   }
   destinations: DestinationsState
   mobileHeader?: ReactNode

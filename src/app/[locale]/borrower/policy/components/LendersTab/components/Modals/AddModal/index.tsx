@@ -1,198 +1,125 @@
-import * as React from "react"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
-import { Box, Button, Dialog, TextField, Typography } from "@mui/material"
-import { useTranslation } from "react-i18next"
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material"
 
-import { EditLenderFlowStatuses } from "@/app/[locale]/borrower/edit-lenders-list/interface"
-import { TxModalHeader } from "@/components/TxModalComponents/TxModalHeader"
+import { dialogStyle } from "@/app/[locale]/admin/style"
+import { InputLabel } from "@/components/InputLabel"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { setPolicyLenders } from "@/store/slices/policyLendersSlice/policyLendersSlice"
-import { COLORS } from "@/theme/colors"
-import { lh, pxToRem } from "@/theme/units"
 
 import { useAddLenderForm } from "./useAddLenderForm"
+import { EditLenderFlowStatuses } from "../../../interface"
+import { readLenderNames } from "../../../lenderNames"
 
 export const AddModal = ({ disabled }: { disabled: boolean }) => {
-  const { t } = useTranslation()
   const dispatch = useAppDispatch()
-  const lendersList = useAppSelector((state) => state.policyLenders.lenders)
-
-  const [isOpen, setIsOpen] = useState(false)
-  const [isDisabled, setIsDisabled] = useState(false)
-
-  const lendersNames: { [key: string]: string } = JSON.parse(
-    localStorage.getItem("lenders-name") || "{}",
-  )
-
-  const existingLenders = lendersList
-    .filter((lender) => lender.isAuthorized && EditLenderFlowStatuses.OLD)
+  const lenders = useAppSelector((state) => state.policyLenders.lenders)
+  const [open, setOpen] = useState(false)
+  const existing = lenders
+    .filter((lender) => lender.isAuthorized)
     .map((lender) => lender.address)
-
   const {
-    getValues,
-    setValue,
-    watch,
     register,
+    handleSubmit,
     formState: { errors, isValid },
     reset,
-  } = useAddLenderForm(existingLenders)
+  } = useAddLenderForm(existing)
 
-  const addressValue = watch("address")
-
-  const existingLender = existingLenders.find(
-    (lender) => lender.toLowerCase() === addressValue?.toLowerCase(),
-  )
-
-  useEffect(() => {
-    if (existingLender) {
-      setIsDisabled(true)
-      const storedName = lendersNames[existingLender.toLowerCase()]
-
-      if (storedName) {
-        setValue("name", storedName)
+  const close = () => setOpen(false)
+  const add = handleSubmit(({ address, name }) => {
+    if (disabled) return
+    const wallet = address.toLowerCase()
+    if (name.trim()) {
+      const names = readLenderNames()
+      names[wallet] = name.trim()
+      try {
+        localStorage.setItem("lenders-name", JSON.stringify(names))
+      } catch {
+        // The draft is independent of the optional local label.
       }
-    } else {
-      setIsDisabled(false)
-      reset({ name: "" })
     }
-  }, [existingLender])
-
-  const handleOpen = () => {
-    reset()
-    setIsOpen(true)
-  }
-
-  const handleClose = () => {
-    setIsOpen(false)
-  }
-
-  const onSubmitLender = () => {
     dispatch(
       setPolicyLenders([
-        ...lendersList,
+        ...lenders.filter((row) => row.address.toLowerCase() !== wallet),
         {
-          id: getValues("address"),
-          address: getValues("address").toLowerCase(),
+          id: wallet,
+          address: wallet,
           status: EditLenderFlowStatuses.NEW,
           isAuthorized: true,
         },
       ]),
     )
-
-    if (getValues("name") === "") {
-      delete lendersNames[getValues("address").toLowerCase()]
-    } else {
-      lendersNames[getValues("address").toLowerCase()] = getValues("name")
-      localStorage.setItem("lenders-name", JSON.stringify(lendersNames))
-    }
-
-    setIsOpen(false)
-  }
+    close()
+  })
 
   return (
     <>
       <Button
         disabled={disabled}
-        onClick={handleOpen}
-        variant="contained"
-        color="secondary"
+        onClick={() => {
+          reset()
+          setOpen(true)
+        }}
+        variant="outlined"
         size="small"
-        sx={{
-          height: "32px",
-          fontSize: pxToRem(13),
-          lineHeight: lh(16, 13),
-          fontWeight: 600,
-        }}
       >
-        {t("editLendersList.modals.add.addLender")}
+        Add lender
       </Button>
-
       <Dialog
-        open={isOpen}
-        onClose={handleClose}
-        sx={{
-          "& .MuiDialog-paper": {
-            minHeight: "404px",
-            width: "440px",
-            border: "none",
-            borderRadius: "20px",
-            margin: 0,
-            padding: "24px 0",
-          },
-        }}
+        open={open}
+        onClose={close}
+        sx={dialogStyle}
+        maxWidth="sm"
+        aria-labelledby="add-lender"
       >
-        <TxModalHeader
-          title="Add a new lender"
-          crossOnClick={null}
-          arrowOnClick={handleClose}
-        />
-
-        <Box
-          sx={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "8px",
-            padding: "8px 24px 0px 24px",
-            marginBottom: "auto",
-            width: "100%",
-          }}
-        >
-          <TextField
-            fullWidth
-            size="medium"
-            label="Wallet Address"
-            {...register("address")}
-            error={!!errors.address}
-          />
-
-          <TextField
-            fullWidth
-            size="medium"
-            label={isDisabled ? "" : "Enter name"}
-            {...register("name")}
-            error={!!errors.name}
-            disabled={isDisabled}
-          />
-
-          <Box
-            sx={{
-              display: "flex",
-              flexDirection: "column",
-              maxWidth: "392px",
-            }}
+        <DialogTitle id="add-lender">Add lender</DialogTitle>
+        <DialogContent>
+          <Stack
+            spacing={2}
+            sx={{ pt: "6px", "& .MuiFormControl-root": { height: "auto" } }}
           >
-            {errors.address && (
-              <Box
-                sx={{ display: "flex", alignItems: "flex-start", gap: "4px" }}
-              >
-                <Box
-                  sx={{
-                    width: "3px",
-                    height: "3px",
-                    marginTop: "6.5px",
-                    backgroundColor: COLORS.wildWatermelon,
-                    borderRadius: "50%",
-                  }}
-                />
-                <Typography variant="text4" color={COLORS.wildWatermelon}>
-                  {errors.address?.message}
-                </Typography>
-              </Box>
-            )}
-          </Box>
-        </Box>
-
-        <Button
-          onClick={onSubmitLender}
-          disabled={!isValid}
-          variant="contained"
-          size="large"
-          type="submit"
-          sx={{ margin: "24px 24px 0" }}
-        >
-          {t("editLendersList.modals.add.add")}
-        </Button>
+            <InputLabel label="Wallet address">
+              <TextField
+                inputProps={{ "aria-label": "Wallet address" }}
+                placeholder="0x…"
+                autoFocus
+                fullWidth
+                {...register("address")}
+                error={!!errors.address}
+                helperText={errors.address?.message}
+              />
+            </InputLabel>
+            <InputLabel label="Local name (optional)">
+              <TextField
+                fullWidth
+                inputProps={{ "aria-label": "Local name (optional)" }}
+                {...register("name")}
+              />
+            </InputLabel>
+            <Typography variant="text3">
+              You can review the change before submitting it onchain.
+            </Typography>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={close}>Cancel</Button>
+          <Button
+            variant="contained"
+            disabled={!isValid || disabled}
+            onClick={add}
+          >
+            Add to list
+          </Button>
+        </DialogActions>
       </Dialog>
     </>
   )

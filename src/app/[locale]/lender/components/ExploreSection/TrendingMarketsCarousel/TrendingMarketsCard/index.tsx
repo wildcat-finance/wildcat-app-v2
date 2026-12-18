@@ -14,9 +14,12 @@ import ProvenIcon from "@/assets/icons/provenCard_icon.svg"
 import TopFundedIcon from "@/assets/icons/topFundedCard_icon.svg"
 import TrendingIcon from "@/assets/icons/trendingCard_icon.svg"
 import { ComposableCardFooter } from "@/components/Destinations"
+import { useOpenVerificationDialog } from "@/components/VerifiedOnly"
+import { VerificationShieldIcon } from "@/components/VerifiedOnly/VerificationShieldIcon"
 import { COLORS } from "@/theme/colors"
 import { lh, pxToRem } from "@/theme/units"
 import { buildMarketHref, formatBps } from "@/utils/formatters"
+import { LenderMarketAction } from "@/utils/marketOnboarding"
 import { getMarketStatusChip } from "@/utils/marketStatus"
 
 import {
@@ -27,6 +30,9 @@ import {
   CardTextStyle,
   CtaAreaStyle,
   MarketContainerStyle,
+  VerificationCtaStyle,
+  VerificationPendingCtaStyle,
+  VerifiedOnlyTabStyle,
 } from "./style"
 
 export type TrendingMarketCardVariant =
@@ -113,6 +119,105 @@ type TrendingMarketCardProps = {
   /** Destinations are still loading: hold the footer's space, show nothing */
   composablePending?: boolean
   composableControls?: string
+  verifiedOnly?: boolean
+  verificationAction?: LenderMarketAction
+}
+
+const TrendingMarketCta = ({
+  apr,
+  href,
+  verifiedOnly,
+  verificationAction,
+}: {
+  apr: number
+  href: string
+  verifiedOnly: boolean
+  verificationAction?: LenderMarketAction
+}) => {
+  const { t } = useTranslation()
+  const openVerificationDialog = useOpenVerificationDialog()
+  const isGetVerified = verificationAction === LenderMarketAction.GetVerified
+  const isInProgress =
+    verificationAction === LenderMarketAction.VerificationInProgress
+  const textColor = isInProgress ? COLORS.santasGrey : COLORS.white
+
+  let actionLabel = "Deposit"
+  if (isGetVerified) actionLabel = t("lenderKyc.markets.getVerified")
+  if (isInProgress) actionLabel = t("lenderKyc.markets.inProgress")
+
+  const content = (
+    <>
+      <Typography
+        variant="text4"
+        sx={{
+          ...CardTextStyle,
+          color: textColor,
+          opacity: 0.8,
+          whiteSpace: "nowrap",
+        }}
+      >
+        Earn {formatBps(apr)}% APR
+      </Typography>
+      <Typography
+        variant="text4Highlighted"
+        sx={{ ...CardTextStyle, color: textColor, whiteSpace: "nowrap" }}
+      >
+        {actionLabel}
+      </Typography>
+    </>
+  )
+
+  let action = (
+    <Box component={Link} href={href} sx={MarketContainerStyle}>
+      {content}
+    </Box>
+  )
+  if (isGetVerified) {
+    action = (
+      <Box
+        component="button"
+        type="button"
+        aria-haspopup="dialog"
+        onClick={openVerificationDialog}
+        sx={{ ...MarketContainerStyle, ...VerificationCtaStyle }}
+      >
+        {content}
+      </Box>
+    )
+  }
+  if (isInProgress) {
+    action = (
+      <Box sx={{ ...MarketContainerStyle, ...VerificationPendingCtaStyle }}>
+        {content}
+      </Box>
+    )
+  }
+
+  return (
+    <Box sx={CtaAreaStyle}>
+      <Box
+        sx={{
+          ...VerifiedOnlyTabStyle,
+          ...(!verifiedOnly && { visibility: "hidden" }),
+        }}
+        aria-hidden={!verifiedOnly}
+      >
+        <VerificationShieldIcon tone="blue" size={10} />
+        <Typography
+          variant="caption"
+          sx={{
+            color: COLORS.ultramarineBlue,
+            fontSize: pxToRem(9),
+            lineHeight: lh(12, 9),
+            whiteSpace: "nowrap",
+          }}
+        >
+          {t("lenderKyc.markets.verifiedOnly")}
+        </Typography>
+      </Box>
+      {action}
+    </Box>
+  )
 }
 
 export const TrendingMarketCard = ({
@@ -137,6 +242,8 @@ export const TrendingMarketCard = ({
   onToggleComposable,
   composablePending = false,
   composableControls,
+  verifiedOnly = false,
+  verificationAction,
 }: TrendingMarketCardProps) => {
   const { t } = useTranslation()
   const badge = VARIANT_BADGE[variant]
@@ -294,35 +401,12 @@ export const TrendingMarketCard = ({
           apr={apr}
         />
 
-        <Box sx={CtaAreaStyle}>
-          <Box
-            component={Link}
-            href={buildMarketHref(marketAddress, chainId)}
-            sx={MarketContainerStyle}
-          >
-            <Typography
-              variant="text4"
-              sx={{
-                ...CardTextStyle,
-                color: COLORS.white,
-                opacity: 0.8,
-                whiteSpace: "nowrap",
-              }}
-            >
-              Earn {formatBps(apr)}% APR
-            </Typography>
-            <Typography
-              variant="text4Highlighted"
-              sx={{
-                ...CardTextStyle,
-                color: COLORS.white,
-                whiteSpace: "nowrap",
-              }}
-            >
-              Deposit
-            </Typography>
-          </Box>
-        </Box>
+        <TrendingMarketCta
+          apr={apr}
+          href={buildMarketHref(marketAddress, chainId)}
+          verifiedOnly={verifiedOnly}
+          verificationAction={verificationAction}
+        />
 
         <ComposableCardFooter
           count={composableCount}

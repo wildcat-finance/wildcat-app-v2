@@ -21,6 +21,7 @@ import {
 import { AprChip } from "@/components/AprChip"
 import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
+import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
 import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
 import { ROUTES } from "@/routes"
 import { BorrowerMarketDashboardTabs } from "@/store/slices/borrowerDashboardSlice/borrowerDashboardSlice"
@@ -52,11 +53,14 @@ export type BorrowerActiveMarketsTableModel = {
   borrowable: TokenAmount
   withdrawalBatchDuration: number
   repay: boolean
+  verifiedOnly: boolean
 }
 
 export const BorrowerActiveMarketsTables = ({
   marketAccounts,
   isLoading,
+  isVerifiedOnly,
+  verifiedOnly,
   filters,
   tab,
 }: MarketsTablesProps & {
@@ -101,6 +105,7 @@ export const BorrowerActiveMarketsTables = ({
         capacityLeft: maxTotalSupply.sub(totalSupply),
         withdrawalBatchDuration,
         repay: !market.isClosed && market.outstandingDebt.gt(0),
+        verifiedOnly: isVerifiedOnly(market),
       }
     })
 
@@ -203,8 +208,17 @@ export const BorrowerActiveMarketsTables = ({
             justifyContent: "flex-start",
           }}
         >
-          <Box minWidth="170px">
+          <Box
+            sx={{
+              minWidth: "170px",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "flex-start",
+              gap: "4px",
+            }}
+          >
             <MarketTypeChip type="table" {...params.value} />
+            {params.row.verifiedOnly && <VerifiedOnlyChip />}
           </Box>
         </Link>
       ),
@@ -434,6 +448,18 @@ export const BorrowerActiveMarketsTables = ({
 
   const { label: tabLabel, rows: tabMarkets } = tabTables[tab]
 
+  let noMarketsTitle = t("dashboard.markets.noMarkets.active.title")
+  let noMarketsSubtitle: string | undefined = t(
+    "dashboard.markets.noMarkets.active.borrowerSubtitle",
+  )
+  if (verifiedOnly) {
+    noMarketsTitle = t("lenderKyc.markets.noVerifiedMarkets")
+    noMarketsSubtitle = undefined
+  } else if (isDefaultedTab) {
+    noMarketsTitle = t("defaultedMarkets.noMarkets.title")
+    noMarketsSubtitle = t("defaultedMarkets.noMarkets.subtitle")
+  }
+
   return (
     <Box
       sx={{
@@ -454,16 +480,8 @@ export const BorrowerActiveMarketsTables = ({
         isLoading={isLoading}
         isOpen
         hideSummary
-        noMarketsTitle={
-          isDefaultedTab
-            ? t("defaultedMarkets.noMarkets.title")
-            : t("dashboard.markets.noMarkets.active.title")
-        }
-        noMarketsSubtitle={
-          isDefaultedTab
-            ? t("defaultedMarkets.noMarkets.subtitle")
-            : t("dashboard.markets.noMarkets.active.borrowerSubtitle")
-        }
+        noMarketsTitle={noMarketsTitle}
+        noMarketsSubtitle={noMarketsSubtitle}
         nameFilter={filters.nameFilter}
         assetFilter={filters.assetFilter}
         statusFilter={filters.statusFilter}
