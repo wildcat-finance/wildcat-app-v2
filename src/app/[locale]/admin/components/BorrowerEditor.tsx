@@ -467,6 +467,10 @@ export function BorrowerEditor({ borrower, onClose, onSuccess }: EditorProps) {
           color: COLORS.blackRock07,
           fontSize: "13px",
           maxWidth: "100%",
+          "&.Mui-focused": {
+            transform: "translateX(16px)",
+            color: `${COLORS.blackRock} !important`,
+          },
         },
         "& .MuiInputBase-multiline": { padding: 0 },
         "& .MuiAutocomplete-root label::after": { content: '" *"' },
