@@ -44,10 +44,7 @@ import {
 import { EXTERNAL_LINKS } from "@/constants/external-links"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
-import {
-  useKycMarkets,
-  useVerifiedOnlyMarkets,
-} from "@/hooks/useVerifiedOnlyMarkets"
+import { useMarketKyc } from "@/hooks/useVerifiedOnlyMarkets"
 import { isDestinationsUnconfirmed } from "@/lib/destinations/freshness"
 import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
@@ -67,7 +64,7 @@ import {
 } from "@/utils/formatters"
 import { getMarketTotalDebt } from "@/utils/marketDebt"
 import {
-  getVerifiedOnlyMarketAction,
+  getKycMarketAction,
   LenderMarketAction,
 } from "@/utils/marketOnboarding"
 import { getMarketStatusChip } from "@/utils/marketStatus"
@@ -136,8 +133,7 @@ export const ActiveMarketsTables = ({
     () => allMarketAccounts.map((account) => account.market),
     [allMarketAccounts],
   )
-  const isVerifiedOnly = useVerifiedOnlyMarkets(targetChainId, marketList)
-  const usesKyc = useKycMarkets(targetChainId, marketList)
+  const classifyMarket = useMarketKyc(targetChainId, marketList)
   const isDefaultedTab = tab === LenderMyMarketsTab.DEFAULTED
 
   const [paginationModel, setPaginationModel] = React.useState({
@@ -205,8 +201,7 @@ export const ActiveMarketsTables = ({
           destinationsByMarket[address.toLowerCase()]?.length ?? 0,
         marketTokenSymbol: marketToken.symbol,
         depositStatus: account.depositAvailability,
-        verifiedOnly: isVerifiedOnly(market),
-        usesKyc: usesKyc(market),
+        ...classifyMarket(market),
         stateSource: account.stateSource,
       }
     },
@@ -486,7 +481,7 @@ export const ActiveMarketsTables = ({
       renderCell: (params) => {
         const action =
           !isDefaultedTab && params.row.usesKyc
-            ? getVerifiedOnlyMarketAction(
+            ? getKycMarketAction(
                 params.row.depositStatus,
                 verificationState,
                 params.row.stateSource,

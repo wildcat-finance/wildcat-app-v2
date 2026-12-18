@@ -12,7 +12,7 @@ import { TrendingMarketsCarousel } from "."
 import { useTrendingUsdPrices } from "./useTrendingUsdPrices"
 
 jest.mock("@/hooks/useVerifiedOnlyMarkets", () => ({
-  useKycMarkets: () => () => false,
+  useMarketKyc: () => () => ({ usesKyc: false, verifiedOnly: false }),
   useVerifiedOnlyMarkets: () => () => false,
 }))
 jest.mock("@/app/[locale]/lender/context", () => ({

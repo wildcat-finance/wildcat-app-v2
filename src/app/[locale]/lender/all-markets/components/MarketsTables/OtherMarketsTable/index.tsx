@@ -42,10 +42,7 @@ import {
 } from "@/components/VerifiedOnly"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
-import {
-  useKycMarkets,
-  useVerifiedOnlyMarkets,
-} from "@/hooks/useVerifiedOnlyMarkets"
+import { useMarketKyc } from "@/hooks/useVerifiedOnlyMarkets"
 import { isDestinationsUnconfirmed } from "@/lib/destinations/freshness"
 import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
@@ -139,8 +136,7 @@ export const OtherMarketsTable = ({
     () => allMarketAccounts.map((account) => account.market),
     [allMarketAccounts],
   )
-  const isVerifiedOnly = useVerifiedOnlyMarkets(targetChainId, marketList)
-  const usesKyc = useKycMarkets(targetChainId, marketList)
+  const classifyMarket = useMarketKyc(targetChainId, marketList)
 
   const rows: GridRowsProp<OtherMarketsTableModel> = marketAccounts.map(
     (account) => {
@@ -194,8 +190,7 @@ export const OtherMarketsTable = ({
         destinationsCount:
           destinationsByMarket[address.toLowerCase()]?.length ?? 0,
         marketTokenSymbol: market.marketToken.symbol,
-        verifiedOnly: isVerifiedOnly(market),
-        usesKyc: usesKyc(market),
+        ...classifyMarket(market),
         stateSource: account.stateSource,
       }
     },

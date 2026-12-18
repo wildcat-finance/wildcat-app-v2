@@ -59,10 +59,7 @@ import {
 import { useDestinations } from "@/hooks/destinations/useDestinations"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
-import {
-  useKycMarkets,
-  useVerifiedOnlyMarkets,
-} from "@/hooks/useVerifiedOnlyMarkets"
+import { useMarketKyc } from "@/hooks/useVerifiedOnlyMarkets"
 import { isDestinationsUnconfirmed } from "@/lib/destinations/freshness"
 import { marketStatusesMock } from "@/mocks/mocks"
 import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
@@ -321,8 +318,7 @@ export const ExploreMarketsTable = ({
     () => marketAccounts.map((account) => account.market),
     [marketAccounts],
   )
-  const isVerifiedOnly = useVerifiedOnlyMarkets(targetChainId, marketList)
-  const usesKyc = useKycMarkets(targetChainId, marketList)
+  const classifyMarket = useMarketKyc(targetChainId, marketList)
 
   const destinations = useDestinations(targetChainId)
   const isLoading =
@@ -425,7 +421,9 @@ export const ExploreMarketsTable = ({
     )
 
     const verifiedCandidates = verifiedFilterActive
-      ? onboardFiltered.filter((account) => isVerifiedOnly(account.market))
+      ? onboardFiltered.filter(
+          (account) => classifyMarket(account.market).verifiedOnly,
+        )
       : onboardFiltered
     const candidates = showComposableOnly
       ? verifiedCandidates.filter((account) =>
@@ -521,8 +519,7 @@ export const ExploreMarketsTable = ({
           destinationsCount:
             destinationsByMarket[address.toLowerCase()]?.length ?? 0,
           marketTokenSymbol: market.marketToken.symbol,
-          verifiedOnly: isVerifiedOnly(market),
-          usesKyc: usesKyc(market),
+          ...classifyMarket(market),
           stateSource: account.stateSource,
         }
       }),
@@ -544,8 +541,7 @@ export const ExploreMarketsTable = ({
     showComposableOnly,
     verifiedFilterActive,
     defaults,
-    isVerifiedOnly,
-    usesKyc,
+    classifyMarket,
   ])
 
   const composableUnavailable =

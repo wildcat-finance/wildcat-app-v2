@@ -13,34 +13,21 @@ import { constants } from "ethers"
 // reports the same absence as -1. Both mean "not a pull provider".
 const NULL_PROVIDER_INDEX = 2 ** 24 - 1
 
-/**
- * Whether a policy has a role provider lenders can pull a credential from - the
- * open access role provider attached at deployment. That is what makes a policy
- * lender self-onboarding; without it every credential has to be granted by the
- * borrower, which is a manually operated allowlist.
- *
- * Keyed on `pullProviderIndex`, never on the `isPullProvider` boolean. The hooks
- * constructor registers the borrower as a push-only provider on every policy,
- * and the subgraph reports that entry with `isPullProvider: true` next to
- * `pullProviderIndex: -1`. Trusting the boolean made every policy - including
- * freshly deployed borrower operated allowlists - read back as self-onboarding.
- *
- * Counting providers is wrong for the same reason: whether the borrower entry is
- * enumerated depends on the data source, and revoked providers stay in the list
- * with `isApproved: false`.
- */
+// The subgraph can report isPullProvider=true for the borrower's push-only
+// entry. Its pull slot is authoritative in both the index and the live lens.
+type PullProviderStatus = Pick<RoleProvider, "isApproved" | "pullProviderIndex">
+
+const isActivePullProvider = ({
+  isApproved,
+  pullProviderIndex,
+}: PullProviderStatus) =>
+  isApproved &&
+  pullProviderIndex >= 0 &&
+  pullProviderIndex !== NULL_PROVIDER_INDEX
+
 export const hasActivePullRoleProvider = (
-  roleProviders: readonly Pick<
-    RoleProvider,
-    "isApproved" | "pullProviderIndex"
-  >[],
-): boolean =>
-  roleProviders.some(
-    ({ isApproved, pullProviderIndex }) =>
-      isApproved &&
-      pullProviderIndex >= 0 &&
-      pullProviderIndex !== NULL_PROVIDER_INDEX,
-  )
+  roleProviders: readonly PullProviderStatus[],
+): boolean => roleProviders.some(isActivePullProvider)
 
 export const isCheckedOnUseCredential = (credential?: {
   lastProvider?: Pick<
@@ -95,7 +82,7 @@ export const getActivePullProviderAddresses = (
 ): string[] => [
   ...new Set(
     (market.hooksInstance?.roleProviders ?? [])
-      .filter((provider) => hasActivePullRoleProvider([provider]))
+      .filter(isActivePullProvider)
       .map(({ providerAddress }) => providerAddress.toLowerCase()),
   ),
 ]
@@ -121,38 +108,31 @@ export const hasKycCandidatePullProvider = (
   )
 }
 
-export const isKycMarket = (
+// A manual grant is a second route in. Lenders can still use the KYC flow,
+// but the badge and filter require every approved provider to enforce it.
+export const classifyMarketKyc = (
   market: KycMarketData,
   verifiedPolicies: ReadonlyMap<string, boolean | null>,
 ) => {
-  if (
-    !hasDeploymentAddress(market.chainId, "KYCRoleProviderFactory") ||
-    market.version !== MarketVersion.V2
-  ) {
-    return false
-  }
-
   const { hooksConfig } = market
-  if (!hooksConfig?.flags.useOnDeposit || !hooksConfig.depositRequiresAccess) {
-    return false
+  if (
+    market.version !== MarketVersion.V2 ||
+    !hasDeploymentAddress(market.chainId, "KYCRoleProviderFactory") ||
+    !hooksConfig?.flags.useOnDeposit ||
+    !hooksConfig.depositRequiresAccess
+  ) {
+    return { usesKyc: false, verifiedOnly: false }
   }
 
-  const addresses = getActivePullProviderAddresses(market)
-
-  return (
-    addresses.length > 0 &&
-    addresses.every((address) => verifiedPolicies.get(address) === true)
+  const approved = (market.hooksInstance?.roleProviders ?? []).filter(
+    (provider) => provider.isApproved,
   )
-}
-
-export const isVerifiedOnlyMarket = (
-  market: KycMarketData,
-  verifiedPolicies: ReadonlyMap<string, boolean | null>,
-) => {
-  if (!isKycMarket(market, verifiedPolicies)) return false
-  const addresses = getActivePullProviderAddresses(market)
-  return (market.hooksInstance?.roleProviders ?? []).every(
-    ({ isApproved, providerAddress }) =>
-      !isApproved || addresses.includes(providerAddress.toLowerCase()),
-  )
+  const pull = approved.filter(isActivePullProvider)
+  const usesKyc =
+    pull.length > 0 &&
+    pull.every(
+      ({ providerAddress }) =>
+        verifiedPolicies.get(providerAddress.toLowerCase()) === true,
+    )
+  return { usesKyc, verifiedOnly: usesKyc && pull.length === approved.length }
 }

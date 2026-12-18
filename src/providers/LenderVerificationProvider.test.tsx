@@ -14,7 +14,7 @@ import { QueryKeys } from "@/config/query-keys"
 import { getKycRegistryAddress } from "@/lib/kyc/deployments"
 import { lenderKycApi } from "@/lib/lenderKyc/apiClient"
 import {
-  getVerifiedOnlyMarketAction,
+  getKycMarketAction,
   LenderMarketAction,
 } from "@/utils/marketOnboarding"
 
@@ -58,7 +58,7 @@ it("uses the onboarding signature for pending and the registry for verification"
   readContract.mockResolvedValue(false)
   const { result, unmount } = renderHook(
     () =>
-      getVerifiedOnlyMarketAction(
+      getKycMarketAction(
         DepositStatus.RequiresAccess,
         useLenderVerificationStatus(),
         "live",

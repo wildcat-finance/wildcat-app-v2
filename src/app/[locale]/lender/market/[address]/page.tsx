@@ -62,10 +62,7 @@ import { useMarketMla } from "@/hooks/useMarketMla"
 import { useMarketSummary } from "@/hooks/useMarketSummary"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
-import {
-  useKycMarkets,
-  useVerifiedOnlyMarkets,
-} from "@/hooks/useVerifiedOnlyMarkets"
+import { useMarketKyc } from "@/hooks/useVerifiedOnlyMarkets"
 import { useWagmiHydrated } from "@/hooks/useWagmiHydrated"
 import { useWrapperBalances } from "@/hooks/wrapper/useWrapperBalances"
 import { useWrapperForMarket } from "@/hooks/wrapper/useWrapperForMarket"
@@ -91,7 +88,7 @@ import {
   WrapDebtTokenTab,
 } from "@/store/slices/wrapDebtTokenFlowSlice/wrapDebtTokenFlowSlice"
 import { COLORS } from "@/theme/colors"
-import { getVerifiedOnlyMarketAction } from "@/utils/marketOnboarding"
+import { getKycMarketAction } from "@/utils/marketOnboarding"
 
 import { CapacityBarChart } from "./components/BarCharts/CapacityBarChart"
 import { MarketActions } from "./components/MarketActions"
@@ -234,22 +231,17 @@ export default function LenderMarketDetails({
     () => (classifiedMarket ? [classifiedMarket] : []),
     [classifiedMarket],
   )
-  const isVerifiedOnly = useVerifiedOnlyMarkets(
+  const classifyMarket = useMarketKyc(
     (classifiedMarket?.chainId ?? selectedChainId) as SupportedChainId,
     verifiedMarkets,
   )
-  const isKycMarket = useKycMarkets(
-    (classifiedMarket?.chainId ?? selectedChainId) as SupportedChainId,
-    verifiedMarkets,
-  )
-  const verifiedOnly = !!classifiedMarket && isVerifiedOnly(classifiedMarket)
-  const usesKyc = !!classifiedMarket && isKycMarket(classifiedMarket)
+  const { verifiedOnly, usesKyc } = classifyMarket(classifiedMarket)
   const verificationStatus = useLenderVerificationStatus()
   const verificationState = usesKyc ? verificationStatus : undefined
   const canPromptVerification = usesKyc && isKnownNotDefaultedForDisplay
   const verificationAction =
     canPromptVerification && liveAccount
-      ? getVerifiedOnlyMarketAction(
+      ? getKycMarketAction(
           liveAccount.depositAvailability,
           verificationState,
           liveAccount.stateSource,
