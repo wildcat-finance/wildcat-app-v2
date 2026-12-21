@@ -8,12 +8,22 @@ import { ToUReacceptanceModal } from "."
 
 const mockPush = jest.fn()
 const mockDispatch = jest.fn()
+let mockForcedOpen = true
+let mockIsRegisteredBorrower: boolean | undefined
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
   usePathname: () => "/lender",
 }))
 jest.mock("wagmi", () => ({ useAccount: () => ({ address: "0x1234" }) }))
 jest.mock("@/hooks/useNetworkGate", () => ({ useNetworkGate: jest.fn() }))
+jest.mock("@/hooks/useIsRegisteredBorrower", () => ({
+  useGetIsRegisteredBorrower: () => ({
+    data: mockIsRegisteredBorrower,
+    isPlaceholderData: false,
+    isError: false,
+    refetch: jest.fn(),
+  }),
+}))
 jest.mock("@/hooks/useToUReacceptance", () => ({
   useAcceptToU: () => ({ isPending: false, isReady: true, mutate: jest.fn() }),
   useDeclineToU: () => ({ isPending: false, isReady: true, mutate: jest.fn() }),
@@ -22,7 +32,7 @@ jest.mock("@/store/hooks", () => ({
   useAppDispatch: () => mockDispatch,
   useAppSelector: (select: (state: unknown) => unknown) =>
     select({
-      touModal: { forcedOpen: true },
+      touModal: { forcedOpen: mockForcedOpen },
       pendingSafeMessages: { records: {} },
     }),
 }))
@@ -44,6 +54,8 @@ const current = {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockForcedOpen = true
+  mockIsRegisteredBorrower = undefined
   sessionStorage.clear()
 })
 
@@ -88,4 +100,36 @@ it("the up-to-date status row opens the exact accepted version", () => {
   expect(mockPush).toHaveBeenCalledWith(
     `/lender/agreement?version=${current.version}`,
   )
+})
+
+it("does not auto-open during a network mismatch even when staleExpired", () => {
+  mockForcedOpen = false
+  jest.mocked(useNetworkGate).mockReturnValue({
+    touState: "staleExpired",
+    touCurrentVersion: current,
+    touAcceptedVersion: accepted,
+    touParty: "Lender",
+    selectedChainId: 1,
+    isWrongNetwork: true,
+    walletNetworkName: "Plasma",
+  } as unknown as ReturnType<typeof useNetworkGate>)
+  const { container } = render(<ToUReacceptanceModal />)
+  expect(container.innerHTML).toBe("")
+})
+
+it("renders read-only view for an unregistered wallet manually opening Borrower terms", () => {
+  mockIsRegisteredBorrower = false
+  jest.mocked(useNetworkGate).mockReturnValue({
+    touState: "neverSigned",
+    touCurrentVersion: current,
+    touAcceptedVersion: null,
+    touParty: "Borrower",
+    selectedChainId: 1,
+  } as unknown as ReturnType<typeof useNetworkGate>)
+  render(<ToUReacceptanceModal />)
+  expect(screen.queryByRole("button", { name: "Sign Terms of Use" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "Decline" })).toBeNull()
+  expect(
+    screen.getByRole("button", { name: "Review Terms of Use" }),
+  ).toBeTruthy()
 })

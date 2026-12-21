@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react"
 
-import { MarketAccount } from "@wildcatfi/wildcat-sdk"
+import { MarketAccount, TokenAmount } from "@wildcatfi/wildcat-sdk"
 
 import { BorrowerWithName } from "@/app/[locale]/borrower/hooks/useBorrowerNames"
 import { LenderMarketsOnboardingStatus } from "@/app/[locale]/lender/hooks/useLendersMarkets"
@@ -29,6 +29,12 @@ export type LenderMarketsContextType = {
   policyMarkets: Set<string>
   isPolicyMarketsLoading: boolean
   defaults: LenderMarketsDefaults
+  isWrappedPositionsLoading: boolean
+  hasUnavailableWrappedPositions: boolean
+  // Direct use of the market or a holding of its wrapper shares
+  hasPosition: (account: MarketAccount) => boolean | undefined
+  // Direct market tokens plus the value of wrapper shares
+  getLoan: (account: MarketAccount) => TokenAmount | undefined
 }
 
 const defaultContext: LenderMarketsContextType = {
@@ -48,6 +54,10 @@ const defaultContext: LenderMarketsContextType = {
     isDefaultedForDisplay: () => undefined,
     defaultedMarketsOfBorrower: () => [],
   },
+  isWrappedPositionsLoading: false,
+  hasUnavailableWrappedPositions: false,
+  hasPosition: (account) => account.hasEverInteracted,
+  getLoan: (account) => account.marketBalance,
 }
 
 export const LenderMarketsContext =

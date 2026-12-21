@@ -25,6 +25,7 @@ import {
 } from "@/lib/mla"
 
 import { useCalculateMarketAddress } from "./useCalculateMarketAddress"
+import { getMarketDurationsInSeconds } from "../../create-market/utils/units"
 import { MarketValidationSchemaType } from "../../create-market/validation/validationSchema"
 
 export function getFieldValuesForBorrowerFromForm(
@@ -54,10 +55,6 @@ export function getFieldValuesForBorrowerFromForm(
   const annualInterestBips = Number(marketParams.annualInterestBips) * 100
   const delinquencyFeeBips = Number(marketParams.delinquencyFeeBips) * 100
   const reserveRatioBips = Number(marketParams.reserveRatioBips) * 100
-  const delinquencyGracePeriod =
-    Number(marketParams.delinquencyGracePeriod) * 60 * 60
-  const withdrawalBatchDuration =
-    Number(marketParams.withdrawalBatchDuration) * 60 * 60
 
   const params = {
     market: {
@@ -73,8 +70,7 @@ export function getFieldValuesForBorrowerFromForm(
       withdrawalAccess,
       capacity: asset.parseAmount(marketParams.maxTotalSupply),
       minimumDeposit: asset.parseAmount(marketParams.minimumDeposit ?? 0),
-      delinquencyGracePeriod,
-      withdrawalBatchDuration,
+      ...getMarketDurationsInSeconds(marketParams),
       fixedTermEndTime: marketParams.fixedTermEndTime,
       allowClosureBeforeTerm: !!marketParams.allowClosureBeforeTerm,
       allowTermReduction: !!marketParams.allowTermReduction,

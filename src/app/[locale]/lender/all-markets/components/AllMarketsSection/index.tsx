@@ -19,7 +19,6 @@ import { MobileMarketsToolbar } from "@/components/Mobile/MobileMarketsToolbar"
 import { MobileSearchButton } from "@/components/Mobile/MobileSearchButton"
 import { WrongNetworkAlert } from "@/components/WrongNetworkAlert"
 import { useDestinations } from "@/hooks/destinations/useDestinations"
-import { useAllTokensWithMarkets } from "@/hooks/useAllTokensWithMarkets"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { marketStatusesMock } from "@/mocks/mocks"
@@ -35,6 +34,7 @@ import { setMarketFilters } from "@/store/slices/marketFiltersSlice/marketFilter
 import { COLORS } from "@/theme/colors"
 import { EXCLUDED_MARKETS } from "@/utils/constants"
 import { filterMarketAccounts } from "@/utils/filters"
+import { getMarketAssetOptions } from "@/utils/marketAssetOptions"
 import { MarketStatus } from "@/utils/marketStatus"
 
 import { OtherMarketsTable } from "../MarketsTables/OtherMarketsTable"
@@ -57,12 +57,7 @@ export const AllMarketsSection = () => {
   }, [dispatch])
   const { t } = useTranslation()
   useAccount()
-  const {
-    isWrongNetwork,
-    chainId: targetChainId,
-    targetChainId: selectedChainId,
-    isTestnet,
-  } = useCurrentNetwork()
+  const { isWrongNetwork, targetChainId: selectedChainId } = useCurrentNetwork()
 
   const {
     marketAccounts,
@@ -70,6 +65,9 @@ export const AllMarketsSection = () => {
     onboardingByMarket,
     borrowers,
     defaults,
+    isWrappedPositionsLoading,
+    hasUnavailableWrappedPositions,
+    hasPosition,
   } = useLenderMarketsContext()
 
   const destinations = useDestinations(selectedChainId)
@@ -195,49 +193,52 @@ export const AllMarketsSection = () => {
     ],
   )
 
-  // Markets the lender has never interacted with, excluding blacklisted addresses
+  // Markets the lender has no position in, excluding blacklisted addresses
   const otherMarketAccounts = useMemo(
     () =>
       marketAccounts.filter(
         (account) =>
           !EXCLUDED_MARKETS.includes(account.market.address.toLowerCase()) &&
-          !account.hasEverInteracted,
+          hasPosition(account) === false,
       ),
-    [marketAccounts],
+    [marketAccounts, hasPosition],
   )
 
-  const { filteredMarketAccounts, composableCount } = useMemo(() => {
-    const filtered = filterMarketAccounts(
+  const matchingMarketAccounts = useMemo(
+    () =>
+      filterMarketAccounts(
+        otherMarketAccounts,
+        marketSearch,
+        marketStatuses,
+        marketAssets,
+        borrowers ?? [],
+        marketWithdrawalCycles,
+      ),
+    [
       otherMarketAccounts,
       marketSearch,
       marketStatuses,
       marketAssets,
-      borrowers ?? [],
+      borrowers,
       marketWithdrawalCycles,
-    )
-    const composable = filtered.filter((account) =>
-      composableSet.has(account.market.address.toLowerCase()),
-    )
-    return {
-      filteredMarketAccounts: composableFilterActive ? composable : filtered,
-      composableCount: composable.length,
-    }
-  }, [
-    otherMarketAccounts,
-    marketSearch,
-    marketStatuses,
-    marketAssets,
-    borrowers,
-    marketWithdrawalCycles,
-    composableSet,
-    composableFilterActive,
-  ])
+    ],
+  )
 
-  const showComposableSwitch =
-    !isDefaultedTab && (composableCount > 0 || composableOnly)
+  const filteredMarketAccounts = useMemo(
+    () =>
+      composableFilterActive
+        ? matchingMarketAccounts.filter((account) =>
+            composableSet.has(account.market.address.toLowerCase()),
+          )
+        : matchingMarketAccounts,
+    [matchingMarketAccounts, composableSet, composableFilterActive],
+  )
+
+  const showComposableSwitch = !isDefaultedTab
   const isLoading =
     isLoadingInitial ||
     defaults.isLoading ||
+    isWrappedPositionsLoading ||
     (composableFilterActive && destinations.isPending)
 
   const {
@@ -303,16 +304,10 @@ export const AllMarketsSection = () => {
   const defaultedTabCount =
     defaults.isLoading || defaults.isError ? undefined : defaultedAmount
 
-  const { data: tokensRaw } = useAllTokensWithMarkets()
-  const tokens = useMemo(() => {
-    if (isTestnet) {
-      return tokensRaw?.filter(
-        (token, index, self) =>
-          index === self.findIndex((x) => x.symbol === token.symbol),
-      )
-    }
-    return tokensRaw
-  }, [tokensRaw, targetChainId])
+  const assetOptions = useMemo(
+    () => getMarketAssetOptions(marketAccounts),
+    [marketAccounts],
+  )
 
   if (!mounted)
     return (
@@ -344,7 +339,7 @@ export const AllMarketsSection = () => {
             <MarketsTabs
               value={allMarketsTab}
               onChange={(tab) => dispatch(setAllMarketsTab(tab))}
-              hideCounts={isLoading}
+              hideCounts={isLoading || hasUnavailableWrappedPositions}
               items={[
                 {
                   value: LenderAllMarketsTab.SELF_ONBOARD,
@@ -383,12 +378,7 @@ export const AllMarketsSection = () => {
             <Box sx={{ display: "flex", alignItems: "center", gap: "6px" }}>
               <MarketsFilterSelect
                 placeholder={t("dashboard.markets.filters.assets")}
-                options={
-                  tokens?.map((token) => ({
-                    id: token.address,
-                    name: token.symbol,
-                  })) ?? []
-                }
+                options={assetOptions}
                 selected={marketAssets}
                 setSelected={setMarketAssets}
               />
@@ -427,10 +417,15 @@ export const AllMarketsSection = () => {
       )}
 
       {isWrongNetwork && <WrongNetworkAlert />}
+      {hasUnavailableWrappedPositions && (
+        <Typography role="status" variant="text3">
+          {t("dashboard.markets.wrapperBalancesUnavailable")}
+        </Typography>
+      )}
 
       {!isWrongNetwork && (
         <OtherMarketsTable
-          marketAccounts={filteredMarketAccounts}
+          marketAccounts={matchingMarketAccounts}
           onboardingByMarket={onboardingByMarket}
           borrowers={borrowers ?? []}
           isLoading={isLoading}
@@ -453,12 +448,7 @@ export const AllMarketsSection = () => {
                   <>
                     <MobileFilterButton
                       size={28}
-                      assetsOptions={
-                        tokens?.map((token) => ({
-                          id: token.address,
-                          name: token.symbol,
-                        })) ?? []
-                      }
+                      assetsOptions={assetOptions}
                       statusesOptions={marketStatusesMock}
                       withdrawalCycleOptions={withdrawalCycleOptions}
                       marketAssets={marketAssets}

@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { getArchControllerContract } from "@wildcatfi/wildcat-sdk"
 
 import { QueryKeys } from "@/config/query-keys"
@@ -23,6 +23,5 @@ export const useGetIsRegisteredBorrower = () => {
     queryFn: getIsRegisteredBorrower,
     enabled: !!signerOrProvider && !isWrongNetwork && !!address && !!chainId,
     refetchOnMount: false,
-    placeholderData: keepPreviousData,
   })
 }

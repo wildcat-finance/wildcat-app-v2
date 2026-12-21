@@ -345,7 +345,7 @@ export const DepositModal = ({
     if (attemptedDeposit) submitDeposit(attemptedDeposit)
   }
 
-  const handleApprove = () => {
+  const handleApprove = async () => {
     if (
       depositsBlocked ||
       touActionBlocked ||
@@ -357,26 +357,20 @@ export const DepositModal = ({
 
     setTxHash("")
 
-    if (!isAllowanceSufficient) {
+    if (isAllowanceSufficient) return
+    try {
       if (
         marketAccount.underlyingApproval.gt(0) &&
         isUSDTLikeToken(market.underlyingToken.address)
       ) {
-        approve(depositTokenAmount.token.getAmount(0)).then(() => {
-          approve(depositTokenAmount).then(() => {
-            if (depositTokenAmount.gt(marketAccount.underlyingBalance)) {
-              resetAmount("")
-            }
-          })
-        })
-      } else {
-        approve(depositTokenAmount).then(() => {
-          if (depositTokenAmount.gt(marketAccount.underlyingBalance)) {
-            resetAmount("")
-          }
-        })
+        await approve(depositTokenAmount.token.getAmount(0))
       }
+      await approve(depositTokenAmount)
+    } catch {
+      // useApprove already shows the wallet or confirmation error.
+      return
     }
+    if (depositTokenAmount.gt(marketAccount.underlyingBalance)) resetAmount("")
   }
 
   const handleOpenDepositModal = () => {

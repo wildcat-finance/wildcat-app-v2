@@ -6,7 +6,6 @@ import { AllMarketsSection } from "@/app/[locale]/lender/all-markets/components/
 import { useLenderMarketsContext } from "@/app/[locale]/lender/context"
 import { MyMarketsSection } from "@/app/[locale]/lender/my-markets/components/MyMarketsSection"
 import { useDestinations } from "@/hooks/destinations/useDestinations"
-import { useAllTokensWithMarkets } from "@/hooks/useAllTokensWithMarkets"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
@@ -23,9 +22,6 @@ jest.mock("react-i18next", () => ({
 jest.mock("wagmi", () => ({ useAccount: jest.fn(() => ({})) }))
 jest.mock("@/app/[locale]/lender/context", () => ({
   useLenderMarketsContext: jest.fn(),
-}))
-jest.mock("@/hooks/useAllTokensWithMarkets", () => ({
-  useAllTokensWithMarkets: jest.fn(),
 }))
 jest.mock("@/hooks/useCurrentNetwork", () => ({
   useCurrentNetwork: jest.fn(),
@@ -100,7 +96,6 @@ describe("lender market navigation loading", () => {
   beforeEach(() => {
     jest.mocked(useDestinations).mockReturnValue({
       markets: {},
-      showDestinations: false,
       isPending: false,
     } as ReturnType<typeof useDestinations>)
     jest.mocked(useAppDispatch).mockReturnValue(jest.fn())
@@ -117,11 +112,6 @@ describe("lender market navigation loading", () => {
       chainId: SupportedChainId.Mainnet,
       isTestnet: false,
     } as ReturnType<typeof useCurrentNetwork>)
-    jest
-      .mocked(useAllTokensWithMarkets)
-      .mockReturnValue({ data: [] } as unknown as ReturnType<
-        typeof useAllTokensWithMarkets
-      >)
     jest.mocked(useLenderMarketsContext).mockReturnValue({
       marketAccounts: [],
       isLoadingInitial: false,
@@ -139,6 +129,10 @@ describe("lender market navigation loading", () => {
         isDefaultedForDisplay: () => false,
         defaultedMarketsOfBorrower: () => [],
       },
+      isWrappedPositionsLoading: false,
+      hasUnavailableWrappedPositions: false,
+      hasPosition: (account) => account.hasEverInteracted,
+      getLoan: (account) => account.marketBalance,
     })
   })
 
@@ -173,7 +167,6 @@ describe("lender market navigation loading", () => {
     )
     jest.mocked(useDestinations).mockReturnValue({
       markets: {},
-      showDestinations: true,
       isPending: true,
     } as ReturnType<typeof useDestinations>)
 
@@ -184,7 +177,6 @@ describe("lender market navigation loading", () => {
 
     jest.mocked(useDestinations).mockReturnValue({
       markets: {},
-      showDestinations: false,
       isPending: false,
     } as ReturnType<typeof useDestinations>)
     rerender(<Section />)
@@ -192,6 +184,29 @@ describe("lender market navigation loading", () => {
       "false",
     )
   })
+
+  it.each([
+    [AllMarketsSection, "all-markets-table"],
+    [MyMarketsSection, "my-markets-table"],
+  ])(
+    "keeps known markets visible and flags incomplete balances in %p",
+    (Section, tableId) => {
+      const context = jest
+        .mocked(useLenderMarketsContext)
+        .getMockImplementation()!()
+      jest.mocked(useLenderMarketsContext).mockReturnValue({
+        ...context,
+        hasUnavailableWrappedPositions: true,
+      })
+      render(<Section />)
+      expect(screen.getByTestId(tableId).getAttribute("data-loading")).toBe(
+        "false",
+      )
+      expect(screen.getByRole("status").textContent).toBe(
+        "dashboard.markets.wrapperBalancesUnavailable",
+      )
+    },
+  )
 
   it("waits for policy grants before showing an empty My Markets table", () => {
     const context = jest

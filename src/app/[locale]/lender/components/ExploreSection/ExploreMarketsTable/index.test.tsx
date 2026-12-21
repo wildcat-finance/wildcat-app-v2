@@ -91,8 +91,8 @@ const marketAddress = "0x0000000000000000000000000000000000000001"
 const destinationState = (hasDestinations: boolean, isPending = false) =>
   ({
     markets: hasDestinations ? { [marketAddress]: [{}] } : {},
-    showDestinations: hasDestinations || isPending,
     isPending,
+    isSettled: !isPending,
   }) as unknown as ReturnType<typeof useDestinations>
 
 describe.each([false, true])(
@@ -151,6 +151,10 @@ describe.each([false, true])(
           isDefaultedForDisplay: () => false,
           defaultedMarketsOfBorrower: () => [],
         },
+        isWrappedPositionsLoading: false,
+        hasUnavailableWrappedPositions: false,
+        hasPosition: (account) => account.hasEverInteracted,
+        getLoan: (account) => account.marketBalance,
       })
     })
 
@@ -251,8 +255,10 @@ describe.each([false, true])(
 
       expect(screen.getByText("Available market")).toBeTruthy()
       expect(
-        screen.queryByRole("checkbox", { name: "Composable only" }),
-      ).toBeNull()
+        screen.getByRole<HTMLInputElement>("checkbox", {
+          name: "Composable only",
+        }).checked,
+      ).toBe(false)
     })
 
     it("waits for discovery before showing a filtered empty state", () => {

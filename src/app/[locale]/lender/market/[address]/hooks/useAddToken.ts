@@ -1,8 +1,11 @@
 import { useMutation } from "@tanstack/react-query"
+import { isSupportedChainId } from "@wildcatfi/wildcat-sdk"
 import toast from "react-hot-toast"
 import { useAccount, useWalletClient } from "wagmi"
 
-import { toastSuccess } from "@/components/Toasts"
+import { toastError, toastSuccess } from "@/components/Toasts"
+import { NETWORKS_BY_ID } from "@/config/network"
+import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 import { COLORS } from "@/theme/colors"
 
 type NewToken = {
@@ -10,6 +13,7 @@ type NewToken = {
   name: string
   symbol: string
   decimals: number
+  chainId?: number
 }
 
 const TOAST_STYLE = {
@@ -23,13 +27,23 @@ const isMobileDevice = (): boolean =>
   typeof navigator !== "undefined" &&
   /Android|iPhone|iPad|iPod|IEMobile|Mobile/i.test(navigator.userAgent)
 
-export function useAddToken(token?: NewToken) {
-  const { data: walletClient } = useWalletClient()
-  const { connector } = useAccount()
+export function useAddToken(token?: NewToken, chainId?: number) {
+  const { chainId: selectedChainId } = useSelectedNetwork()
+  const expectedChainId = chainId ?? token?.chainId ?? selectedChainId
+  const { data: walletClient } = useWalletClient({ chainId: expectedChainId })
+  const { connector, chainId: walletChainId } = useAccount()
+
+  const isWrongTokenNetwork =
+    typeof expectedChainId === "number" &&
+    typeof walletChainId === "number" &&
+    walletChainId !== expectedChainId
 
   const canAddToken =
     !!token &&
-    (isMobileDevice() || (!!walletClient && connector?.type === "injected"))
+    (isMobileDevice() ||
+      (!!walletClient &&
+        !isWrongTokenNetwork &&
+        connector?.type === "injected"))
 
   const { mutate: handleAddToken, isPending: isAddingToken } = useMutation({
     mutationFn: async () => {
@@ -45,7 +59,24 @@ export function useAddToken(token?: NewToken) {
         return
       }
 
-      if (!walletClient) throw new Error("No wallet client")
+      if (isWrongTokenNetwork) {
+        const expectedName =
+          typeof expectedChainId === "number" &&
+          isSupportedChainId(expectedChainId)
+            ? NETWORKS_BY_ID[expectedChainId].name
+            : `chain ${expectedChainId}`
+        toastError(`Switch your wallet to ${expectedName} to add ${symbol}.`)
+        throw new Error(
+          `Wallet network (${walletChainId}) does not match token network (${expectedChainId})`,
+        )
+      }
+
+      if (!walletClient || walletClient.chain?.id !== expectedChainId) {
+        toastError(
+          `Wallet is not ready on the target network to add ${symbol}.`,
+        )
+        throw new Error("No wallet client for target chain")
+      }
 
       await toast.promise(
         walletClient.request({

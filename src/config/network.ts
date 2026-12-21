@@ -75,6 +75,19 @@ export const TargetChainId: SupportedChainId = targetChainId
 
 export const BlockExplorerBaseUrl = TargetNetwork.blockExplorerUrl
 
+export const isAppSupportedChainId = (
+  chainId: number,
+): chainId is SupportedChainId =>
+  isSupportedChainId(chainId) && chainId in NETWORKS_BY_ID
+
+export const isSelectableChainId = (
+  chainId: number,
+): chainId is SupportedChainId =>
+  isAppSupportedChainId(chainId) &&
+  (showTestnets ||
+    !NETWORKS_BY_ID[chainId].isTestnet ||
+    chainId === TargetChainId)
+
 export const getBlockExplorerBaseUrl = (chainId?: SupportedChainId): string => {
   if (chainId && chainId in NETWORKS_BY_ID) {
     return NETWORKS_BY_ID[chainId].blockExplorerUrl

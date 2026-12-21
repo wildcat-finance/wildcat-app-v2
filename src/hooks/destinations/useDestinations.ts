@@ -25,12 +25,9 @@ export type DestinationsState = {
   stalePlatforms: DestinationPlatform[]
   /** The chain has destinations but they have not loaded yet */
   isPending: boolean
-  /**
-   * The chain has destinations, or may once they load. Keeps the space for
-   * them from first paint instead of shifting the layout when they arrive.
-   */
-  showDestinations: boolean
+  isSettled: boolean
   isError: boolean
+  isFetching: boolean
   refetch: () => void
 }
 
@@ -61,8 +58,10 @@ export const useDestinations = (
     data,
     dataUpdatedAt,
     errorUpdatedAt,
+    errorUpdateCount,
     isPending,
     isError,
+    isFetching,
     isRefetchError,
     refetch,
   } = query
@@ -79,20 +78,33 @@ export const useDestinations = (
 
   // One object per change, so the tables can hand it to every row through
   // context without re-rendering them on unrelated renders.
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const refreshFailed = !!data?.stale || isRefetchError
+    const stalePlatforms = data?.stalePlatforms ?? NO_PLATFORMS
+    const failedWithoutData = supported && !data && errorUpdateCount > 0
+    return {
       data,
       markets,
-      refreshFailed: !!data?.stale || isRefetchError,
-      stalePlatforms: data?.stalePlatforms ?? NO_PLATFORMS,
-      isPending: supported && isPending,
-      showDestinations:
-        supported && (isPending || Object.keys(markets).length > 0),
-      isError,
+      refreshFailed,
+      stalePlatforms,
+      isPending: supported && isPending && !failedWithoutData,
+      isSettled:
+        !supported || (!!data && !refreshFailed && stalePlatforms.length === 0),
+      isError: isError || failedWithoutData,
+      isFetching,
       refetch,
-    }),
-    [data, markets, isRefetchError, supported, isPending, isError, refetch],
-  )
+    }
+  }, [
+    data,
+    markets,
+    isRefetchError,
+    supported,
+    errorUpdateCount,
+    isPending,
+    isError,
+    isFetching,
+    refetch,
+  ])
 }
 
 export const useMarketDestinations = (

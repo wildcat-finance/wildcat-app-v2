@@ -279,12 +279,11 @@ export const prefetchDefaultedMarkets = (
  * is shown as defaulted unless a snapshot confirmed it. It must never gate an
  * action; use `isDefaulted` for that.
  */
-export const useDefaultedMarkets = (chainId?: number) => {
+export const useChainDefaultedMarkets = (
+  targetChainId: SupportedChainId,
+  enabled = true,
+) => {
   const queryClient = useQueryClient()
-  const { chainId: selectedChainId } = useSelectedNetwork()
-  const isNetworkRehydrated = useIsSelectedNetworkRehydrated()
-  const targetChainId = (chainId ?? selectedChainId) as SupportedChainId
-  const enabled = chainId !== undefined || isNetworkRehydrated
 
   const query = useQuery({
     ...defaultedMarketsQueryOptions(targetChainId, queryClient),
@@ -357,4 +356,13 @@ export const useDefaultedMarkets = (chainId?: number) => {
     isLoading,
     isError,
   ])
+}
+
+export const useDefaultedMarkets = (chainId?: number) => {
+  const { chainId: selectedChainId } = useSelectedNetwork()
+  const isNetworkRehydrated = useIsSelectedNetworkRehydrated()
+  const targetChainId = (chainId ?? selectedChainId) as SupportedChainId
+  const enabled = chainId !== undefined || isNetworkRehydrated
+
+  return useChainDefaultedMarkets(targetChainId, enabled)
 }

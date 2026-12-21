@@ -125,17 +125,18 @@ export const useAuthToken = (chainIdOverride?: number) => {
   return token
 }
 
-export const useLogin = () => {
+export const useLogin = (chainIdOverride?: number) => {
   const dispatch = useAppDispatch()
   const selectedNetwork = useSelectedNetwork()
-  const signer = useEthersSigner()
+  const targetChainId = chainIdOverride ?? selectedNetwork.chainId
+  const signer = useEthersSigner({ chainId: targetChainId })
   const safeSigning = useSafeMessageSigning()
 
   return useMutation({
     mutationFn: async (address: string) => {
       if (!signer) throw Error(`No signer`)
       if (!address) throw Error(`No address`)
-      if (signer.chainId !== selectedNetwork.chainId) {
+      if (signer.chainId !== targetChainId) {
         throw Error(`Wallet network does not match selected network`)
       }
       address = address.toLowerCase()
@@ -147,7 +148,7 @@ export const useLogin = () => {
         .signMessage({
           flow: "login",
           address,
-          chainId: selectedNetwork.chainId,
+          chainId: targetChainId,
           timeSigned,
           // The server rejects login messages older than an hour, so a
           // pending Safe login proposal is worthless past that - expire it
@@ -157,7 +158,7 @@ export const useLogin = () => {
             getLoginSignatureMessage(
               address,
               effectiveTimeSigned,
-              selectedNetwork.chainId,
+              targetChainId,
             ),
         })
         .then((result) => {
@@ -188,14 +189,14 @@ export const useLogin = () => {
             signature: signed.signature,
             timeSigned: signed.timeSigned,
             address,
-            chainId: selectedNetwork.chainId,
+            chainId: targetChainId,
           }),
         })
         if (response.status !== 200) {
           throw Error(`Failed to log in! ${response.statusText}`)
         }
         const token = (await response.json()) as ApiToken
-        if (token.chainId !== selectedNetwork.chainId) {
+        if (token.chainId !== targetChainId) {
           throw Error(`Login returned token for wrong chain`)
         }
         return token

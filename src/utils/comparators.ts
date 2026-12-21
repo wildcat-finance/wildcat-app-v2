@@ -123,7 +123,8 @@ export const dateComparator = (v1: string, v2: string): number => {
   return date1.getTime() - date2.getTime()
 }
 
-export const tokenAmountComparator = (v1: TokenAmount, v2: TokenAmount) => {
+export const tokenAmountComparator = (v1?: TokenAmount, v2?: TokenAmount) => {
+  if (!v1 || !v2) return Number(Boolean(v1)) - Number(Boolean(v2))
   if (v1.decimals !== v2.decimals) {
     const v1Num = +v1.toFixed(v1.decimals)
     const v2Num = +v2.toFixed(v2.decimals)

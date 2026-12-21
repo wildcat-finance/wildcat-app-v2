@@ -32,3 +32,11 @@ export const isStale = (
   destinations.some((destination) =>
     stalePlatforms.includes(destination.platform),
   )
+
+export const isDestinationsUnconfirmed = ({
+  isPending,
+  isSettled,
+}: {
+  isPending: boolean
+  isSettled: boolean
+}) => !isPending && !isSettled

@@ -1,9 +1,6 @@
 import { Dispatch } from "react"
 
-import {
-  BaseTransaction,
-  Web3TransactionReceiptObject,
-} from "@safe-global/safe-apps-sdk"
+import { BaseTransaction } from "@safe-global/safe-apps-sdk"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   MarketAccount,
@@ -14,7 +11,7 @@ import {
 import { QueryKeys } from "@/config/query-keys"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useEthersSigner } from "@/hooks/useEthersSigner"
-import { useScreenedSafeAppsSDK as useSafeAppsSDK } from "@/hooks/useScreenedSafeAppsSDK"
+import { useSafeTransaction } from "@/hooks/useSafeTransaction"
 import { isUSDTLikeToken } from "@/utils/constants"
 import { invalidateMarketListQueries } from "@/utils/marketListQueries"
 
@@ -30,20 +27,13 @@ export const useDeposit = (
 ) => {
   const signer = useEthersSigner()
   const client = useQueryClient()
-  const { connected: safeConnected, sdk, safe } = useSafeAppsSDK()
+  const {
+    connected: safeConnected,
+    safe,
+    resumeSafeTransaction,
+    submitSafeTransaction,
+  } = useSafeTransaction()
   const { targetChainId } = useCurrentNetwork()
-
-  const waitForTransaction = async (safeTxHash: string) => {
-    if (!sdk) throw Error("No sdk found")
-    const { txHash } = await sdk.txs.getBySafeTxHash(safeTxHash)
-    if (!txHash) throw Error("No tx hash found")
-    return sdk.eth.getTransactionReceipt([txHash]).then((tx) => {
-      if (tx) {
-        tx.transactionHash = txHash
-      }
-      return tx
-    })
-  }
 
   return useMutation({
     mutationFn: async ({ amount, mode }: DepositRequest) => {
@@ -86,6 +76,14 @@ export const useDeposit = (
         throw Error("Market signer does not match market account")
       }
 
+      const intent = [market.address, amount.raw.toString(), mode]
+      if (safeConnected) {
+        const pending = resumeSafeTransaction(intent, setTxHash)
+        if (pending) {
+          await pending
+          return
+        }
+      }
       const tokenAmount =
         mode === "maximum"
           ? minTokenAmount(amount, marketAccount.maximumDeposit)
@@ -122,27 +120,7 @@ export const useDeposit = (
       }
 
       const deposit = async () => {
-        const checkTransaction = async (
-          safeTxHash: string,
-        ): Promise<Web3TransactionReceiptObject> =>
-          new Promise((resolve) => {
-            const doCheckTransaction = async () => {
-              const transactionBySafeHash =
-                await sdk.txs.getBySafeTxHash(safeTxHash)
-              if (transactionBySafeHash?.txHash) {
-                setTxHash(transactionBySafeHash.txHash)
-                const receipt = await waitForTransaction(safeTxHash)
-                console.log(
-                  `Got gnosis transaction receipt:\n\ttxHash: ${receipt.transactionHash}`,
-                )
-                resolve(receipt)
-              } else {
-                setTimeout(doCheckTransaction, 1000)
-              }
-            }
-            doCheckTransaction()
-          })
-        if (gnosisTransactions.length) {
+        if (safeConnected) {
           gnosisTransactions.push({
             to: marketAccount.market.address,
             data:
@@ -155,17 +133,7 @@ export const useDeposit = (
                   ]),
             value: "0",
           })
-          console.log(`Sending gnosis transactions...`)
-          console.log(gnosisTransactions)
-          const { safeTxHash } = await sdk.txs.send({
-            txs: gnosisTransactions,
-          })
-          console.log(`Got gnosis transaction:\n\tsafeTxHash: ${safeTxHash}`)
-          const receipt = await checkTransaction(safeTxHash)
-          console.log(
-            `Got gnosis transaction receipt:\n\ttxHash: ${receipt.transactionHash}`,
-          )
-          return receipt
+          return submitSafeTransaction(intent, gnosisTransactions, setTxHash)
         }
 
         // Capacity can shrink again before execution as interest accrues.
@@ -175,12 +143,7 @@ export const useDeposit = (
             ? await market.contract.depositUpTo(tokenAmount.raw)
             : await marketAccount.deposit(tokenAmount)
 
-        if (!safeConnected) setTxHash(tx.hash)
-
-        if (safeConnected) {
-          return checkTransaction(tx.hash)
-        }
-
+        setTxHash(tx.hash)
         return tx.wait()
       }
 
@@ -189,6 +152,12 @@ export const useDeposit = (
     onSuccess() {
       client.invalidateQueries({
         queryKey: QueryKeys.Markets.GET_MARKET(
+          marketAccount.market.chainId,
+          marketAccount.market.address,
+        ),
+      })
+      client.invalidateQueries({
+        queryKey: QueryKeys.Markets.GET_MARKET_RECORDS(
           marketAccount.market.chainId,
           marketAccount.market.address,
         ),

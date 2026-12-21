@@ -6,6 +6,7 @@ import { MarketAccount } from "@wildcatfi/wildcat-sdk"
 
 import { QueryKeys } from "@/config/query-keys"
 import { useEthersProvider } from "@/hooks/useEthersSigner"
+import { assertSigningNetwork } from "@/utils/assertSigningNetwork"
 import { invalidateMarketListQueries } from "@/utils/marketListQueries"
 
 export const useForceBuyBack = (
@@ -14,7 +15,7 @@ export const useForceBuyBack = (
 ) => {
   const { signer, targetChainId } = useEthersProvider()
   const client = useQueryClient()
-  const { connected: safeConnected, sdk } = useSafeAppsSDK()
+  const { connected: safeConnected, sdk, safe } = useSafeAppsSDK()
 
   return useMutation({
     mutationFn: async ({
@@ -24,16 +25,16 @@ export const useForceBuyBack = (
       lender: string
       amount: string
     }) => {
-      if (!marketAccount || !signer) {
-        return
+      if (!marketAccount) {
+        throw new Error("Market account is unavailable")
       }
-      if (marketAccount.market.chainId !== targetChainId) {
-        throw Error(
-          `Market chainId does not match target chainId:` +
-            ` Market ${marketAccount.market.chainId},` +
-            ` Target ${targetChainId}`,
-        )
-      }
+      assertSigningNetwork({
+        targetChainId,
+        expectedChainId: marketAccount.market.chainId,
+        signer,
+        safeConnected,
+        safeChainId: safe?.chainId,
+      })
 
       const tokenAmount =
         marketAccount.market.underlyingToken.parseAmount(amount)
@@ -64,6 +65,12 @@ export const useForceBuyBack = (
     onSuccess() {
       client.invalidateQueries({
         queryKey: QueryKeys.Markets.GET_MARKET(
+          marketAccount.market.chainId,
+          marketAccount.market.address,
+        ),
+      })
+      client.invalidateQueries({
+        queryKey: QueryKeys.Markets.GET_MARKET_RECORDS(
           marketAccount.market.chainId,
           marketAccount.market.address,
         ),

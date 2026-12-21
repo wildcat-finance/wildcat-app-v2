@@ -42,4 +42,4 @@ npm run dev
 ## Learn more
 
 - [Documentation](https://docs.wildcat.finance/)
-- [Main site](https://wildcat.finance/)
+- [Main site](https://wildcat.finance/) 

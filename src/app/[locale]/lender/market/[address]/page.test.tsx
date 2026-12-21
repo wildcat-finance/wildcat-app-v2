@@ -29,6 +29,7 @@ import { useGetMarket } from "@/hooks/useGetMarket"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useWagmiHydrated } from "@/hooks/useWagmiHydrated"
 import { useWrapperBalances } from "@/hooks/wrapper/useWrapperBalances"
+import { useWrapperForMarket } from "@/hooks/wrapper/useWrapperForMarket"
 import hideMarketSections from "@/store/slices/hideMarketSectionsSlice/hideMarketSectionsSlice"
 import lenderMarketRouting, {
   LenderMarketSections,
@@ -90,7 +91,7 @@ jest.mock("@/hooks/useMarketSummary", () => ({
 }))
 jest.mock("@/hooks/useMarketMla", () => ({ useMarketMla: () => ({}) }))
 jest.mock("@/hooks/wrapper/useWrapperForMarket", () => ({
-  useWrapperForMarket: () => ({}),
+  useWrapperForMarket: jest.fn(),
 }))
 jest.mock("./hooks/useBorrowerPenaltyWarning", () => ({
   useBorrowerPenaltyWarning: () => ({ shouldWarn: mockShouldWarn }),
@@ -125,7 +126,13 @@ jest.mock("@/components/MarketHeader", () => ({
   ),
 }))
 jest.mock("@/components/MarketParameters", () => ({
-  MarketParameters: () => null,
+  MarketParameters: () => <div>Market parameters</div>,
+}))
+jest.mock("@/components/MarketDetailSkeletons", () => ({
+  ...jest.requireActual("@/components/MarketDetailSkeletons"),
+  ChartSectionSkeleton: ({ isLender }: { isLender: boolean }) => (
+    <div data-lender={isLender}>Loading market charts</div>
+  ),
 }))
 jest.mock("@/components/MarketStandaloneActions", () => ({
   MarketStandaloneActions: () => null,
@@ -134,7 +141,7 @@ jest.mock("@/components/MobileConnectWallet", () => ({
   MobileConnectWallet: () => null,
 }))
 jest.mock("@/components/PaginatedMarketRecordsTable", () => ({
-  PaginatedMarketRecordsTable: () => null,
+  PaginatedMarketRecordsTable: () => <div>Market history</div>,
 }))
 jest.mock("@/components/Profile/ProfileSection", () => ({
   ProfileSection: () => null,
@@ -171,7 +178,9 @@ jest.mock("./components/mobile/MobileMarketActions", () => ({
     </div>
   ),
 }))
-jest.mock("./components/BarCharts", () => ({ BarCharts: () => null }))
+jest.mock("./components/BarCharts", () => ({
+  BarCharts: () => <div>Market charts</div>,
+}))
 jest.mock("./components/BarCharts/CapacityBarChart", () => ({
   CapacityBarChart: () => null,
 }))
@@ -297,6 +306,9 @@ describe("lender market authorization loading", () => {
     mockDisplayStatus = false
     mockShouldWarn = false
     jest.mocked(useWagmiHydrated).mockReturnValue(true)
+    jest
+      .mocked(useWrapperForMarket)
+      .mockReturnValue({} as ReturnType<typeof useWrapperForMarket>)
     jest
       .mocked(useWrapperBalances)
       .mockReturnValue({ isLoading: false } as ReturnType<
@@ -436,6 +448,63 @@ describe("lender market authorization loading", () => {
       currentSection: LenderMarketSections.STATUS,
     })
   })
+
+  it("keeps one desktop chart placeholder until a wallet without access can see market status", async () => {
+    jest
+      .mocked(useGetMarket)
+      .mockReturnValue({} as ReturnType<typeof useGetMarket>)
+    const { rerender } = mountPage()
+    expect(screen.getByText("Loading market charts").dataset.lender).toBe(
+      "false",
+    )
+
+    setMarket(market, false)
+    rerender()
+    expect(screen.getByText("Market header")).toBeTruthy()
+    const placeholder = screen.getByText("Loading market charts")
+    expect(screen.queryByText("Market parameters")).toBeNull()
+
+    await act(async () => live.resolve(liveResponse(false)))
+    await screen.findByText("Lend through Wildcat")
+    expect(screen.getByText("Loading market charts")).toBe(placeholder)
+    expect(screen.getByText("Market parameters")).toBeTruthy()
+
+    setMarket(market)
+    rerender()
+    expect(screen.getByText("Market charts")).toBeTruthy()
+    expect(screen.queryByText("Loading market charts")).toBeNull()
+  })
+
+  it.each([0, 1])(
+    "waits for the wrapper quote only when the lender holds shares (shares: %s)",
+    async (shares) => {
+      const balance = market.underlyingToken.getAmount(shares)
+      const quote = deferred<typeof balance>()
+      const maxWithdraw = jest.fn(() => quote.promise)
+      jest.mocked(useWrapperForMarket).mockReturnValue({
+        hasWrapper: true,
+        wrapper: {
+          address: "0x0000000000000000000000000000000000000003",
+          maxWithdraw,
+          maxMint: async () => balance,
+          maxDeposit: async () => balance,
+          maxRedeem: async () => balance,
+        },
+      } as unknown as ReturnType<typeof useWrapperForMarket>)
+      jest.mocked(useWrapperBalances).mockReturnValue({
+        data: { shareBalance: balance },
+      } as ReturnType<typeof useWrapperBalances>)
+      const response = liveResponse(true)
+      response.lenderStatus.normalizedBalance = constants.One
+      readLive.mockResolvedValueOnce(response)
+      mountPage()
+
+      await waitFor(() => expect(maxWithdraw).toHaveBeenCalledWith(wallet))
+      expect(screen.queryByText("Account actions") !== null).toBe(shares === 0)
+      await act(async () => quote.resolve(balance))
+      await screen.findByText("Account actions")
+    },
+  )
 
   it("keeps the invitation and penalty warning while an expired status refreshes", async () => {
     mockShouldWarn = true
@@ -685,6 +754,7 @@ describe("lender market authorization loading", () => {
   it("preserves a section selected before access resolves", async () => {
     const { store, routing } = mountPage()
     act(() => store.dispatch(setSection(LenderMarketSections.MARKET_HISTORY)))
+    expect(screen.getByText("Market history")).toBeTruthy()
     await act(async () => live.resolve(liveResponse(false)))
     await waitFor(() =>
       expect(screen.getByText("Lend through Wildcat")).toBeTruthy(),
