@@ -32,8 +32,10 @@ const token = new Token(
 
 describe("useGenerateCapacityBarData", () => {
   it("clamps myLoan to totalSupply and otherLoans at zero when stale wrapped balance plus direct balance exceeds totalSupply", () => {
+    const positions = { [MARKET.toLowerCase()]: token.parseAmount("80") }
     jest.mocked(useLenderWrappedPositions).mockReturnValue({
-      positions: { [MARKET.toLowerCase()]: token.parseAmount("80") },
+      positions,
+      lastKnownPositions: positions,
       isLoading: false,
       hasUnavailablePositions: false,
     })

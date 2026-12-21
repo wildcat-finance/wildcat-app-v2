@@ -14,8 +14,13 @@ import {
 import { QueryKeys } from "@/config/query-keys"
 import { useEthersProvider } from "@/hooks/useEthersSigner"
 
-/** Indexed wrapper balances by market. Null means the balance has never been read. */
+/** Wrapper balances by market. Null means the balance is unavailable. */
 export type WrappedPositions = Partial<Record<string, TokenAmount | null>>
+
+type WrappedBalances = {
+  current: WrappedPositions
+  lastKnown: WrappedPositions
+}
 
 const NO_POSITIONS: WrappedPositions = {}
 
@@ -49,7 +54,7 @@ export const useLenderWrappedPositions = (
     refetchInterval: REFRESH_INTERVAL,
     staleTime: REFRESH_INTERVAL,
     retry: 1,
-    queryFn: async (): Promise<WrappedPositions> => {
+    queryFn: async (): Promise<WrappedBalances> => {
       if (!chainId || !account || !provider) throw new Error("No lender")
       const supportedChainId = chainId as SupportedChainId
       const subgraphClient = getSubgraphClient(supportedChainId)
@@ -73,8 +78,10 @@ export const useLenderWrappedPositions = (
         after = page.pageInfo.nextCursor
       } while (after)
 
-      const previous = queryClient.getQueryData<WrappedPositions>(queryKey)
-      const positions: WrappedPositions = {}
+      const previous =
+        queryClient.getQueryData<WrappedBalances>(queryKey)?.lastKnown
+      const current: WrappedPositions = {}
+      const lastKnown: WrappedPositions = {}
       for (let i = 0; i < wrappers.length; i += WRAPPER_READ_CONCURRENCY) {
         const batch = wrappers.slice(i, i + WRAPPER_READ_CONCURRENCY)
         // eslint-disable-next-line no-await-in-loop
@@ -82,7 +89,7 @@ export const useLenderWrappedPositions = (
           batch.map(async ({ id, tokenWrapper }) => {
             const market = id.toLowerCase()
             try {
-              positions[market] = await queryClient.fetchQuery({
+              current[market] = await queryClient.fetchQuery({
                 queryKey: [...queryKey, tokenWrapper.address.toLowerCase()],
                 staleTime: 0,
                 retry: 1,
@@ -107,22 +114,28 @@ export const useLenderWrappedPositions = (
                 },
               })
             } catch {
-              positions[market] = previous?.[market] ?? null
+              current[market] = null
             }
+            // Keep wrapper-only rows visible. Adding old shares to a fresh
+            // direct balance can count the same tokens twice after an unwrap.
+            lastKnown[market] = current[market] ?? previous?.[market] ?? null
           }),
         )
       }
-      return positions
+      return { current, lastKnown }
     },
     refetchOnMount: false,
     refetchOnWindowFocus: false,
   })
 
+  // A failed catalogue refresh leaves the previous data in the query cache.
+  const positions = query.isError ? undefined : query.data?.current
   return {
-    positions: needsBalances ? query.data : NO_POSITIONS,
+    positions: needsBalances ? positions : NO_POSITIONS,
+    lastKnownPositions: needsBalances ? query.data?.lastKnown : NO_POSITIONS,
     isLoading: needsBalances && (!provider || query.isLoading),
     hasUnavailablePositions:
       needsBalances &&
-      (query.data ? Object.values(query.data).includes(null) : query.isError),
+      (positions ? Object.values(positions).includes(null) : query.isError),
   }
 }

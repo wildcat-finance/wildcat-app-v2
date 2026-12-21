@@ -49,6 +49,7 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
 
   const {
     positions: wrappedPositions,
+    lastKnownPositions,
     isLoading: isWrappedPositionsLoading,
     hasUnavailablePositions: hasUnavailableWrappedPositions,
   } = useLenderWrappedPositions(
@@ -57,8 +58,8 @@ export const LenderDataProvider = ({ children }: { children: ReactNode }) => {
   )
 
   const hasPosition = useCallback(
-    (account: MarketAccount) => hasLenderPosition(account, wrappedPositions),
-    [wrappedPositions],
+    (account: MarketAccount) => hasLenderPosition(account, lastKnownPositions),
+    [lastKnownPositions],
   )
 
   const getLoan = useCallback(

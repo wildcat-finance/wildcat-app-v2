@@ -3,10 +3,16 @@ import { PropsWithChildren } from "react"
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
-import { SupportedChainId, Token, TokenAmount } from "@wildcatfi/wildcat-sdk"
+import {
+  MarketAccount,
+  SupportedChainId,
+  Token,
+  TokenAmount,
+} from "@wildcatfi/wildcat-sdk"
 import { providers } from "ethers"
 
 import { QueryKeys } from "@/config/query-keys"
+import { getLenderLoan, hasLenderPosition } from "@/utils/lenderPositions"
 
 import { useLenderWrappedPositions } from "./useLenderWrappedPositions"
 
@@ -119,7 +125,7 @@ it("keeps an unread market unknown, then picks it up on the next refresh", async
   expect(result.current.hasUnavailablePositions).toBe(false)
 })
 
-it("retains both zero and held balances after inactive wrapper queries expire", async () => {
+it("keeps last-known balances for market visibility when fresh reads fail", async () => {
   a.shareToken.contract.balanceOf.mockResolvedValue(0)
   const { result } = mount()
   await waitFor(() =>
@@ -133,10 +139,59 @@ it("retains both zero and held balances after inactive wrapper queries expire", 
     new Error("RPC unavailable"),
   )
   await refresh()
+  await waitFor(() => expect(result.current.hasUnavailablePositions).toBe(true))
   expect(a.shareToken.contract.balanceOf).toHaveBeenCalledTimes(3)
-  expect(result.current.positions?.[first]?.format()).toBe("0")
+  const { positions, lastKnownPositions } = result.current
+  expect(positions?.[first]).toBeNull()
+  expect(positions?.[second]).toBeNull()
+  expect(lastKnownPositions?.[first]?.format()).toBe("0")
+  expect(lastKnownPositions?.[second]?.format()).toBe("20")
+})
+
+it("does not count unwrapped shares twice when the balance refresh fails", async () => {
+  const { result } = mount()
+  await waitFor(() =>
+    expect(result.current.positions?.[first]?.format()).toBe("10"),
+  )
+  const afterUnwrap = {
+    market: { address: first },
+    marketBalance: token.parseAmount("10"),
+  } as MarketAccount
+  a.shareToken.contract.balanceOf.mockRejectedValue(
+    new Error("RPC unavailable"),
+  )
+  await refresh()
+  await waitFor(() => expect(result.current.hasUnavailablePositions).toBe(true))
+  expect(getLenderLoan(afterUnwrap, result.current.positions)).toBeUndefined()
   expect(result.current.positions?.[second]?.format()).toBe("20")
-  expect(result.current.hasUnavailablePositions).toBe(false)
+
+  a.shareToken.contract.balanceOf.mockResolvedValue(0)
+  await refresh()
+  await waitFor(() =>
+    expect(result.current.hasUnavailablePositions).toBe(false),
+  )
+  expect(getLenderLoan(afterUnwrap, result.current.positions)?.format()).toBe(
+    "10",
+  )
+})
+
+it("keeps a wrapper-only market visible without a loan on catalogue refresh failure", async () => {
+  const { result } = mount()
+  await waitFor(() =>
+    expect(result.current.positions?.[first]?.format()).toBe("10"),
+  )
+  const wrapperOnly = {
+    market: { address: first },
+    marketBalance: token.getAmount(0),
+    hasEverInteracted: false,
+  } as MarketAccount
+  mockPage.mockRejectedValue(new Error("Subgraph unavailable"))
+  await refresh()
+  await waitFor(() => expect(result.current.hasUnavailablePositions).toBe(true))
+  expect(
+    hasLenderPosition(wrapperOnly, result.current.lastKnownPositions),
+  ).toBe(true)
+  expect(getLenderLoan(wrapperOnly, result.current.positions)).toBeUndefined()
 })
 
 it("keeps positions unknown when the wrapper catalogue cannot be loaded", async () => {
