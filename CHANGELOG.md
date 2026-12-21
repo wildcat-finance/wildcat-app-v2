@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.26.0](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.25.2...v2.26.0) (2026-12-21)
+
+
+### Features
+
+* **fixes:** various fixes and uplifts ([7d4493b](https://github.com/wildcat-finance/wildcat-app-v2/commit/7d4493bb78ff1c348ff5fcedd6f41097ff41db6a))
+
 ## [2.25.2](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.25.1...v2.25.2) (2026-11-13)
 
 
