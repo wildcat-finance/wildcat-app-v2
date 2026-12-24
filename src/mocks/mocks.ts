@@ -36,6 +36,10 @@ const mockedAccessControls = [
     label: "Borrower Operated Allowlist",
     value: "manualApproval",
   },
+  {
+    label: "borrower.kyc.policies",
+    value: "kycPolicies",
+  },
 ]
 
 const mockedMLATemplates = [

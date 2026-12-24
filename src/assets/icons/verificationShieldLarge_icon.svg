@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icon/shield">
+<path id="Subtract" d="M10 1.25488C11.9676 2.67042 14.2922 3.61899 16.8125 3.94434C17.2566 5.15306 17.5 6.45934 17.5 7.82227C17.4998 12.72 14.3688 16.8841 10 18.4287C5.63123 16.8841 2.50021 12.72 2.5 7.82227C2.5 6.45945 2.74253 5.15297 3.18652 3.94434C5.70722 3.6191 8.03213 2.6706 10 1.25488Z" fill="url(#paint0_linear_0_31)"/>
+<path id="Vector 353" d="M6.66664 9.16626L8.88886 11.6663L13.3333 6.66626" stroke-width="1.66667" stroke="white"/>
+<path id="Vector 354" d="M6.66664 9.16626L8.88886 11.6663L13.3333 6.66626" stroke-width="1.66667" stroke="white"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_31" x1="1.66667" y1="1.67142" x2="12.4951" y2="18.3359" gradientUnits="userSpaceOnUse">
+<stop stop-color="white" stop-opacity="0.8"/>
+<stop offset="1" stop-color="white" stop-opacity="0.2"/>
+</linearGradient>
+</defs>
+</svg>

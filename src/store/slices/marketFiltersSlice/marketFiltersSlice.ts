@@ -8,6 +8,7 @@ export type MarketFilters = {
   statuses: SmallFilterSelectItem[]
   withdrawalCycles: SmallFilterSelectItem[]
   composableOnly: boolean
+  verifiedOnly: boolean
 }
 
 export type MarketFiltersRole = "borrower" | "lender"
@@ -23,6 +24,7 @@ const emptyFilters: MarketFilters = {
   statuses: [],
   withdrawalCycles: [],
   composableOnly: false,
+  verifiedOnly: false,
 }
 
 const initialState: MarketFiltersState = {

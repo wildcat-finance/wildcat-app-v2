@@ -19,6 +19,7 @@ export type MarketsTableAccordionProps = {
   assetFilter?: SmallFilterSelectItem[]
   nameFilter?: string
   composableFilter?: boolean
+  verifiedFilter?: boolean
 
   minContentWidth?: number
 

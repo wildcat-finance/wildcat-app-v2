@@ -6,6 +6,7 @@ import { useEffect, useState } from "react"
 import { Box, Divider, Skeleton, Typography } from "@mui/material"
 import { MarketVersion } from "@wildcatfi/wildcat-sdk"
 import { useSearchParams } from "next/navigation"
+import { getAddress } from "viem"
 import { useAccount } from "wagmi"
 
 import { MarketStatusChart } from "@/app/[locale]/borrower/market/[address]/components/MarketStatusChart"
@@ -16,6 +17,7 @@ import { MarketHeader } from "@/components/MarketHeader"
 import { MarketParameters } from "@/components/MarketParameters"
 import { MarketStandaloneActions } from "@/components/MarketStandaloneActions"
 import { PaginatedMarketRecordsTable } from "@/components/PaginatedMarketRecordsTable"
+import { KycHooksAuthorization } from "@/components/RoleProviders/KycHooksAuthorization"
 import { useGetMarket } from "@/hooks/useGetMarket"
 import { useMarketAccount } from "@/hooks/useMarketAccount"
 import { useMarketMla } from "@/hooks/useMarketMla"
@@ -23,6 +25,7 @@ import { useMarketSummary } from "@/hooks/useMarketSummary"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
 import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 import { useWrapperForMarket } from "@/hooks/wrapper/useWrapperForMarket"
+import { getV2HooksFactoryAddress } from "@/lib/kyc/deployments"
 import { ROUTES } from "@/routes"
 import { useAppDispatch } from "@/store/hooks"
 import { hideDescriptionSection } from "@/store/slices/hideMarketSectionsSlice/hideMarketSectionsSlice"
@@ -38,6 +41,7 @@ import {
   showBorrowRepayTab,
   STATUS_DETAILS_SECTION,
 } from "@/utils/borrowerMarketSections"
+import { hasKycCandidatePullProvider } from "@/utils/marketCapabilities"
 
 import { BorrowerMarketSummary } from "./components/BorrowerMarketSummary"
 import { MarketAuthorisedLenders } from "./components/MarketAuthorisedLenders"
@@ -93,6 +97,20 @@ export default function MarketDetails({
   const holdTheMarket =
     market?.borrower.toLowerCase() === walletAddress?.toLowerCase()
   const canInteract = holdTheMarket && !isDifferentChain
+  const kycHooksFactory = market && getV2HooksFactoryAddress(market.chainId)
+  const kycTarget =
+    canInteract &&
+    market &&
+    kycHooksFactory &&
+    !market.isClosed &&
+    market.version === MarketVersion.V2 &&
+    market.hooksConfig &&
+    hasKycCandidatePullProvider(market.chainId, market)
+      ? {
+          hooks: getAddress(market.hooksConfig.hooksAddress),
+          hooksFactory: kycHooksFactory,
+        }
+      : undefined
   const { checked } = useScrollHandler()
   const canBorrowAndRepay =
     !!market &&
@@ -247,6 +265,14 @@ export default function MarketDetails({
           {/* this gate replaces the actions row too, so its actions stand alone */}
           <Box paddingTop="12px">
             <MarketStandaloneActions market={market} />
+            {kycTarget && (
+              <Box marginTop="12px">
+                <KycHooksAuthorization
+                  chainId={market.chainId}
+                  target={kycTarget}
+                />
+              </Box>
+            )}
           </Box>
         </Box>
       </Box>
@@ -270,6 +296,12 @@ export default function MarketDetails({
             minHeight: 0,
           }}
         >
+          {kycTarget && (
+            <KycHooksAuthorization
+              chainId={market.chainId}
+              target={kycTarget}
+            />
+          )}
           {/* the actions row, with its "..." menu, is only for the market owner on
               the market's chain while the market is open; everyone else gets
               its actions standalone */}

@@ -20,6 +20,34 @@ const CONTRACT_ERROR_MESSAGES: Record<string, string> = {
   WithdrawalBatchNotExpired:
     "This withdrawal batch is still pending. Wait for the next block and try again.",
   NullWithdrawalAmount: "No assets are currently available to claim.",
+  CallerNotHooksBorrowerOrAdmin:
+    "Only the borrower of these hooks or the KYC administrator can do this.",
+  CallerNotAdministrator: "Only the KYC administrator can do this.",
+  HooksBorrowerMismatch:
+    "The hooks borrower does not match the wallet that owns this KYC allowance.",
+  HooksFactoryMismatch:
+    "These hooks were deployed by a different market factory than the one approved for KYC.",
+  InvalidHooksFactory: "The selected market factory is not approved for KYC.",
+  InvalidHooksInstance: "These hooks are not a valid hooks instance.",
+  HooksNotAuthorized:
+    "These hooks are not authorized to use KYC. Ask the administrator to approve them.",
+  InvalidPolicy: "The selected KYC policy is not available.",
+  UnknownRoleProvider: "This role provider is not part of the KYC policy.",
+  ProviderAttachmentDisabled:
+    "Attaching role providers to this policy is disabled.",
+  PolicyAlreadyDeployed: "This KYC policy is already deployed.",
+  InsufficientAllowance: "Not enough allowance.",
+  InvalidSlotReduction:
+    "The allowance cannot be reduced below the slots already in use.",
+  SlotReclamationDisabled: "Reclaiming KYC market slots is disabled.",
+  MarketNotClosed: "Only closed markets can release their KYC slot.",
+  MarketAlreadyReclaimed: "The slot of this market has already been reclaimed.",
+  TargetBelowApprovedMarkets:
+    "The target is lower than the number of markets already approved.",
+  TargetBelowCurrentMarkets:
+    "The target is lower than the number of markets currently deployed.",
+  TargetCannotBeZero: "The target cannot be zero.",
+  BorrowerUnchanged: "The borrower is already set to this address.",
 }
 
 /**

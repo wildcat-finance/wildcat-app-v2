@@ -1,181 +1,120 @@
-import * as React from "react"
-import {
-  ChangeEvent,
-  Dispatch,
-  SetStateAction,
-  useEffect,
-  useRef,
-  useState,
-} from "react"
+import { useState } from "react"
 
 import {
-  Box,
-  InputAdornment,
-  MenuItem,
-  Select,
-  SelectChangeEvent,
-  SvgIcon,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  ListItemButton,
   TextField,
   Typography,
 } from "@mui/material"
 import { useRouter } from "next/navigation"
+import { getAddress } from "viem"
 
-import {
-  MarketSelectMenuItemStyles,
-  MarketSelectMenuStyles,
-  MarketSelectStyles,
-  SearchStyles,
-} from "@/app/[locale]/borrower/edit-lenders-list/components/MarketSelect/style"
-import Icon from "@/assets/icons/search_icon.svg"
+import { dialogStyle } from "@/app/[locale]/admin/style"
 import { ROUTES } from "@/routes"
-import { useAppDispatch } from "@/store/hooks"
-import { resetPolicyLendersState } from "@/store/slices/policyLendersSlice/policyLendersSlice"
 import { COLORS } from "@/theme/colors"
 
-import { SmallFilterSelectItem } from "../../../../../../components/SmallFilterSelect"
+type Option = { id: string; name: string }
 
-export type PolicySelectProps = {
-  policies: SmallFilterSelectItem[]
-  selected: SmallFilterSelectItem
-  setSelected: Dispatch<SetStateAction<SmallFilterSelectItem>>
-}
-
-export const PolicySelect = ({
+export function PolicySelect({
   policies,
   selected,
-  setSelected,
-}: PolicySelectProps) => {
+  loading,
+}: {
+  policies: Option[]
+  selected?: string
+  loading: boolean
+}) {
   const router = useRouter()
-  const dispatch = useAppDispatch()
-
-  const [policyName, setPolicyName] = useState("")
-
-  const policyLink = (policy: string) =>
-    `${ROUTES.borrower.policy}?policy=${encodeURIComponent(policy)}`
-
-  const filteredPoliciesByName = policies.filter((policy) =>
-    policy.name.toLowerCase().includes(policyName.toLowerCase()),
+  const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState("")
+  const term = search.trim().toLowerCase()
+  const results = policies.filter(
+    ({ name, id }) =>
+      name.toLowerCase().includes(term) || id.toLowerCase().includes(term),
   )
 
-  const handleChangePolicyName = (evt: ChangeEvent<HTMLInputElement>) => {
-    setPolicyName(evt.target.value)
-  }
-
-  const handleChangePolicy = (event: SelectChangeEvent) => {
-    const selectedValue = event.target.value
-
-    const selectedPolicy = policies.find(
-      (policy) => policy.id === selectedValue,
-    )
-    if (selectedPolicy) {
-      setSelected(selectedPolicy)
-    }
-
-    router.push(policyLink(selected.id))
-    setPolicyName("")
-    dispatch(resetPolicyLendersState())
-  }
-
-  const selectRef = useRef<HTMLElement>(null)
-
-  const onOpen = () => {
-    if (selectRef.current) {
-      selectRef.current.classList.add("Mui-focused")
-
-      const previousElement = selectRef.current
-        .previousSibling as Element | null
-      previousElement?.classList.add("Mui-focused")
-    }
-
-    setPolicyName("")
-  }
-
-  const onClose = () => {
-    if (selectRef.current) {
-      selectRef.current.classList.remove("Mui-focused")
-
-      const previousElement = selectRef.current
-        .previousSibling as Element | null
-      previousElement?.classList.remove("Mui-focused")
-    }
-  }
-
-  const policyAddress = selected.id
-
-  useEffect(() => {
-    if (policyAddress) {
-      router.push(policyLink(policyAddress))
-    }
-  }, [policyAddress])
-
   return (
-    <Select
-      ref={selectRef}
-      value={selected.id}
-      onOpen={onOpen}
-      onClose={onClose}
-      onChange={handleChangePolicy}
-      displayEmpty
-      renderValue={() => (
-        <Typography variant="text3" color={COLORS.white}>
-          {selected.name}
-        </Typography>
-      )}
-      sx={{
-        ...MarketSelectStyles,
-        "& .MuiTypography-root": {
-          color: COLORS.ultramarineBlue,
-        },
-      }}
-      MenuProps={{
-        sx: MarketSelectMenuStyles,
-        anchorOrigin: {
-          vertical: "bottom",
-          horizontal: "left",
-        },
-        transformOrigin: {
-          vertical: "top",
-          horizontal: "left",
-        },
-      }}
-    >
-      <Box>
-        <TextField
-          onChange={handleChangePolicyName}
-          onKeyDown={(e) => e.stopPropagation()}
-          fullWidth
-          size="small"
-          placeholder="Search by Name"
-          sx={SearchStyles}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SvgIcon
-                  fontSize="small"
-                  sx={{
-                    width: "20px",
-                    "& path": { fill: `${COLORS.white03}` },
-                  }}
+    <>
+      <Button
+        variant="outlined"
+        size="small"
+        onClick={() => {
+          setSearch("")
+          setOpen(true)
+        }}
+      >
+        {selected ? "Switch policy" : "Choose policy"}
+      </Button>
+      <Dialog
+        open={open}
+        onClose={() => setOpen(false)}
+        aria-labelledby="choose-policy"
+        sx={dialogStyle}
+        maxWidth="sm"
+      >
+        <DialogTitle id="choose-policy">Choose a policy</DialogTitle>
+        <DialogContent>
+          <TextField
+            autoFocus
+            type="search"
+            size="small"
+            fullWidth
+            placeholder="Search by name or address"
+            inputProps={{ "aria-label": "Search policies" }}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            sx={{ mb: "12px" }}
+          />
+          {results.map(({ id, name }) => {
+            const current = id.toLowerCase() === selected?.toLowerCase()
+            return (
+              <ListItemButton
+                key={id}
+                selected={current}
+                onClick={() => {
+                  setOpen(false)
+                  if (!current)
+                    router.push(
+                      `${ROUTES.borrower.policy}?policy=${encodeURIComponent(
+                        id,
+                      )}`,
+                    )
+                }}
+                sx={{
+                  flexDirection: "column",
+                  alignItems: "flex-start",
+                  borderRadius: "8px",
+                  gap: "3px",
+                  py: "10px",
+                  overflowWrap: "anywhere",
+                  "& .MuiTypography-root": { maxWidth: "100%" },
+                }}
+              >
+                <Typography variant="text2Highlighted">{name}</Typography>
+                <Typography
+                  component="code"
+                  variant="text3"
+                  sx={{ fontFamily: "monospace", color: COLORS.blackRock07 }}
                 >
-                  <Icon />
-                </SvgIcon>
-              </InputAdornment>
-            ),
-          }}
-        />
-      </Box>
-
-      {filteredPoliciesByName.map((policy) => (
-        <MenuItem
-          key={policy.id}
-          value={policy.id}
-          sx={MarketSelectMenuItemStyles}
-        >
-          <Typography variant="text3" color={COLORS.white}>
-            {policy.name}
-          </Typography>
-        </MenuItem>
-      ))}
-    </Select>
+                  {getAddress(id)}
+                </Typography>
+              </ListItemButton>
+            )
+          })}
+          {!results.length && (
+            <Typography variant="text2" component="div" role="status">
+              {loading ? "Loading policies…" : "No matching policies"}
+            </Typography>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpen(false)}>Cancel</Button>
+        </DialogActions>
+      </Dialog>
+    </>
   )
 }
