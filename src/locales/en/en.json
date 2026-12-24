@@ -144,6 +144,7 @@
       "privacyNotice": "All fields are optional. Wildcat Labs stores what you share with your wallet address and signing time and uses it to contact you about your verification and Wildcat markets.",
       "showTerms": "Show the Wildcat Verification Terms",
       "hideTerms": "Hide the Wildcat Verification Terms",
+      "termsLastUpdated": "{{version}} · Last Updated {{date}}",
       "termsLoadError": "The terms could not be loaded.",
       "termsRetry": "Try again",
       "showMessage": "Show the message you sign",

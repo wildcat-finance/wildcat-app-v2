@@ -64,7 +64,10 @@ export const VerificationTermsText = ({
         color={COLORS.santasGrey}
         sx={{ marginBottom: "8px" }}
       >
-        {terms.label} · {dayjs(terms.effectiveDate).utc().format("DD MMM YYYY")}
+        {t("lenderKyc.modal.termsLastUpdated", {
+          version: terms.label,
+          date: dayjs(terms.effectiveDate).utc().format("DD MMM YYYY"),
+        })}
       </Typography>
       <Box sx={TermsTextSx}>
         <Markdown markdown={terms.plaintext} />
