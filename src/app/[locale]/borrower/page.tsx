@@ -4,14 +4,16 @@ import React, { useEffect } from "react"
 
 import { Box, Button, Typography } from "@mui/material"
 import { GridRowsProp } from "@mui/x-data-grid"
-import { HooksKind } from "@wildcatfi/wildcat-sdk"
+import { HooksKind, type RoleProvider } from "@wildcatfi/wildcat-sdk"
 import Link from "next/link"
+import { useTranslation } from "react-i18next"
 import { useAccount } from "wagmi"
 
 import { LendersSection } from "@/app/[locale]/borrower/components/LendersSection"
 import { useGetBorrowerMarkets } from "@/app/[locale]/borrower/hooks/getMaketsHooks/useGetBorrowerMarkets"
 import { useGetBorrowerHooksDataWithSubgraph } from "@/app/[locale]/borrower/hooks/useGetBorrowerHooksData"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
+import { useKycClosedPolicies } from "@/hooks/useKycClosedPolicies"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { ROUTES } from "@/routes"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
@@ -27,6 +29,8 @@ import { MarketsSection } from "./components/MarketsSection"
 import { PoliciesSection, PolicyDataT } from "./components/PoliciesSection"
 
 export default function BorrowerPage() {
+  const { t } = useTranslation()
+
   const dispatch = useAppDispatch()
   const isMobile = useMobileResolution()
 
@@ -39,11 +43,23 @@ export default function BorrowerPage() {
     isLoading: isBorrowerMarketsLoading,
   } = useGetBorrowerMarkets(undefined)
 
-  const { isWrongNetwork } = useCurrentNetwork()
+  const { chainId, targetChainId, isWrongNetwork } = useCurrentNetwork()
 
   const { data: hooksData, isLoading: isPoliciesLoading } =
     useGetBorrowerHooksDataWithSubgraph()
   const isRegisteredBorrower = hooksData?.isRegisteredBorrower
+
+  const isKycClosedPolicy = useKycClosedPolicies(
+    chainId ?? targetChainId,
+    hooksData?.hooksInstances ?? [],
+  )
+
+  const getAccessRequirements = (roleProviders: RoleProvider[]) => {
+    if (isKycClosedPolicy(roleProviders)) return t("borrower.kyc.policies")
+    return hasActivePullRoleProvider(roleProviders)
+      ? "Self-Onboard"
+      : "Manual Approval"
+  }
 
   const showTables = !isWrongNetwork && isConnected && isRegisteredBorrower
 
@@ -63,9 +79,7 @@ export default function BorrowerPage() {
             )
             .map((market) => ({ name: market.name, address: market.address }))
         : [],
-      accessRequirements: hasActivePullRoleProvider(policy.roleProviders)
-        ? "Self-Onboard"
-        : "Manual Approval",
+      accessRequirements: getAccessRequirements(policy.roleProviders),
     })) ?? []),
     ...(hooksData?.controller
       ? [

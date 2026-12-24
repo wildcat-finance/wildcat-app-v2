@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next"
 import {
   MarketValidationSchemaType,
   createBaseMarketSchemaObject,
+  kycSelectionRefinement,
   marketRefinementCallback,
 } from "@/app/[locale]/borrower/create-market/validation/validationSchema"
 import { formatConstrainToNumber } from "@/utils/formatters"
@@ -47,6 +48,7 @@ function getValidationSchema(
   constraints: MarketParameterConstraints,
   isTestnet: boolean,
   maxLabel: string,
+  kycSelectionMessage: string,
 ) {
   const getFormattedConstrain = (key: keyof MarketParameterConstraints) =>
     formatConstrainToNumber(constraints, key)
@@ -72,6 +74,7 @@ function getValidationSchema(
         .max(getFormattedConstrain("maximumAnnualInterestBips")),
     })
     .superRefine(marketRefinementCallback)
+    .superRefine(kycSelectionRefinement(kycSelectionMessage))
 }
 
 export type NewMarketFormType = UseFormReturn<MarketValidationSchemaType>
@@ -81,11 +84,17 @@ export const useNewMarketForm = (isTestnet: boolean): NewMarketFormType => {
   const maxLabel = isTestnet
     ? t("utils.time.oneYear")
     : t("utils.time.twoYears")
+  const kycSelectionMessage = t("borrower.kyc.selectionRequired")
 
   const validationSchemaAsync = useMemo(
     () =>
-      getValidationSchema(DefaultV2ParameterConstraints, isTestnet, maxLabel),
-    [isTestnet, maxLabel],
+      getValidationSchema(
+        DefaultV2ParameterConstraints,
+        isTestnet,
+        maxLabel,
+        kycSelectionMessage,
+      ),
+    [isTestnet, maxLabel, kycSelectionMessage],
   )
 
   const form = useForm<MarketValidationSchemaType>({

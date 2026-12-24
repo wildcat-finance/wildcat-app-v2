@@ -1,242 +1,112 @@
-import React, { ChangeEvent, useEffect, useState } from "react"
+import { useState } from "react"
 
-import {
-  Box,
-  IconButton,
-  InputAdornment,
-  Skeleton,
-  SvgIcon,
-  TextField,
-  Typography,
-} from "@mui/material"
-import { useTranslation } from "react-i18next"
+import { Box, TextField, Typography } from "@mui/material"
 
 import { useSubmitUpdates } from "@/app/[locale]/borrower/policy/hooks/useSubmitUpdates"
-import useTrackPolicyLendersChanges from "@/app/[locale]/borrower/policy/hooks/useTrackLendersChanges"
-import Cross from "@/assets/icons/cross_icon.svg"
-import Search from "@/assets/icons/search_icon.svg"
 import { useAppSelector } from "@/store/hooks"
-import { COLORS } from "@/theme/colors"
-import { hasActivePullRoleProvider } from "@/utils/marketCapabilities"
 
 import { EditLendersTable } from "./components/EditLendersTable"
 import { AddModal } from "./components/Modals/AddModal"
 import { ConfirmModal } from "./components/Modals/ConfirmModal"
 import { FinalModal } from "./components/Modals/FinalModal"
 import { EditLenderFlowStatuses, LendersTabProps } from "./interface"
+import { readLenderNames } from "./lenderNames"
 
 export const LendersTab = ({
-  isLoading,
   policyName,
   policy,
   controller,
+  canEdit,
+  selfOnboard,
 }: LendersTabProps) => {
-  const { t } = useTranslation()
-
-  const isSelfOnboardPolicy = hasActivePullRoleProvider(
-    policy?.roleProviders ?? [],
-  )
-
-  const initialLendersList = useAppSelector(
-    (state) => state.policyLenders.initialLenders,
-  )
-  const lendersList = useAppSelector((state) => state.policyLenders.lenders)
-
-  const lendersNames: { [key: string]: string } = JSON.parse(
-    localStorage.getItem("lenders-name") || "{}",
-  )
-
-  const [lendersFilter, setLendersFilter] = useState<string>("")
-
-  const handleChangeLendersFilter = (evt: ChangeEvent<HTMLInputElement>) => {
-    setLendersFilter(evt.target.value)
-  }
-
-  const handleClickErase = (evt: React.MouseEvent) => {
-    evt.stopPropagation()
-    setLendersFilter("")
-  }
-
-  const filteredLenders = lendersList
-    .filter(
-      (lender) =>
-        (lendersNames[lender.address.toLowerCase()] || lender.address)
-          .toLowerCase()
-          .includes(lendersFilter.toLowerCase()) ||
-        lender.address.toLowerCase().includes(lendersFilter.toLowerCase()),
-    )
-    .filter((lender) => lender.isAuthorized && EditLenderFlowStatuses.OLD)
-
-  const { isLendersHaveChanges } = useTrackPolicyLendersChanges(
-    initialLendersList,
-    lendersList,
-  )
-
+  const [search, setSearch] = useState("")
+  const [confirm, setConfirm] = useState(false)
+  const rows = useAppSelector((state) => state.policyLenders.lenders)
   const { submitUpdates, isSubmitting, isSuccess, isError, errorMessage } =
     useSubmitUpdates(policy ?? controller)
-
-  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false)
-
-  const handleClickSubmit = () => {
-    const newLenders = lendersList.filter(
-      (lender) => lender.status === EditLenderFlowStatuses.NEW,
+  const term = search.trim().toLowerCase()
+  const names = readLenderNames()
+  const filtered = rows.filter((lender) => {
+    const address = lender.address.toLowerCase()
+    return (
+      lender.isAuthorized &&
+      (address.includes(term) || names[address]?.toLowerCase().includes(term))
     )
-    const removedLenders = lendersList.filter(
-      (lender) => lender.status === EditLenderFlowStatuses.DELETED,
-    )
-    let actionIndex = 1
-
-    if (newLenders.length) {
-      console.log(
-        // eslint-disable-next-line no-plusplus
-        `ACTION #${actionIndex++} - Add ${newLenders.length} new lenders`,
-      )
-    }
-    if (removedLenders.length) {
-      console.log(
-        // eslint-disable-next-line no-plusplus
-        `ACTION #${actionIndex++} - Remove ${removedLenders.length} lenders`,
-      )
-    }
+  })
+  const additions = rows.filter(
+    (lender) => lender.status === EditLenderFlowStatuses.NEW,
+  )
+  const removals = rows.filter(
+    (lender) => lender.status === EditLenderFlowStatuses.DELETED,
+  )
+  const count = additions.length + removals.length
+  const submit = () => {
+    if (!canEdit || isSubmitting || !count) return
+    setConfirm(false)
     submitUpdates({
-      addLenders: newLenders.map((l) => l.address),
-      removeLenders: removedLenders.map((l) => l.address),
+      addLenders: additions.map((lender) => lender.address),
+      removeLenders: removals.map((lender) => lender.address),
     })
   }
-
-  useEffect(() => {
-    setIsConfirmModalOpen(false)
-  }, [isSubmitting])
-
   return (
-    <Box sx={{ width: "100%" }}>
-      <Box
-        sx={{
-          width: "100%",
-          display: "flex",
-          justifyContent: "space-between",
-          margin: "28px 0 14px",
-        }}
-      >
+    <>
+      <div className="sectionTools">
         <TextField
-          value={lendersFilter}
-          onChange={handleChangeLendersFilter}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          type="search"
           size="small"
-          placeholder="Search"
-          sx={{
-            width: "220px",
-
-            "& .MuiInputBase-root": {
-              paddingRight: "8px",
-            },
-          }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SvgIcon
-                  fontSize="small"
-                  sx={{
-                    width: "20px",
-                    "& path": { fill: `${COLORS.greySuit}` },
-                  }}
-                >
-                  <Search />
-                </SvgIcon>
-              </InputAdornment>
-            ),
-            endAdornment: lendersFilter ? (
-              <InputAdornment position="end">
-                <IconButton
-                  onClick={handleClickErase}
-                  disableRipple
-                  sx={{
-                    padding: "0 2px 0 0",
-                    "& path": {
-                      fill: `${COLORS.greySuit}`,
-                      transition: "fill 0.2s",
-                    },
-                    "& :hover": {
-                      "& path": { fill: `${COLORS.santasGrey}` },
-                    },
-                  }}
-                >
-                  <SvgIcon fontSize="small">
-                    <Cross />
-                  </SvgIcon>
-                </IconButton>
-              </InputAdornment>
-            ) : null,
-          }}
+          placeholder="Search by name or address"
+          sx={{ width: "260px" }}
+          inputProps={{ "aria-label": "Search lenders" }}
         />
-
-        {isSelfOnboardPolicy ? (
-          <Box sx={{ display: "flex", alignItems: "center" }}>
-            <Typography variant="text3" color={COLORS.santasGrey}>
-              {t("policy.lenders.selfOnboardNotice")}
-            </Typography>
-          </Box>
-        ) : (
-          <Box sx={{ display: "flex", gap: "6px" }}>
-            <AddModal disabled={isLoading || isSubmitting} />
-
+        {canEdit && (
+          <Box display="flex" alignItems="center" gap="10px" flexWrap="wrap">
+            {!!count && (
+              <Typography variant="text3">
+                {count} pending {count === 1 ? "change" : "changes"}
+              </Typography>
+            )}
+            <AddModal disabled={isSubmitting} />
             <ConfirmModal
-              open={isConfirmModalOpen}
-              setIsOpen={setIsConfirmModalOpen}
+              open={confirm}
+              setIsOpen={setConfirm}
               policyName={policyName}
-              disableConfirm={
-                !isLendersHaveChanges || isLoading || isSubmitting
-              }
-              handleClickSubmit={handleClickSubmit}
+              names={names}
+              changes={[...additions, ...removals]}
+              blocksDeposits={!!policy}
+              disableConfirm={!count || isSubmitting}
+              handleClickSubmit={submit}
             />
           </Box>
         )}
-      </Box>
-
-      {!isLoading && !isSubmitting && (
-        <EditLendersTable
-          filteredLenders={filteredLenders}
-          isFiltered={!!lendersFilter}
-          canEditLenders={!isSelfOnboardPolicy}
-        />
+      </div>
+      {selfOnboard && (
+        <div className="statusLine">
+          These are recorded credentials. Other wallets may qualify when they
+          use a market. Manual edits are disabled here while a pull provider is
+          attached.
+        </div>
       )}
-
-      {(isLoading || isSubmitting) && (
-        <Box
-          display="flex"
-          flexDirection="column"
-          padding="32px 16px"
-          rowGap="8px"
-        >
-          <Skeleton
-            height="52px"
-            width="100%"
-            sx={{ bgcolor: COLORS.athensGrey }}
-          />
-          <Skeleton
-            height="52px"
-            width="100%"
-            sx={{ bgcolor: COLORS.athensGrey }}
-          />
-          <Skeleton
-            height="52px"
-            width="100%"
-            sx={{ bgcolor: COLORS.athensGrey }}
-          />
-          <Skeleton
-            height="52px"
-            width="100%"
-            sx={{ bgcolor: COLORS.athensGrey }}
-          />
-        </Box>
+      {!selfOnboard && !canEdit && (
+        <div className="statusLine">
+          Manual edits require an active borrower grant and the borrower wallet.
+        </div>
       )}
-
+      <EditLendersTable
+        names={names}
+        key={term}
+        filteredLenders={filtered}
+        isFiltered={!!term}
+        canEditLenders={canEdit && !isSubmitting}
+      />
       <FinalModal
         isLoading={isSubmitting}
         isSuccess={isSuccess}
         isError={isError}
         errorMessage={errorMessage}
-        handleTryAgain={handleClickSubmit}
+        handleTryAgain={submit}
       />
-    </Box>
+    </>
   )
 }

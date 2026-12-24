@@ -6,10 +6,19 @@ import { usePathname } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import { useAccount } from "wagmi"
 
+import {
+  useLenderKycEntryAvailable,
+  useLenderKycTermsOutdated,
+} from "@/app/[locale]/lender/hooks/useLenderKyc"
+import { useLenderKycStatusDot } from "@/app/[locale]/lender/hooks/useLenderKycStatusDot"
+import { StatusDot } from "@/components/StatusDot"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useNetworkGate } from "@/hooks/useNetworkGate"
+import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { useAppDispatch } from "@/store/hooks"
 import { setIsVisible } from "@/store/slices/cookieBannerSlice/cookieBannerSlice"
+import { setLenderKycDialogOpen } from "@/store/slices/lenderKycDialogSlice/lenderKycDialogSlice"
 import { setTouModalOpen } from "@/store/slices/touModalSlice/touModalSlice"
 import { COLORS } from "@/theme/colors"
 import { dayjs } from "@/utils/dayjs"
@@ -92,16 +101,29 @@ export const Footer = ({
       ? COLORS.galliano
       : (touState === "staleExpired" || touState === "declined") &&
         COLORS.dullRed
-  const touDot = touAttentionColor && (
-    <Box
-      sx={{
-        width: "6px",
-        height: "6px",
-        borderRadius: "50%",
-        marginLeft: "6px",
-        backgroundColor: touAttentionColor,
-      }}
-    />
+  const touDot = touAttentionColor && <StatusDot color={touAttentionColor} />
+
+  // "Get Verified" opens the verification dialog; the dot is explained in
+  // useLenderKycStatusDot.
+  const verificationStatus = useLenderVerificationStatus()
+  const kycState = isMobile ? verificationStatus : undefined
+  const kycTermsOutdated = useLenderKycTermsOutdated(isMobile)
+  const showKycEntry = !!kycState
+  let kycEntryLabel = t("lenderKyc.sidebar.button")
+  if (kycState === "verified") {
+    kycEntryLabel = kycTermsOutdated
+      ? t("lenderKyc.sidebar.resign")
+      : t("lenderKyc.sidebar.verified")
+  }
+  const { chainId } = useSelectedNetwork()
+  const kycEntryAvailable = useLenderKycEntryAvailable()
+  const kycStatusDot = useLenderKycStatusDot(
+    isMobile && kycEntryAvailable ? address : undefined,
+    chainId,
+  )
+  const handleOpenKycDialog = () => dispatch(setLenderKycDialogOpen(true))
+  const kycDot = kycState !== "verified" && kycStatusDot && (
+    <StatusDot {...kycStatusDot} />
   )
 
   const COMMIT_INFO = getCommitInfo(isMobile)
@@ -152,6 +174,24 @@ export const Footer = ({
             >
               Terms of Use status
               {touDot}
+            </Button>
+          )}
+
+          {showKycEntry && showFooterOnPage && (
+            <Button
+              size="small"
+              variant="contained"
+              color="secondary"
+              sx={{
+                borderRadius: "8px",
+                color: COLORS.white,
+                bgcolor: COLORS.white03,
+                "&:hover": { color: COLORS.white, bgcolor: COLORS.white03 },
+              }}
+              onClick={handleOpenKycDialog}
+            >
+              {kycEntryLabel}
+              {kycDot}
             </Button>
           )}
 

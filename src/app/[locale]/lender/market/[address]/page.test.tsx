@@ -36,6 +36,7 @@ import lenderMarketRouting, {
   setSection,
 } from "@/store/slices/lenderMarketRoutingSlice/lenderMarketRoutingSlice"
 import wrapDebtTokenFlow from "@/store/slices/wrapDebtTokenFlowSlice/wrapDebtTokenFlowSlice"
+import { LenderMarketAction } from "@/utils/marketOnboarding"
 
 import { useGetLenderWithdrawals } from "./hooks/useGetLenderWithdrawals"
 import LenderMarketDetails from "./page"
@@ -43,6 +44,8 @@ import LenderMarketDetails from "./page"
 let mockDefaultStatus: boolean | undefined = false
 let mockDisplayStatus: boolean | undefined = false
 let mockShouldWarn = false
+let mockUsesKyc = false
+let mockVerifiedOnly = false
 
 jest.mock("@wildcatfi/wildcat-sdk", () => ({
   ...jest.requireActual("@wildcatfi/wildcat-sdk"),
@@ -61,6 +64,16 @@ jest.mock("@/hooks/wrapper/useWrapperBalances", () => ({
   useWrapperBalances: jest.fn(),
 }))
 jest.mock("wagmi", () => ({ useAccount: jest.fn() }))
+jest.mock("@/hooks/useVerifiedOnlyMarkets", () => ({
+  useMarketKyc: () => () => ({
+    usesKyc: mockUsesKyc,
+    verifiedOnly: mockVerifiedOnly,
+  }),
+  useVerifiedOnlyMarkets: () => () => mockVerifiedOnly,
+}))
+jest.mock("@/providers/lenderVerificationContext", () => ({
+  useLenderVerificationStatus: () => "notStarted",
+}))
 jest.mock("viem", () => ({
   getAddress: (value: string) => value,
   isAddress: (value: string) => /^0x[a-fA-F0-9]{40}$/.test(value),
@@ -166,13 +179,16 @@ jest.mock("./components/mobile/MobileMarketActions", () => ({
   MobileMarketActions: ({
     isLiveMarketReady,
     isDefaultStatusUnknown,
+    verificationAction,
   }: {
     isLiveMarketReady: boolean
     isDefaultStatusUnknown: boolean
+    verificationAction?: LenderMarketAction
   }) => (
     <div
       data-live={isLiveMarketReady}
       data-default-unknown={isDefaultStatusUnknown}
+      data-verification-action={verificationAction}
     >
       Account actions
     </div>
@@ -305,6 +321,8 @@ describe("lender market authorization loading", () => {
     mockDefaultStatus = false
     mockDisplayStatus = false
     mockShouldWarn = false
+    mockUsesKyc = false
+    mockVerifiedOnly = false
     jest.mocked(useWagmiHydrated).mockReturnValue(true)
     jest
       .mocked(useWrapperForMarket)
@@ -448,6 +466,23 @@ describe("lender market authorization loading", () => {
       currentSection: LenderMarketSections.STATUS,
     })
   })
+
+  it.each([true, false])(
+    "offers KYC on mobile when access is required (verifiedOnly=%s)",
+    async (verifiedOnly) => {
+      jest.mocked(useMobileResolution).mockReturnValue(true)
+      mockUsesKyc = true
+      mockVerifiedOnly = verifiedOnly
+      readLive.mockResolvedValueOnce(liveResponse(false))
+      mountPage()
+
+      const actions = await screen.findByText("Account actions")
+      expect(actions.dataset.verificationAction).toBe(
+        LenderMarketAction.GetVerified,
+      )
+      expectNoInvitation()
+    },
+  )
 
   it("keeps one desktop chart placeholder until a wallet without access can see market status", async () => {
     jest
