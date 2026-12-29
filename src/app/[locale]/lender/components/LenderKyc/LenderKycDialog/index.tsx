@@ -29,7 +29,7 @@ import { useSafeMessageSigning } from "@/hooks/useSafeMessageSigning"
 import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { COLORS } from "@/theme/colors"
 import { dayjs } from "@/utils/dayjs"
-import { formatUnixMsAsDate, trimAddress } from "@/utils/formatters"
+import { trimAddress } from "@/utils/formatters"
 import { buildLenderKycMessage } from "@/utils/lenderKycMessage"
 
 import { DisclosurePanel } from "./components/DisclosurePanel"
@@ -410,7 +410,7 @@ export const LenderKycDialog = ({
             variant="text3"
             sx={{ maxWidth: "none" }}
             text={t("lenderKyc.modal.notices.loaded", {
-              date: formatUnixMsAsDate(Date.parse(state.savedAt)),
+              date: dayjs(state.savedAt).format("MMMM DD, YYYY, HH:mm"),
             })}
           />
         )}
