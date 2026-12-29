@@ -311,7 +311,6 @@ export const ExploreMarketsTable = ({
   >([])
   const [showComposableOnly, setShowComposableOnly] = useState(false)
   const [showVerifiedOnly, setShowVerifiedOnly] = useState(false)
-  const verifiedFilterActive = showVerifiedOnly && !isMobile
   const verificationState = useLenderVerificationStatus()
 
   const marketList = useMemo(
@@ -420,7 +419,7 @@ export const ExploreMarketsTable = ({
       withdrawalCycles,
     )
 
-    const verifiedCandidates = verifiedFilterActive
+    const verifiedCandidates = showVerifiedOnly
       ? onboardFiltered.filter(
           (account) => classifyMarket(account.market).verifiedOnly,
         )
@@ -461,8 +460,7 @@ export const ExploreMarketsTable = ({
     )
 
     let visibleRows = isMobile ? EXPLORE_PAGE_SIZE : paginationModel.pageSize
-    if (showComposableOnly || verifiedFilterActive)
-      visibleRows = MAX_GRID_PAGE_SIZE
+    if (showComposableOnly || showVerifiedOnly) visibleRows = MAX_GRID_PAGE_SIZE
     const accountsToMap = sorted.slice(0, visibleRows)
 
     return {
@@ -539,7 +537,7 @@ export const ExploreMarketsTable = ({
     composableMarkets,
     destinationsByMarket,
     showComposableOnly,
-    verifiedFilterActive,
+    showVerifiedOnly,
     defaults,
     classifyMarket,
   ])
@@ -1034,6 +1032,12 @@ export const ExploreMarketsTable = ({
                       isExplorePage
                     />
                   </>
+                }
+                bottom={
+                  <VerifiedOnlySwitch
+                    checked={showVerifiedOnly}
+                    onChange={setShowVerifiedOnly}
+                  />
                 }
               />
             </Box>
