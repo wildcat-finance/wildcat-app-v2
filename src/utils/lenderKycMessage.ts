@@ -25,6 +25,7 @@ export type LenderKycMessageInput = {
   /// The terms version the nonce was issued for, and the SHA-256 of its text.
   terms: { version: string; plaintextSha256: string }
   details?: LenderKycDetails
+  acceptsTerms?: boolean
 }
 
 const NOT_PROVIDED = "Not provided"
@@ -76,10 +77,13 @@ export const areLenderKycDetailsEqual = (
   )
 }
 
-const buildStatement = (kind: LenderKycMessageKind) =>
-  kind === "ownership"
+const buildStatement = (kind: LenderKycMessageKind, acceptsTerms: boolean) => {
+  if (kind === "details")
+    return "I accept the Wildcat Verification Terms named below and agree to be forwarded to SOMA.finance. The details below are linked to this wallet."
+  return acceptsTerms
     ? "I confirm that I control this wallet. I accept the Wildcat Verification Terms named below and agree to be forwarded to SOMA.finance."
-    : "I accept the Wildcat Verification Terms named below and agree to be forwarded to SOMA.finance. The details below are linked to this wallet."
+    : "I confirm that I control this wallet."
+}
 
 const buildDetailsBlock = (details: LenderKycDetails) => {
   const normalized = normalizeLenderKycDetails(details)
@@ -105,10 +109,11 @@ export const buildLenderKycMessage = ({
   timeSigned,
   terms,
   details,
+  acceptsTerms = true,
 }: LenderKycMessageInput) => {
   const blocks = [
     `${LENDER_KYC_DOMAIN} wants you to sign in with your Ethereum account:\n${address.toLowerCase()}`,
-    buildStatement(kind),
+    buildStatement(kind, acceptsTerms),
   ]
   if (kind === "details" && details) blocks.push(buildDetailsBlock(details))
   blocks.push(

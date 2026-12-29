@@ -168,7 +168,7 @@
         "continue": "SOMA.finance opens in a new tab."
       },
       "notices": {
-        "returning": "Welcome back. This wallet has a saved record. Sign once to confirm you own it: your details load and you can continue to SOMA.finance.",
+        "returning": "Welcome back. Sign to load your saved details.",
         "verified": "Your wallet is verified and your details are confirmed. Sign to view or change them.",
         "verifiedNoRecord": "Your wallet is verified. Add your details below and sign to save them.",
         "loaded": "Wallet confirmed. Your saved details are loaded (last saved {{date}}).",

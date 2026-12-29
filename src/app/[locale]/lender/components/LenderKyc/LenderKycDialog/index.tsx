@@ -158,8 +158,17 @@ export const LenderKycDialog = ({
           plaintextSha256: t("lenderKyc.modal.messagePreviewTerms"),
         },
         details: state.details,
+        acceptsTerms: !state.isReturningLocked || hasUpdatedTerms,
       }),
-    [address, chainId, state.isReturningLocked, state.details, currentTerms, t],
+    [
+      address,
+      chainId,
+      state.isReturningLocked,
+      state.details,
+      currentTerms,
+      hasUpdatedTerms,
+      t,
+    ],
   )
 
   const signErrorNotice: { color: AlertColor; text: string } | null =
@@ -423,11 +432,10 @@ export const LenderKycDialog = ({
           />
         )}
 
-        {state.isReturningLocked ? (
+        {state.isReturningLocked && hasUpdatedTerms && (
           <KycTermsStatement onOpenTerms={showTerms} />
-        ) : (
-          renderForm()
         )}
+        {!state.isReturningLocked && renderForm()}
       </>
     )
   }

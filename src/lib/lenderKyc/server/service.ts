@@ -80,6 +80,7 @@ export type LenderKycSignedInput = {
   secret: string
   timeSigned: number
   signature: string
+  acceptsTerms?: boolean
 }
 
 export const isLenderKycChainSupported = (chainId: number) => {
@@ -129,6 +130,7 @@ const buildMessage = (
     timeSigned: input.timeSigned,
     terms: nonce.terms,
     details,
+    acceptsTerms: input.acceptsTerms,
   })
 
 const findReplay = async (
@@ -319,7 +321,7 @@ export const confirmLenderKycOwnership = async (
   if (replay) return replayOwnership(repository, input)
   const signed = await verifySignedInput(input, nonce, "ownership")
   try {
-    return await repository.recordOwnership(signed)
+    return await repository.recordOwnership(signed, input.acceptsTerms ?? true)
   } catch (error) {
     if (isNonceConsumedConflict(error)) {
       const concurrent = await findReplay(repository, input, nonce, "ownership")
