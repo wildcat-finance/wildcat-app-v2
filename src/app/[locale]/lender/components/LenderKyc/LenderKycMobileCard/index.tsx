@@ -20,6 +20,8 @@ import { VerificationShieldIcon } from "@/components/VerifiedOnly/VerificationSh
 import { COLORS } from "@/theme/colors"
 
 import {
+  BannerNotStartedFrameSx,
+  BannerPendingFrameSx,
   ButtonSx,
   MenuLoaderSx,
   MenuNotStartedCardSx,
@@ -44,7 +46,19 @@ import {
   StickyPendingTextSx,
 } from "./style"
 
-export type LenderKycMobileCardPlacement = "menu" | "sticky"
+export type LenderKycMobileCardPlacement = "menu" | "banner" | "sticky"
+
+const NotStartedFrames = {
+  menu: MenuNotStartedFrameSx,
+  banner: BannerNotStartedFrameSx,
+  sticky: StickyNotStartedFrameSx,
+}
+
+const PendingFrames = {
+  menu: MenuPendingFrameSx,
+  banner: BannerPendingFrameSx,
+  sticky: StickyPendingFrameSx,
+}
 
 type LenderKycMobileCardProps = {
   placement: LenderKycMobileCardPlacement
@@ -57,7 +71,7 @@ const NotStartedCard = ({
 }: LenderKycMobileCardProps) => {
   const { t } = useTranslation()
   const openVerificationDialog = useOpenVerificationDialog()
-  const isMenu = placement === "menu"
+  const isMenu = placement !== "sticky"
 
   const handleClick = (event: MouseEvent) => {
     openVerificationDialog(event)
@@ -71,7 +85,7 @@ const NotStartedCard = ({
       sx={isMenu ? MenuNotStartedCardSx : StickyNotStartedCardSx}
     >
       <KycCardBackground
-        frameSx={isMenu ? MenuNotStartedFrameSx : StickyNotStartedFrameSx}
+        frameSx={NotStartedFrames[placement]}
         imageSx={isMenu ? NotStartedImageSx : StickyNotStartedImageSx}
         picture={NotStartedBackground.src}
       />
@@ -115,7 +129,7 @@ const NotStartedCard = ({
 
 const PendingCard = ({ placement, onOpenDialog }: LenderKycMobileCardProps) => {
   const { t } = useTranslation()
-  const isMenu = placement === "menu"
+  const isMenu = placement !== "sticky"
 
   return (
     <Box
@@ -124,7 +138,7 @@ const PendingCard = ({ placement, onOpenDialog }: LenderKycMobileCardProps) => {
       sx={isMenu ? MenuPendingCardSx : StickyPendingCardSx}
     >
       <KycCardBackground
-        frameSx={isMenu ? MenuPendingFrameSx : StickyPendingFrameSx}
+        frameSx={PendingFrames[placement]}
         imageSx={PendingImageSx}
         picture={PendingBackground.src}
       />

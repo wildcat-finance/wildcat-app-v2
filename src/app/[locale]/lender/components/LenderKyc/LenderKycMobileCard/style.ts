@@ -63,6 +63,23 @@ export const MenuPendingFrameSx = {
   top: "calc(50% - 240.27px)",
 }
 
+export const BannerNotStartedFrameSx = {
+  ...MenuNotStartedFrameSx,
+  left: "min(calc(50% + 204.86px), 360px)",
+  "@media (min-width: 600px)": {
+    left: "50%",
+    transform: "translate(-50%, -50%) scale(1.5)",
+  },
+}
+
+export const BannerPendingFrameSx = {
+  ...MenuPendingFrameSx,
+  "@media (min-width: 600px)": {
+    top: "calc(50% - 384.43px)",
+    transform: "translate(-50%, -50%) scale(1.6)",
+  },
+}
+
 export const StickyNotStartedFrameSx = {
   ...FrameBaseSx,
   width: "642.563px",
