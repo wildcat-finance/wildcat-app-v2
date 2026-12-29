@@ -71,6 +71,7 @@ import {
   tokenAmountComparator,
   typeComparator,
 } from "@/utils/comparators"
+import { getPinnedActionColumnSx } from "@/utils/dataGrid"
 import { filterMarketAccounts } from "@/utils/filters"
 import {
   buildMarketHref,
@@ -188,6 +189,7 @@ export const DataGridSx = {
   "& .MuiDataGrid-cell[data-field='apr']": {
     overflow: "visible",
   },
+  ...getPinnedActionColumnSx(),
   "& .MuiDataGrid-row:last-child .MuiDataGrid-cell": {
     borderBottom: "none",
     borderTopColor: COLORS.whiteLilac,
