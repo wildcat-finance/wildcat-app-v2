@@ -108,7 +108,8 @@
       "verificationRequired": "Verification required",
       "verificationInProgress": "Verification in progress",
       "depositAccess": "Deposit access",
-      "verifiedLenders": "Verified lenders"
+      "bannerTitle": "This market needs verified lenders",
+      "bannerDescription": "Verification runs on SOMA.finance."
     },
     "modal": {
       "title": "Get verified via SOMA.finance",

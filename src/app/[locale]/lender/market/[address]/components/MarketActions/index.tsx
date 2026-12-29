@@ -252,7 +252,7 @@ export const MarketActions = ({
       ? [
           {
             label: t("lenderKyc.marketPage.depositAccess"),
-            value: t("lenderKyc.marketPage.verifiedLenders"),
+            value: t("lenderKyc.markets.verifiedOnly"),
           },
         ]
       : []),
@@ -301,6 +301,7 @@ export const MarketActions = ({
                   ? "notStarted"
                   : "pending"
               }
+              verifiedOnly={verifiedOnly}
             />
           </Box>
         )}
