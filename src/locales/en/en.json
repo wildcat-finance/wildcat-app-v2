@@ -181,6 +181,7 @@
         "signedWithDetails": "Signed by {{address}}. Terms accepted, details saved.",
         "signedNoDetails": "Signed by {{address}}. Terms accepted. No details shared.",
         "signedUnchanged": "Signed by {{address}}. No further signature needed unless you edit.",
+        "nextAtSoma": "Next, at SOMA.finance: create an account and connect this same wallet ({{address}}).",
         "edited": "You changed your details after signing. Sign again to save them.",
         "termsUpdated": "The Wildcat Verification Terms were updated on {{date}}. Signing again accepts the new version. <termsLink>Read the updated terms</termsLink>",
       "safePending": "Your Safe already has a signature request for this form from an earlier visit. Sign to pick it up: no new request is created, but other owners may still need to confirm it."

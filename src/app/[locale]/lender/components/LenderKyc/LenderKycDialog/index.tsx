@@ -581,6 +581,16 @@ export const LenderKycDialog = ({
             text={successNotice}
           />
         )}
+        {state.canContinue && !isVerifiedWallet && (
+          <Alert
+            color="blue"
+            variant="text3"
+            sx={{ maxWidth: "none" }}
+            text={t("lenderKyc.modal.notices.nextAtSoma", {
+              address: trimmedAddress,
+            })}
+          />
+        )}
         <Button
           variant="contained"
           size="large"
