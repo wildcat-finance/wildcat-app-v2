@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 
 import {
+  isLenderKycTermsOutdated,
   SignLenderKycResult,
   usePendingSafeLenderKycDetails,
   useSignLenderKyc,
@@ -14,9 +15,10 @@ import {
   isLenderKycWalletMismatch,
   lenderKycApi,
 } from "@/lib/lenderKyc/apiClient"
-import { LenderKycOutcome } from "@/lib/lenderKyc/types"
+import { LenderKycOutcome, LenderKycWalletStatus } from "@/lib/lenderKyc/types"
 import {
   areLenderKycDetailsEqual,
+  isLenderKycDetailsEmpty,
   LenderKycDetails,
 } from "@/utils/lenderKycMessage"
 import { classifyWalletSignError } from "@/utils/walletErrors"
@@ -32,6 +34,11 @@ export type LenderKycDialogMode = "new" | "returning"
 export type LenderKycSignError = "declined" | "walletMismatch" | "failed"
 
 type FieldName = keyof LenderKycFieldErrors
+
+const hasSignedWithoutDetails = (status: LenderKycWalletStatus) =>
+  status.hasSigned &&
+  !status.hasSavedRecord &&
+  !isLenderKycTermsOutdated(status)
 
 export const useLenderKycDialogState = ({
   open,
@@ -105,6 +112,13 @@ export const useLenderKycDialogState = ({
     resetSign()
   }, [resetSign])
 
+  const restoreSignedWithoutDetails = useCallback(() => {
+    setDetails(EMPTY_LENDER_KYC_DETAILS)
+    setVerifiedDetails(EMPTY_LENDER_KYC_DETAILS)
+    setTermsAccepted(true)
+    setLastOutcome("skipped")
+  }, [])
+
   useEffect(() => {
     if (!open || !address) return undefined
 
@@ -115,37 +129,50 @@ export const useLenderKycDialogState = ({
     setIsCheckingStatus(false)
     resetForm()
 
-    const showWalletStatus = (hasSavedRecord: boolean, isKnown = true) => {
+    const showWalletStatus = (status?: LenderKycWalletStatus) => {
       const pending =
-        isKnown && !hasSavedRecord
+        status && !status.hasSavedRecord
           ? findPendingSafeDetailsRef.current(address, chainId)
           : undefined
-      if (pending) {
+      if (
+        status &&
+        hasSignedWithoutDetails(status) &&
+        (!pending || isLenderKycDetailsEmpty(pending))
+      ) {
+        restoreSignedWithoutDetails()
+      } else if (pending) {
         setPendingSafeDetails(pending)
         setDetails(pending)
         setTermsAccepted(true)
       }
-      statusKnownRef.current = isKnown
-      setMode(hasSavedRecord ? "returning" : "new")
+      statusKnownRef.current = !!status
+      setMode(status?.hasSavedRecord ? "returning" : "new")
       setIsReady(true)
     }
 
     fetchWalletStatus(address, chainId).then(
-      ({ hasSavedRecord }) => {
+      (status) => {
         if (session !== sessionRef.current) return
-        showWalletStatus(hasSavedRecord)
+        showWalletStatus(status)
       },
       (error) => {
         if (session !== sessionRef.current) return
         if (isLenderKycUnavailable(error)) setIsUnavailable(true)
-        showWalletStatus(false, false)
+        showWalletStatus()
       },
     )
 
     return () => {
       sessionRef.current += 1
     }
-  }, [open, address, chainId, resetForm, fetchWalletStatus])
+  }, [
+    open,
+    address,
+    chainId,
+    resetForm,
+    fetchWalletStatus,
+    restoreSignedWithoutDetails,
+  ])
 
   const fieldErrors = useMemo(
     () => validateLenderKycDetails(details),
@@ -235,9 +262,9 @@ export const useLenderKycDialogState = ({
     const isStillRelevant = () => session === sessionRef.current
     if (mode === "new" && !verifiedDetails && !statusKnownRef.current) {
       setIsCheckingStatus(true)
-      let hasSavedRecord: boolean
+      let status: LenderKycWalletStatus
       try {
-        ;({ hasSavedRecord } = await fetchWalletStatus(address, chainId))
+        status = await fetchWalletStatus(address, chainId)
       } catch (error) {
         if (isStillRelevant()) {
           setIsCheckingStatus(false)
@@ -249,11 +276,15 @@ export const useLenderKycDialogState = ({
       if (!isStillRelevant()) return
       setIsCheckingStatus(false)
       statusKnownRef.current = true
-      if (hasSavedRecord) {
+      if (status.hasSavedRecord) {
         setMode("returning")
         setDetails(EMPTY_LENDER_KYC_DETAILS)
         setTouched({})
         setShowInvalid(false)
+        return
+      }
+      if (hasSignedWithoutDetails(status) && isLenderKycDetailsEmpty(details)) {
+        restoreSignedWithoutDetails()
         return
       }
     }
@@ -312,6 +343,7 @@ export const useLenderKycDialogState = ({
     applySignResult,
     refreshPendingSafeDetails,
     fetchWalletStatus,
+    restoreSignedWithoutDetails,
   ])
 
   const continueToSoma = useCallback(() => {
