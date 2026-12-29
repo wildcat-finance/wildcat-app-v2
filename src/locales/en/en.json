@@ -81,13 +81,13 @@
   "lenderKyc": {
     "sidebar": {
       "title": "Get verified",
-      "description": "Some markets accept only verified lenders. Wildcat verification runs on SOMA.finance.",
+      "description": "Some markets need verified lenders. Verification runs on SOMA.finance.",
       "button": "Get verified",
       "signed": "Signed. Verification continues on SOMA.finance.",
       "termsUpdated": "The verification terms were updated. Sign again to accept them.",
       "pending": {
         "title": "Verification in progress",
-        "description": "We add your wallet once SOMA.finance confirms.",
+        "description": "Listed once SOMA.finance confirms. Borrowers decide access.",
         "action": "Verification in progress. View or change your details"
       },
       "verified": "Verification completed",
@@ -102,7 +102,7 @@
       "noVerifiedMarkets": "No verified-only markets match these filters"
     },
     "menu": {
-      "description": "Some markets accept only verified lenders. Wildcat verification runs on <somaLink>SOMA.finance</somaLink>"
+      "description": "Some markets need verified lenders. Verification runs on <somaLink>SOMA.finance</somaLink>."
     },
     "marketPage": {
       "verificationRequired": "Verification required",
@@ -140,9 +140,9 @@
         "tooLong": "Keep it under {{max}} characters, or clear the field.",
         "invalidCharacters": "Remove line breaks, tabs and hidden formatting characters, or clear the field."
       },
-      "terms": "I accept the <termsLink>Wildcat Verification Terms</termsLink> and agree to be forwarded to SOMA.finance.",
+      "terms": "I accept the <termsLink>Verification Terms</termsLink> and the redirect to SOMA.finance.",
       "termsByReturning": "By signing you accept the <termsLink>Wildcat Verification Terms</termsLink> and agree to be forwarded to SOMA.finance.",
-      "privacyNotice": "All fields are optional. Wildcat Labs stores what you share with your wallet address and signing time and uses it to contact you about your verification and Wildcat markets.",
+      "privacyNotice": "All fields optional. Wildcat Labs stores what you share and may contact you.",
       "showTerms": "Show the Wildcat Verification Terms",
       "hideTerms": "Hide the Wildcat Verification Terms",
       "termsLastUpdated": "{{version}} · Last Updated {{date}}",
@@ -152,7 +152,7 @@
       "hideMessage": "Hide the message you sign",
       "messagePreviewNonce": "issued when you sign",
       "messagePreviewTerms": "set when you sign",
-      "editDetails": "Edit details (you sign again)",
+      "editDetails": "Edit details (new signature)",
       "buttons": {
         "sign": "Sign with wallet",
         "signAgain": "Sign again",
@@ -161,8 +161,8 @@
         "done": "Done"
       },
       "captions": {
-        "tickTerms": "Tick the terms box to enable signing. One signature, no gas, no transaction.",
-        "sign": "One signature, no gas, no transaction. It covers your wallet, the details above and the terms.",
+        "tickTerms": "Accept the terms to sign. No gas, no transaction.",
+        "sign": "One signature. No gas, no transaction.",
         "confirming": "Approve the signature request in your wallet app.",
         "confirmingSafe": "Approve the message in your Safe. Other owners may need to confirm it too. If you close this window, sign again later to pick up the same request.",
         "continue": "SOMA.finance opens in a new tab."
