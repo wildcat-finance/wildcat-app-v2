@@ -918,7 +918,7 @@ export default function LenderMarketDetails({
             />
           </Box>
 
-          <Box id="mla">
+          <Box id="mla" sx={{ "&:empty": { marginTop: "-4px" } }}>
             <MobileMlaAlert
               mla={mla}
               isLoading={mlaLoading}
