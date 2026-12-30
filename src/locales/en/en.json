@@ -1826,7 +1826,8 @@
         "glossary": "[TO FILL IN]"
       },
       "expiration": {
-        "label": "Fixed Term Maturity Date [00:00 UTC]"
+        "label": "Fixed Term Maturity Date [00:00 UTC]",
+        "incomplete": "Enter a complete date"
       },
       "earlyClose": {
         "label": "Permit Early Termination",

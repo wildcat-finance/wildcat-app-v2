@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 
 import {
   Box,
@@ -15,6 +15,7 @@ import { DesktopDatePicker } from "@mui/x-date-pickers"
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs"
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider"
 import { useQuery } from "@tanstack/react-query"
+import type { Dayjs } from "dayjs"
 import { useRouter } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import type { PublicClient } from "viem"
@@ -113,7 +114,11 @@ export const MarketPolicyForm = ({
     control,
     watch,
     unregister,
+    setError,
+    clearErrors,
   } = form
+
+  const [partialDate, setPartialDate] = useState<Dayjs | null>(null)
 
   const policyWatch = watch("policy")
   const policyNameWatch = watch("policyName")
@@ -125,6 +130,37 @@ export const MarketPolicyForm = ({
   const allowTermReductionWatch = watch("allowTermReduction")
 
   const isFixedTerm = marketTypeWatch === "fixedTerm"
+
+  useEffect(() => {
+    if (!isFixedTerm) setPartialDate(null)
+  }, [isFixedTerm])
+
+  const pickerDate = fixedTermEndTimeWatch
+    ? utcMaturityToPickerDate(fixedTermEndTimeWatch)
+    : partialDate
+
+  const handleMaturityDateChange = (date: Dayjs | null) => {
+    if (date?.isValid()) {
+      setPartialDate(null)
+      setValue("fixedTermEndTime", pickerDateToUtcMaturity(date), {
+        shouldTouch: true,
+        shouldValidate: true,
+      })
+      return
+    }
+
+    setPartialDate(date)
+    setValue("fixedTermEndTime", undefined, { shouldTouch: true })
+    clearErrors("fixedTermEndTime")
+  }
+
+  const handleMaturityDateBlur = () => {
+    if (partialDate) {
+      setError("fixedTermEndTime", {
+        message: t("createNewMarket.policy.expiration.incomplete"),
+      })
+    }
+  }
 
   const disableFields = !(
     policyWatch === "createNewPolicy" || policyWatch === ""
@@ -439,32 +475,16 @@ export const MarketPolicyForm = ({
               marginTop: "8px",
             }}
           >
-            <Box sx={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+            <Box
+              onBlur={handleMaturityDateBlur}
+              sx={{ display: "flex", flexDirection: "column", gap: "2px" }}
+            >
               <LocalizationProvider dateAdapter={AdapterDayjs}>
                 <DesktopDatePicker
                   label="e.g. 25/12/2024"
                   format="DD/MM/YYYY"
-                  value={
-                    fixedTermEndTimeWatch
-                      ? utcMaturityToPickerDate(fixedTermEndTimeWatch)
-                      : null
-                  }
-                  onChange={(v) => {
-                    if (v && v.isValid()) {
-                      setValue("fixedTermEndTime", pickerDateToUtcMaturity(v), {
-                        shouldTouch: true,
-                        shouldValidate: true,
-                      })
-                    } else if (!v) {
-                      setValue(
-                        "fixedTermEndTime",
-                        undefined as unknown as number,
-                        {
-                          shouldTouch: true,
-                        },
-                      )
-                    }
-                  }}
+                  value={pickerDate}
+                  onChange={handleMaturityDateChange}
                   minDate={tomorrow}
                   maxDate={maxDate}
                   slots={{
