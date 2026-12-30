@@ -43,6 +43,7 @@ export type MobileMarketActionsProps = {
   isLiveMarketReady: boolean
   isMarketDefaulted?: boolean
   isDefaultStatusUnknown?: boolean
+  verifiedOnly: boolean
   verificationAction?: LenderMarketAction
 }
 
@@ -145,6 +146,7 @@ export const MobileMarketActions = ({
   isLiveMarketReady,
   isMarketDefaulted,
   isDefaultStatusUnknown,
+  verifiedOnly,
   verificationAction,
 }: MobileMarketActionsProps) => {
   const { t } = useTranslation()
@@ -369,7 +371,11 @@ export const MobileMarketActions = ({
       )}
 
       {showVerificationCard && verificationCardState && (
-        <LenderKycMobileCard state={verificationCardState} placement="sticky" />
+        <LenderKycMobileCard
+          state={verificationCardState}
+          placement="sticky"
+          verifiedOnly={verifiedOnly}
+        />
       )}
 
       {showActionsCard && (

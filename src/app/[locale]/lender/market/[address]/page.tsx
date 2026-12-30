@@ -782,6 +782,7 @@ export default function LenderMarketDetails({
             setIsMobileWithdrawalOpen={setIsMobileWithdrawalOpen}
             isMLAOpen={isMobileMLAOpen}
             setIsMLAOpen={setIsMobileMLAOpen}
+            verifiedOnly={verifiedOnly}
             verificationAction={verificationAction}
           />
         )}
@@ -813,6 +814,7 @@ export default function LenderMarketDetails({
             setIsMobileWithdrawalOpen={setIsMobileWithdrawalOpen}
             isMLAOpen={isMobileMLAOpen}
             setIsMLAOpen={setIsMobileMLAOpen}
+            verifiedOnly={verifiedOnly}
             verificationAction={verificationAction}
           />
         )}
@@ -983,6 +985,7 @@ export default function LenderMarketDetails({
               setIsMobileWithdrawalOpen={setIsMobileWithdrawalOpen}
               isMLAOpen={isMobileMLAOpen}
               setIsMLAOpen={setIsMobileMLAOpen}
+              verifiedOnly={verifiedOnly}
               verificationAction={verificationAction}
             />
           )}
