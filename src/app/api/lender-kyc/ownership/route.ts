@@ -6,7 +6,7 @@ import {
   lenderKycRepository,
 } from "@/lib/lenderKyc/server"
 
-import { LenderKycSignedInputDTO } from "../dto"
+import { LenderKycOwnershipInputDTO } from "../dto"
 import {
   lenderKycErrorResponse,
   lenderKycStorageUnavailable,
@@ -16,7 +16,7 @@ import {
 
 export const POST = withNoStore(async (request: NextRequest) => {
   if (!isLenderKycStorageConfigured()) return lenderKycStorageUnavailable()
-  const parsed = await parseLenderKycBody(request, LenderKycSignedInputDTO)
+  const parsed = await parseLenderKycBody(request, LenderKycOwnershipInputDTO)
   if ("response" in parsed) return parsed.response
   try {
     return NextResponse.json(

@@ -85,8 +85,11 @@ export const lenderKycApi = {
     })
   },
 
-  confirmOwnership(payload: LenderKycSignedPayload) {
-    return postJson<LenderKycSavedProfile>("/ownership", payload)
+  confirmOwnership(payload: LenderKycSignedPayload, acceptsTerms: boolean) {
+    return postJson<LenderKycSavedProfile>("/ownership", {
+      ...payload,
+      acceptsTerms,
+    })
   },
 
   listOpsRows(chainId: number, token: string) {

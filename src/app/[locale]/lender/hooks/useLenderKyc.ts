@@ -17,6 +17,7 @@ import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 import { useWagmiHydrated } from "@/hooks/useWagmiHydrated"
 import {
   isLenderKycNonceConsumed,
+  LenderKycApiError,
   lenderKycApi,
 } from "@/lib/lenderKyc/apiClient"
 import {
@@ -136,7 +137,10 @@ type SignLenderKycInput = {
       kind: Extract<LenderKycMessageKind, "details">
       details: LenderKycDetails
     }
-  | { kind: Extract<LenderKycMessageKind, "ownership"> }
+  | {
+      kind: Extract<LenderKycMessageKind, "ownership">
+      acceptsTerms: boolean
+    }
 )
 
 export type SignLenderKycResult =
@@ -232,12 +236,14 @@ export const useSignLenderKyc = () => {
 
       const address = input.address.toLowerCase()
       const details = input.kind === "details" ? input.details : undefined
+      const acceptsTerms = input.kind === "details" || input.acceptsTerms
       const detailsKey = details
         ? JSON.stringify(normalizeLenderKycDetails(details))
         : ""
       const matchesAttempt = (context?: PendingContext) =>
         context?.kind === input.kind &&
         context?.detailsKey === detailsKey &&
+        (context?.acceptsTerms ?? true) === acceptsTerms &&
         typeof context?.nonce === "string" &&
         typeof context?.secret === "string" &&
         !!parsePendingTerms(context)
@@ -282,6 +288,7 @@ export const useSignLenderKyc = () => {
             secret,
             kind: input.kind,
             detailsKey,
+            acceptsTerms,
             termsVersion: terms.version,
             termsHash: terms.plaintextSha256,
           },
@@ -296,6 +303,7 @@ export const useSignLenderKyc = () => {
               timeSigned: time,
               terms: parsePendingTerms(context) ?? terms,
               details,
+              acceptsTerms,
             }),
         })
         const signedNonce = String(signed.context?.nonce ?? nonce)
@@ -330,7 +338,10 @@ export const useSignLenderKyc = () => {
                 }
               : {
                   kind: "ownership",
-                  profile: await lenderKycApi.confirmOwnership(payload),
+                  profile: await lenderKycApi.confirmOwnership(
+                    payload,
+                    acceptsTerms,
+                  ),
                 }
           safeSigning.markCompleted(signed.pendingSafeMessageId)
           safeSigning
@@ -354,7 +365,8 @@ export const useSignLenderKyc = () => {
 
       return attempt(true)
     },
-    onSuccess: (_result, input) => {
+    onSettled: (_result, error, input) => {
+      if (error && !(error instanceof LenderKycApiError)) return
       queryClient.invalidateQueries({
         queryKey: QueryKeys.LenderKyc.GET_WALLET_STATUS(
           input.chainId,

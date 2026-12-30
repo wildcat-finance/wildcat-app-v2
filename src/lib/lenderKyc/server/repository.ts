@@ -66,13 +66,15 @@ export type LenderKycStoredSignature = {
   createdAt: Date
 }
 
+const CONFLICT_MESSAGES = {
+  nonceConsumed: "Nonce already used",
+  noSavedProfile: "No saved record for this wallet",
+  termsNotAccepted: "This wallet has not accepted these terms",
+}
+
 export class LenderKycConflictError extends Error {
-  constructor(readonly reason: "nonceConsumed" | "noSavedProfile") {
-    super(
-      reason === "nonceConsumed"
-        ? "Nonce already used"
-        : "No saved record for this wallet",
-    )
+  constructor(readonly reason: keyof typeof CONFLICT_MESSAGES) {
+    super(CONFLICT_MESSAGES[reason])
   }
 }
 
@@ -107,7 +109,10 @@ export type LenderKycRepository = {
     signed: LenderKycSignedRecord,
     details: LenderKycDetails,
   ): Promise<LenderKycDetailsResult>
-  recordOwnership(signed: LenderKycSignedRecord): Promise<LenderKycSavedProfile>
+  recordOwnership(
+    signed: LenderKycSignedRecord,
+    acceptsTerms: boolean,
+  ): Promise<LenderKycSavedProfile>
   listWalletRows(chainId: number): Promise<LenderKycWalletRow[]>
 }
 
@@ -413,8 +418,9 @@ export const createPrismaLenderKycRepository = (
     })
   },
 
-  async recordOwnership(signed) {
+  async recordOwnership(signed, acceptsTerms) {
     return database.$transaction(async (tx) => {
+      await lockWallet(tx, signed.address, signed.chainId)
       const now = new Date()
       const revision = await findVisibleRevision(
         tx,
@@ -422,6 +428,16 @@ export const createPrismaLenderKycRepository = (
         signed.chainId,
       )
       if (!revision) throw new LenderKycConflictError("noSavedProfile")
+      if (!acceptsTerms) {
+        const latest = await tx.lenderKycSignature.findFirst({
+          where: { address: signed.address, chainId: signed.chainId },
+          orderBy: { createdAt: "desc" },
+          select: { termsId: true },
+        })
+        if (latest?.termsId !== signed.termsId) {
+          throw new LenderKycConflictError("termsNotAccepted")
+        }
+      }
       const profile = toProfile(revision)
       await burnNonce(tx, signed.nonce, now)
       await createSignature(tx, signed, "unchanged", now)

@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import {
   isLenderKycTermsOutdated,
   SignLenderKycResult,
+  useLenderKycWalletStatus,
   usePendingSafeLenderKycDetails,
   useSignLenderKyc,
 } from "@/app/[locale]/lender/hooks/useLenderKyc"
@@ -49,6 +50,7 @@ export const useLenderKycDialogState = ({
   address: string | undefined
   chainId: number
 }) => {
+  const { data: walletStatus } = useLenderKycWalletStatus(address, chainId)
   const signMutation = useSignLenderKyc()
   const queryClient = useQueryClient()
   // Through the shared query cache, so the sidebar dot and the dialog's
@@ -182,6 +184,7 @@ export const useLenderKycDialogState = ({
 
   const isLoading = !isReady
   const isSigning = signMutation.isPending || isCheckingStatus
+  const hasUpdatedTerms = isLenderKycTermsOutdated(walletStatus)
   const isReturningLocked = mode === "returning" && !verifiedDetails
   const isDirty =
     !!verifiedDetails && !areLenderKycDetailsEqual(details, verifiedDetails)
@@ -294,6 +297,7 @@ export const useLenderKycDialogState = ({
         isReturningLocked
           ? {
               kind: "ownership",
+              acceptsTerms: hasUpdatedTerms,
               address,
               chainId,
               isStillRelevant,
@@ -338,6 +342,7 @@ export const useLenderKycDialogState = ({
     verifiedDetails,
     signMutation,
     isReturningLocked,
+    hasUpdatedTerms,
     chainId,
     details,
     applySignResult,

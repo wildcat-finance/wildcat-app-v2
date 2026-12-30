@@ -52,6 +52,10 @@ export const LenderKycSignedInputDTO = z.object({
     .max(8192),
 })
 
+export const LenderKycOwnershipInputDTO = LenderKycSignedInputDTO.extend({
+  acceptsTerms: z.boolean().default(true),
+})
+
 export const LenderKycDetailsInputDTO = LenderKycSignedInputDTO.extend({
   details: z.object({
     fullName: TextFieldDTO,
