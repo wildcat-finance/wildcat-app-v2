@@ -10,19 +10,32 @@ import { lenderKycApi } from "@/lib/lenderKyc/apiClient"
 
 import { useLenderKycDialogState } from "./useLenderKycDialogState"
 
+const chainId = 11155111
+const mockSignMessage = jest.fn(async () => ({
+  signature: "0x01",
+  timeSigned: Date.now(),
+}))
+
 jest.mock("viem", () => jest.requireActual("ethers").utils)
 jest.mock("wagmi", () => ({}))
 jest.mock("@/hooks/useSelectedNetwork", () => ({}))
 jest.mock("@/hooks/useWagmiHydrated", () => ({}))
 jest.mock("@/hooks/useNetworkGate", () => ({}))
 jest.mock("@/hooks/useCurrentNetwork", () => ({}))
-jest.mock("@/hooks/useEthersSigner", () => ({ useEthersSigner: () => null }))
+jest.mock("@/hooks/useEthersSigner", () => ({
+  useEthersSigner: () => ({ chainId }),
+}))
 jest.mock("@/hooks/useSafeMessageSigning", () => ({
-  useSafeMessageSigning: () => ({ safeConnected: false }),
+  useSafeMessageSigning: () => ({
+    safeConnected: false,
+    getPendingForFlow: () => [],
+    signMessage: mockSignMessage,
+    markSubmitting: jest.fn(),
+    markCompleted: jest.fn(),
+  }),
 }))
 
 const address = "0x0000000000000000000000000000000000000001"
-const chainId = 11155111
 const statusKey = QueryKeys.LenderKyc.GET_WALLET_STATUS(chainId, address)
 const terms = {
   version: "v1",
@@ -56,6 +69,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   queries.clear()
+  mockSignMessage.mockClear()
   jest.restoreAllMocks()
 })
 
@@ -87,6 +101,7 @@ it("continues without writing another signature until the lender edits", async (
   expect(issue).not.toHaveBeenCalled()
   expect(submit).not.toHaveBeenCalled()
   expect(confirm).not.toHaveBeenCalled()
+  expect(mockSignMessage).not.toHaveBeenCalled()
 
   act(() => {
     result.current.startEditing()
@@ -95,6 +110,55 @@ it("continues without writing another signature until the lender edits", async (
   expect(result.current.canContinue).toBe(false)
   expect(result.current.canSign).toBe(true)
 })
+
+it.each([
+  { currentTerms: terms, acceptsTerms: false },
+  { currentTerms: updated, acceptsTerms: true },
+])(
+  "requires ownership to load saved details with $currentTerms.version",
+  async ({ currentTerms, acceptsTerms }) => {
+    jest.mocked(lenderKycApi.getWalletStatus).mockResolvedValue({
+      ...signed,
+      hasSavedRecord: true,
+      currentTerms,
+    })
+    jest.mocked(lenderKycApi.getCurrentTerms).mockResolvedValue({
+      ...currentTerms,
+      plaintext: "Current terms",
+    })
+    jest.spyOn(lenderKycApi, "issueNonce").mockResolvedValue({
+      nonce: "test-nonce",
+      secret: "test-secret",
+      issuedAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      terms: currentTerms,
+    })
+    const profile = {
+      details: {
+        fullName: "Jane Doe",
+        email: "",
+        companyName: "",
+        lenderTypes: [],
+      },
+      savedAt: new Date().toISOString(),
+    }
+    const confirm = jest
+      .spyOn(lenderKycApi, "confirmOwnership")
+      .mockResolvedValue(profile)
+    const result = await openDialog()
+    expect(result.current.isReturningLocked).toBe(true)
+    expect(result.current.canContinue).toBe(false)
+    expect(result.current.canSign).toBe(true)
+    await act(async () => result.current.sign())
+    expect(mockSignMessage).toHaveBeenCalledTimes(1)
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ address, chainId }),
+      acceptsTerms,
+    )
+    expect(result.current.details).toEqual(profile.details)
+    expect(result.current.canContinue).toBe(true)
+  },
+)
 
 it("checks the current version on open even with a fresh cached acceptance", async () => {
   queries.setQueryData(statusKey, signed)

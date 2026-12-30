@@ -15,6 +15,32 @@ const base = {
 }
 
 describe("buildLenderKycMessage", () => {
+  it("confirms ownership alone for previously accepted terms", () => {
+    const message = buildLenderKycMessage({
+      ...base,
+      kind: "ownership",
+      acceptsTerms: false,
+    })
+    expect(message.split("\n\n")[1]).toBe(
+      "I confirm that I control this wallet.",
+    )
+    expect(message).toContain(`Terms version: ${terms.version}`)
+    expect(message).toContain(`Terms hash: ${terms.plaintextSha256}`)
+  })
+
+  it("keeps the original acceptance statement for updated terms and older clients", () => {
+    const legacy = buildLenderKycMessage({ ...base, kind: "ownership" })
+    const updated = buildLenderKycMessage({
+      ...base,
+      kind: "ownership",
+      acceptsTerms: true,
+    })
+    expect(updated).toBe(legacy)
+    expect(updated.split("\n\n")[1]).toBe(
+      "I confirm that I control this wallet. I accept the Wildcat Verification Terms named below and agree to be forwarded to SOMA.finance.",
+    )
+  })
+
   it("pins the terms version and the SHA-256 of their text", () => {
     const message = buildLenderKycMessage({ ...base, kind: "ownership" })
     expect(message).toContain(`Terms version: ${terms.version}`)
@@ -35,6 +61,7 @@ describe("buildLenderKycMessage", () => {
     const message = buildLenderKycMessage({
       ...base,
       kind: "details",
+      acceptsTerms: false,
       details: {
         fullName: "Jane Doe",
         email: "",
@@ -42,6 +69,7 @@ describe("buildLenderKycMessage", () => {
         lenderTypes: [],
       },
     })
+    expect(message).toContain("I accept the Wildcat Verification Terms")
     expect(message).toContain("Full name: Jane Doe")
     expect(message).toContain("Email: Not provided")
     expect(message.indexOf("Full name:")).toBeLessThan(

@@ -8,7 +8,10 @@ import { createHash, randomBytes } from "node:crypto"
 
 import { PrismaClient } from "@prisma-ops/client"
 
-import { createPrismaLenderKycRepository } from "./repository"
+import {
+  createPrismaLenderKycRepository,
+  LenderKycSignedRecord,
+} from "./repository"
 
 const databaseUrl = process.env.LENDER_KYC_TEST_DATABASE_URL
 const describeWithDatabase = databaseUrl ? describe : describe.skip
@@ -28,7 +31,9 @@ describeWithDatabase("lender KYC terms against Postgres", () => {
   )}`
   let originalCurrentId: number
 
-  const signDetails = async (fullName: string) => {
+  const issueSignature = async (
+    messageKind: LenderKycSignedRecord["messageKind"],
+  ) => {
     const nonce = await repository.issueNonce({
       address,
       chainId,
@@ -36,22 +41,30 @@ describeWithDatabase("lender KYC terms against Postgres", () => {
       expiresAt: new Date(Date.now() + 60_000),
       termsId: (await repository.getCurrentTerms()).id,
     })
-    await repository.recordSignedDetails(
-      {
-        messageKind: "details",
-        chainId,
-        address,
-        signer: address,
-        signatureKind: "ECDSA",
-        blockNumber: null,
-        nonce: nonce.nonce,
-        timeSigned: new Date(),
-        signature: "0x00",
-        signedMessage: "test message",
-        termsId: nonce.termsId,
-      },
-      { fullName, email: "", companyName: "", lenderTypes: [] },
-    )
+    const signed: LenderKycSignedRecord = {
+      messageKind,
+      chainId,
+      address,
+      signer: address,
+      signatureKind: "ECDSA",
+      blockNumber: null,
+      nonce: nonce.nonce,
+      timeSigned: new Date(),
+      signature: "0x00",
+      signedMessage: "test message",
+      termsId: nonce.termsId,
+    }
+    return { nonce, signed }
+  }
+
+  const signDetails = async (fullName: string) => {
+    const { nonce, signed } = await issueSignature("details")
+    await repository.recordSignedDetails(signed, {
+      fullName,
+      email: "",
+      companyName: "",
+      lenderTypes: [],
+    })
     return nonce
   }
 
@@ -95,7 +108,19 @@ describeWithDatabase("lender KYC terms against Postgres", () => {
     )
   })
 
-  it("reports the accepted terms and flags a newer version", async () => {
+  it("loads a saved profile with ownership alone while the terms are current", async () => {
+    await signDetails("Jane Doe")
+    const { signed } = await issueSignature("ownership")
+    const profile = await repository.recordOwnership(signed, false)
+    expect(profile.details.fullName).toBe("Jane Doe")
+    expect(await repository.findSignatureByNonce(signed.nonce)).toMatchObject({
+      messageKind: "ownership",
+      outcome: "unchanged",
+    })
+  })
+
+  it("requires acceptance before loading a saved profile under newer terms", async () => {
+    await signDetails("Jane Doe")
     const before = await repository.getWalletStatus(address, chainId)
     expect(before.hasSigned).toBe(true)
     expect(before.acceptedTerms?.version).toBe(before.currentTerms.version)
@@ -126,7 +151,17 @@ describeWithDatabase("lender KYC terms against Postgres", () => {
       plaintext,
     })
 
-    await signDetails("Jane Doe Updated")
+    const { signed } = await issueSignature("ownership")
+    await expect(
+      repository.recordOwnership(signed, false),
+    ).rejects.toMatchObject({
+      reason: "termsNotAccepted",
+    })
+    expect(await repository.findSignatureByNonce(signed.nonce)).toBeUndefined()
+    expect((await repository.findNonce(signed.nonce))?.usedAt).toBeNull()
+    const acceptance = await issueSignature("ownership")
+    const profile = await repository.recordOwnership(acceptance.signed, true)
+    expect(profile.details.fullName).toBe("Jane Doe")
     const resigned = await repository.getWalletStatus(address, chainId)
     expect(resigned.acceptedTerms?.version).toBe(testVersion)
     expect(
