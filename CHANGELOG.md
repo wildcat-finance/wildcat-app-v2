@@ -1,5 +1,29 @@
 # Changelog
 
+## [2.27.0](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.26.0...v2.27.0) (2026-12-30)
+
+
+### Features
+
+* **lender-kyc:** show the get verified banner on mobile explore ([ebc3e93](https://github.com/wildcat-finance/wildcat-app-v2/commit/ebc3e938b9cc6d1e4af6200626c7e8c0ae353fdf))
+* **lender-kyc:** skip the second signature for lenders who signed without details ([ec795cd](https://github.com/wildcat-finance/wildcat-app-v2/commit/ec795cd522ca84c9f170121a00bd97ec321cc9f0))
+* **lender-kyc:** tell lenders to connect the same wallet at SOMA.finance ([1e0da56](https://github.com/wildcat-finance/wildcat-app-v2/commit/1e0da56d507a20d9d5addbeff93f177d8b484783))
+* **lender:** add the verified only switch to top markets on mobile ([c27b8aa](https://github.com/wildcat-finance/wildcat-app-v2/commit/c27b8aa01768f5d38faae537011c1cdbaa361ad2))
+* publish lender verification terms v1 ([4a44206](https://github.com/wildcat-finance/wildcat-app-v2/commit/4a4420669a83facc13cbc4a498f1b143c8640ecd))
+
+
+### Bug Fixes
+
+* **lender-kyc:** align verified only wording on the market page ([91c9d80](https://github.com/wildcat-finance/wildcat-app-v2/commit/91c9d80934da6d7759bfac082e96c0e940f45617))
+* **lender-kyc:** combine returning wallet confirmation and SOMA handoff ([57324f6](https://github.com/wildcat-finance/wildcat-app-v2/commit/57324f639487adc1fd7864ed93fc9c5502daa4dd))
+* **lender-kyc:** recheck current terms before skipping a signature ([8e751fb](https://github.com/wildcat-finance/wildcat-app-v2/commit/8e751fb57e2237c740cd545df75dac743de98087))
+* **lender-kyc:** recheck current terms before skipping a signature ([2be4467](https://github.com/wildcat-finance/wildcat-app-v2/commit/2be4467b212a677fea1a7443cd355021ce650068))
+* **lender-kyc:** shorten and correct the verification copy ([d51a48a](https://github.com/wildcat-finance/wildcat-app-v2/commit/d51a48a07dbfe07068ae941c2f04cfcd1ef4bfc7))
+* **lender-kyc:** show the time in the last saved line ([9afd928](https://github.com/wildcat-finance/wildcat-app-v2/commit/9afd92812d4c427acec4cf60f57651b890d71620))
+* **lender-kyc:** show verified-only market copy on mobile ([6ce918d](https://github.com/wildcat-finance/wildcat-app-v2/commit/6ce918d5c2a9b06ae5c0c83d1f459f0b2f41aca5))
+* **lender-kyc:** word the return visit signature as wallet confirmation ([d7bf4cd](https://github.com/wildcat-finance/wildcat-app-v2/commit/d7bf4cd72e01a8b5cd9926af911c3ac792aea1cf))
+* **lender:** keep the action button visible in market tables on narrow windows ([62aba21](https://github.com/wildcat-finance/wildcat-app-v2/commit/62aba21864301f8fe907fc3b569d1fc0b86046f6))
+
 ## [2.26.0](https://github.com/wildcat-finance/wildcat-app-v2/compare/v2.25.2...v2.26.0) (2026-12-21)
 
 
