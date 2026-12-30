@@ -1918,6 +1918,7 @@
         "glossary": "A required percentage of market funds that must remain liquid and unavailable for borrowing."
       },
       "minDeposit": {
+        "aboveCapacity": "Can't exceed maximum borrowing capacity",
         "label": "Minimum Deposit",
         "explainer": "Optional parameter: default value 0.",
         "placeholder": "0",
