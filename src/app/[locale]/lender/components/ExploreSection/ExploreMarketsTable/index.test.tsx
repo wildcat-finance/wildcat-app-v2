@@ -18,6 +18,10 @@ import { MarketOnboardingMode } from "@/utils/marketOnboarding"
 
 import { ExploreMarketsTable } from "."
 
+jest.mock("@/hooks/useVerifiedOnlyMarkets", () => ({
+  useMarketKyc: () => () => ({ usesKyc: false, verifiedOnly: false }),
+  useVerifiedOnlyMarkets: () => () => false,
+}))
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
@@ -31,6 +35,15 @@ jest.mock("viem", () => ({
 }))
 jest.mock("@/app/[locale]/lender/context", () => ({
   useLenderMarketsContext: jest.fn(),
+}))
+jest.mock("@/providers/lenderVerificationContext", () => ({
+  useLenderVerificationStatus: () => undefined,
+}))
+jest.mock("@/components/VerifiedOnly", () => ({
+  isVerificationAction: () => false,
+  VerificationActionButton: () => null,
+  VerifiedOnlyChip: () => null,
+  VerifiedOnlySwitch: () => null,
 }))
 jest.mock("@/hooks/destinations/useDestinations", () => ({
   useDestinations: jest.fn(),

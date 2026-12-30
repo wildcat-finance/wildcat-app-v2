@@ -48,10 +48,23 @@ export const CtaAreaStyle = {
   display: "flex",
   flexDirection: "column",
   margin: "auto 4px 0",
-  paddingTop: "16px",
+}
+
+export const VerifiedOnlyTabStyle = {
+  height: "40px",
+  display: "flex",
+  alignItems: "flex-start",
+  justifyContent: "center",
+  gap: "3px",
+  marginBottom: "-24px",
+  padding: "2px 4px 0 2px",
+  border: `1px solid ${COLORS.hawkesBlue}`,
+  borderRadius: "8px",
+  "& svg": { marginTop: "1px" },
 }
 
 export const MarketContainerStyle = {
+  position: "relative",
   width: "100%",
   boxSizing: "border-box",
   display: "flex",
@@ -66,6 +79,17 @@ export const MarketContainerStyle = {
   color: COLORS.white,
   textDecoration: "none",
   cursor: "pointer",
+}
+
+export const VerificationCtaStyle = {
+  border: "none",
+  font: "inherit",
+  textAlign: "left",
+}
+
+export const VerificationPendingCtaStyle = {
+  backgroundColor: COLORS.athensGrey,
+  cursor: "default",
 }
 
 export const SupplyProgressTrackStyle = {

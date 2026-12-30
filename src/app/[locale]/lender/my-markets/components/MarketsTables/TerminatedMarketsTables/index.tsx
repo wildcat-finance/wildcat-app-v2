@@ -29,7 +29,10 @@ import { MarketsTableAccordion } from "@/components/MarketsTableAccordion"
 import { MobileMarketList } from "@/components/Mobile/MobileMarketList"
 import { TablePagination } from "@/components/TablePagination"
 import { TotalDebtHeader } from "@/components/TotalDebtHeader"
+import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
+import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { isDestinationsUnconfirmed } from "@/lib/destinations/freshness"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
@@ -84,6 +87,7 @@ export const TerminatedMarketsTables = ({
   isLoading,
   destinations,
   composableOnly,
+  verifiedOnly,
   filters,
   mobileHeader,
 }: TerminatedMarketsTableProps) => {
@@ -91,11 +95,18 @@ export const TerminatedMarketsTables = ({
   const { t } = useTranslation()
   const { markets: destinationsByMarket } = destinations
   const {
+    marketAccounts: allMarketAccounts,
     defaults: { isDefaulted, defaultedMarketsOfBorrower },
     hasPosition,
     getLoan,
     hasUnavailableWrappedPositions,
   } = useLenderMarketsContext()
+  const { targetChainId } = useCurrentNetwork()
+  const marketList = React.useMemo(
+    () => allMarketAccounts.map((account) => account.market),
+    [allMarketAccounts],
+  )
+  const isVerifiedOnly = useVerifiedOnlyMarkets(targetChainId, marketList)
 
   const [paginationModel, setPaginationModel] = React.useState({
     pageSize: 50,
@@ -113,6 +124,7 @@ export const TerminatedMarketsTables = ({
     nameFilter,
     withdrawalCycleFilter,
     composableOnly,
+    verifiedOnly,
   ])
 
   const rows: GridRowsProp<TerminatedMarketsTableModel> = marketAccounts.map(
@@ -157,6 +169,7 @@ export const TerminatedMarketsTables = ({
         destinationsCount:
           destinationsByMarket[address.toLowerCase()]?.length ?? 0,
         marketTokenSymbol: marketToken.symbol,
+        verifiedOnly: isVerifiedOnly(market),
       }
     },
   )
@@ -243,8 +256,14 @@ export const TerminatedMarketsTables = ({
       sortComparator: statusComparator,
       renderCell: (params) => (
         <Box sx={{ ...LinkCell, justifyContent: "flex-start" }}>
-          <Box width="120px">
+          <Box
+            display="flex"
+            flexDirection="column"
+            alignItems="flex-start"
+            gap="4px"
+          >
             <MarketStatusChip status={params.value} />
+            {params.row.verifiedOnly && <VerifiedOnlyChip />}
           </Box>
         </Box>
       ),
@@ -380,6 +399,7 @@ export const TerminatedMarketsTables = ({
           statusFilter,
           withdrawalCycleFilter?.map((cycle) => cycle.id),
           composableOnly,
+          verifiedOnly,
         ])}
         emptyState={
           composableUnavailable ? (
@@ -419,6 +439,7 @@ export const TerminatedMarketsTables = ({
           assetFilter={filters.assetFilter}
           statusFilter={filters.statusFilter}
           composableFilter={composableOnly}
+          verifiedFilter={verifiedOnly}
           showNoFilteredMarkets
           noMarketsTitle={t("dashboard.markets.noMarkets.closed.title")}
           noMarketsSubtitle={t("dashboard.markets.noMarkets.closed.subtitle")}

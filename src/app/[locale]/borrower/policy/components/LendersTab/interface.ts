@@ -16,7 +16,8 @@ export type LendersItem = {
 
 export type LendersTabProps = {
   policyName?: string
-  isLoading: boolean
+  canEdit: boolean
+  selfOnboard: boolean
   policy?: HooksInstance
   controller?: MarketController
 }

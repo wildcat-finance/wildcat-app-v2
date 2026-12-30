@@ -1,6 +1,14 @@
-import { RoleProvider } from "@wildcatfi/wildcat-sdk"
+import {
+  Market,
+  MarketVersion,
+  RoleProvider,
+  SupportedChainId,
+} from "@wildcatfi/wildcat-sdk"
 
-import { hasActivePullRoleProvider } from "./marketCapabilities"
+import {
+  classifyMarketKyc,
+  hasActivePullRoleProvider,
+} from "./marketCapabilities"
 
 /**
  * Fixtures are copied verbatim from the Sepolia subgraph. `borrowerFromSubgraph`
@@ -84,5 +92,66 @@ describe("hasActivePullRoleProvider", () => {
     // whether the borrower entry is enumerated depends on the data source.
     expect(hasActivePullRoleProvider([openAccessFromSubgraph])).toBe(true)
     expect(hasActivePullRoleProvider([borrowerFromSubgraph])).toBe(false)
+  })
+})
+
+describe("classifyMarketKyc", () => {
+  const kyc = {
+    ...openAccessFromSubgraph,
+    providerAddress: "0x7ac8928a8584AA34FE3376DCfB9DA640c5A15187",
+    timeToLive: 0,
+  }
+  const policies = new Map([[kyc.providerAddress.toLowerCase(), true]])
+  const market = (
+    roleProviders: RoleProvider[],
+    depositRequiresAccess = true,
+  ) =>
+    ({
+      chainId: SupportedChainId.Sepolia,
+      version: MarketVersion.V2,
+      hooksConfig: { flags: { useOnDeposit: true }, depositRequiresAccess },
+      hooksInstance: { roleProviders },
+    }) as unknown as Market
+
+  it.each([borrowerFromSubgraph, borrowerFromLens])(
+    "keeps the KYC prompt but withholds the badge until removal (pull index $pullProviderIndex)",
+    (borrower) => {
+      expect(classifyMarketKyc(market([kyc, borrower]), policies)).toEqual({
+        usesKyc: true,
+        verifiedOnly: false,
+      })
+      const revoked = { ...borrower, isApproved: false }
+      expect(classifyMarketKyc(market([kyc, revoked]), policies)).toEqual({
+        usesKyc: true,
+        verifiedOnly: true,
+      })
+    },
+  )
+
+  it("requires every active deposit route to enforce verification", () => {
+    const other = { ...openAccessFromSubgraph, pullProviderIndex: 1 }
+    const mixed = market([kyc, other])
+    const address = other.providerAddress
+    expect(
+      classifyMarketKyc(mixed, new Map([...policies, [address, true]])),
+    ).toEqual({
+      usesKyc: true,
+      verifiedOnly: true,
+    })
+    ;[false, null].forEach((result) => {
+      expect(
+        classifyMarketKyc(mixed, new Map([...policies, [address, result]])),
+      ).toEqual({
+        usesKyc: false,
+        verifiedOnly: false,
+      })
+    })
+    expect(classifyMarketKyc(mixed, policies).verifiedOnly).toBe(false)
+    expect(classifyMarketKyc(market([kyc], false), policies).verifiedOnly).toBe(
+      false,
+    )
+    expect(
+      classifyMarketKyc(market([borrowerFromLens]), policies).verifiedOnly,
+    ).toBe(false)
   })
 })

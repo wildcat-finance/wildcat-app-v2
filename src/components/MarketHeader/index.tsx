@@ -23,8 +23,10 @@ import {
 } from "@/components/BorrowerProfileChip"
 import { MarketCycleChip } from "@/components/MarketCycleChip"
 import { MobileMoreButton } from "@/components/Mobile/MobileMoreButton"
+import { VerifiedOnlyChip } from "@/components/VerifiedOnly"
 import { useDefaultedMarkets } from "@/hooks/useDefaultedMarkets"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
 import { lh, pxToRem } from "@/theme/units"
@@ -52,6 +54,9 @@ export const MarketHeader = ({
   const { t } = useTranslation()
   const theme = useTheme()
   const isMobile = useMobileResolution()
+
+  const verifiedMarkets = React.useMemo(() => [market], [market])
+  const isVerifiedOnly = useVerifiedOnlyMarkets(market.chainId, verifiedMarkets)
 
   const [remainingTime, setRemainingTime] = React.useState<string>("")
 
@@ -104,6 +109,7 @@ export const MarketHeader = ({
     !!marketStatus && Boolean(remainingTime) && !market.isClosed
 
   const isBorrowerView = variant === "borrower"
+  const showVerifiedOnlyChip = isVerifiedOnly(market)
   const penaltyDays = Math.floor(marketStatus?.penaltyPeriod ?? 0)
   const isOpenTerm = getMarketTypeChip(market).kind !== HooksKind.FixedTerm
   const baseApr = (market.annualInterestBips / 100).toFixed(2)
@@ -196,7 +202,9 @@ export const MarketHeader = ({
           <Box
             sx={{
               display: "flex",
-              gap: "8px",
+              flexWrap: "wrap",
+              columnGap: "8px",
+              rowGap: "6px",
               alignItems: "center",
               marginTop: "2px",
             }}
@@ -263,6 +271,53 @@ export const MarketHeader = ({
                 )}
               </Box>
             </Link>
+
+            <Box
+              sx={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                rowGap: "6px",
+                flexBasis: "100%",
+                paddingLeft: "4px",
+              }}
+            >
+              <Typography variant="mobText3">
+                {isOpenTerm
+                  ? t("marketHeader.openTerm")
+                  : t("marketHeader.fixedTerm")}
+              </Typography>
+              <Typography
+                variant="text3"
+                sx={{ fontSize: "13px", lineHeight: "20px" }}
+              >
+                ・
+              </Typography>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "2px",
+                  paddingRight: "6px",
+                }}
+              >
+                <Typography variant="mobText3">
+                  {t("marketHeader.baseApr")}
+                </Typography>
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    padding: "0 6px",
+                    borderRadius: "12px",
+                    bgcolor: COLORS.athensGrey,
+                  }}
+                >
+                  <Typography variant="mobText3">{baseApr}%</Typography>
+                </Box>
+              </Box>
+              {showVerifiedOnlyChip && <VerifiedOnlyChip size="mobile" />}
+            </Box>
           </Box>
         </Box>
 
@@ -461,6 +516,8 @@ export const MarketHeader = ({
               <Typography variant="text2">{baseApr}%</Typography>
             </Box>
           </Box>
+
+          {showVerifiedOnlyChip && <VerifiedOnlyChip size="medium" />}
         </Box>
       </Box>
     </Box>

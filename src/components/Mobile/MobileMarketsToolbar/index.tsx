@@ -8,6 +8,7 @@ export type MobileMarketsToolbarProps = {
   variant?: "page" | "embedded"
   left?: ReactNode
   right?: ReactNode
+  bottom?: ReactNode
 }
 
 const VARIANT_SX = {
@@ -32,6 +33,7 @@ export const MobileMarketsToolbar = ({
   variant = "page",
   left,
   right,
+  bottom,
 }: MobileMarketsToolbarProps) => (
   <Box
     sx={{
@@ -50,5 +52,7 @@ export const MobileMarketsToolbar = ({
         {right}
       </Box>
     )}
+
+    {bottom && <Box sx={{ width: "100%" }}>{bottom}</Box>}
   </Box>
 )

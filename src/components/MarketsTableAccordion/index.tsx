@@ -29,6 +29,7 @@ export const MarketsTableAccordion = ({
   statusFilter,
   nameFilter,
   composableFilter = false,
+  verifiedFilter = false,
 
   minContentWidth,
 
@@ -40,7 +41,8 @@ export const MarketsTableAccordion = ({
     assetFilter?.length === 0 &&
     statusFilter?.length === 0 &&
     nameFilter === "" &&
-    !composableFilter
+    !composableFilter &&
+    !verifiedFilter
 
   const { t } = useTranslation()
 
@@ -97,6 +99,8 @@ export const MarketsTableAccordion = ({
             {t("dashboard.markets.noMarkets.filter.beginning")} {type}{" "}
             {composableFilter &&
               t("dashboard.markets.noMarkets.filter.composable")}{" "}
+            {verifiedFilter &&
+              t("dashboard.markets.noMarkets.filter.verifiedOnly")}{" "}
             {statusFilter?.length !== 0 &&
               statusFilter?.map((status) => ` ${status.toLowerCase()}`)}{" "}
             {nameFilter === "" ? "" : nameFilter}{" "}

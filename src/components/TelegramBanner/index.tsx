@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation"
 import { useTranslation } from "react-i18next"
 
 import TelegramSendIcon from "@/assets/icons/telegramSend_icon.svg"
-import BannerBg from "@/assets/pictures/telegramPillBanner_bg.svg"
+import BannerBg from "@/assets/pictures/telegramPillBanner_bg.svg?url"
 import { EXTERNAL_LINKS } from "@/constants/external-links"
 import { ROUTES } from "@/routes"
 import { COLORS } from "@/theme/colors"
@@ -17,8 +17,13 @@ import { isServiceAgreementPath } from "@/utils/serviceAgreementParty"
 const STORAGE_KEY = "tg_banner_first_visit"
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
 
-export const TelegramBanner = () => {
+export const TelegramBanner = ({
+  placement = "sidebar",
+}: {
+  placement?: "sidebar" | "menu"
+}) => {
   const { t } = useTranslation()
+  const isMenu = placement === "menu"
   const pathname = usePathname()
 
   const [visible, setVisible] = useState(false)
@@ -51,10 +56,11 @@ export const TelegramBanner = () => {
   }, [])
 
   const hideBanner =
-    !visible ||
-    pathname.includes(ROUTES.lender.market) ||
-    pathname.includes(ROUTES.borrower.market) ||
-    isServiceAgreementPath(pathname)
+    !isMenu &&
+    (!visible ||
+      pathname.includes(ROUTES.lender.market) ||
+      pathname.includes(ROUTES.borrower.market) ||
+      isServiceAgreementPath(pathname))
 
   if (hideBanner) return null
 
@@ -64,7 +70,7 @@ export const TelegramBanner = () => {
       aria-label={t("telegramBanner.compact")}
       sx={{
         mx: "auto",
-        width: "232px",
+        width: isMenu ? "100%" : "232px",
       }}
     >
       <Box
@@ -91,21 +97,25 @@ export const TelegramBanner = () => {
           "&:hover .TelegramBanner-action": { bgcolor: COLORS.white03 },
         }}
       >
-        <BannerBg
+        <Box
+          component="img"
+          src={BannerBg.src}
+          alt=""
           aria-hidden="true"
-          style={{
+          sx={{
             position: "absolute",
             left: "-124px",
             top: "-460px",
             width: "755px",
             height: "646px",
+            maxWidth: "none",
             zIndex: -1,
           }}
         />
 
         <Box sx={{ display: "flex", flex: "1 0 0", minWidth: 0 }}>
           <Typography
-            variant="text4Highlighted"
+            variant={isMenu ? "mobText3SemiBold" : "text4Highlighted"}
             color={COLORS.white}
             sx={{ whiteSpace: "nowrap" }}
           >

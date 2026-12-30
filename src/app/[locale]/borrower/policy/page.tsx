@@ -1,263 +1,263 @@
 "use client"
 
-import * as React from "react"
 import { useEffect, useState } from "react"
 
-import { Box, Tab, Tabs, Typography } from "@mui/material"
+import { Box, Button, Skeleton, Typography } from "@mui/material"
+import { useQuery } from "@tanstack/react-query"
 import {
-  HooksKind,
   // eslint-disable-next-line camelcase
   SubgraphMarket_OrderBy,
   SubgraphOrderDirection,
 } from "@wildcatfi/wildcat-sdk"
 import { useSearchParams } from "next/navigation"
-import { useTranslation } from "react-i18next"
+import { getAddress, isAddress, type PublicClient, zeroAddress } from "viem"
+import { useAccount, usePublicClient } from "wagmi"
 
-import { GlossarySidebar } from "@/app/[locale]/borrower/create-market/components/GlossarySidebar"
 import { useGetBorrowerHooksDataWithSubgraph } from "@/app/[locale]/borrower/hooks/useGetBorrowerHooksData"
 import { useGetPolicy } from "@/app/[locale]/borrower/hooks/useGetPolicy"
-import { DetailsTab } from "@/app/[locale]/borrower/policy/components/DetailsTab"
-import { LendersTab } from "@/app/[locale]/borrower/policy/components/LendersTab"
-import { EditLenderFlowStatuses } from "@/app/[locale]/borrower/policy/components/LendersTab/interface"
-import { MarketsTab } from "@/app/[locale]/borrower/policy/components/MarketsTab"
-import { PolicySelect } from "@/app/[locale]/borrower/policy/components/PolicySelect"
+import { MarketRoleProviders } from "@/components/RoleProviders/MarketRoleProviders"
+import {
+  isBorrowerGrant,
+  readPolicyProviders,
+} from "@/components/RoleProviders/providerData"
+import { QueryKeys } from "@/config/query-keys"
+import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
+import { useOptionalSafeAppsSDK } from "@/hooks/useOptionalSafeAppsSDK"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
-import { CreateMarketSteps } from "@/store/slices/createMarketSidebarSlice/createMarketSidebarSlice"
 import {
   resetPolicyLendersState,
   setInitialPolicyLenders,
   setPolicyLenders,
 } from "@/store/slices/policyLendersSlice/policyLendersSlice"
 import { COLORS } from "@/theme/colors"
-import { lh, pxToRem } from "@/theme/units"
-import { pageCalcHeights } from "@/utils/constants"
 import { hasActivePullRoleProvider } from "@/utils/marketCapabilities"
 
-import { SmallFilterSelectItem } from "../../../../components/SmallFilterSelect"
+import { PolicyDetails } from "./components/DetailsTab"
+import { LendersTab } from "./components/LendersTab"
+import { EditLenderFlowStatuses } from "./components/LendersTab/interface"
+import { MarketsTab } from "./components/MarketsTab"
+import { PolicySelect } from "./components/PolicySelect"
+import { policyStyle } from "./style"
 
-const TabStyle = {
-  fontSize: pxToRem(13),
-  lineHeight: lh(20, 13),
-  fontWeight: 500,
-  height: "41px",
-  minHeight: "41px",
-  minWidth: "fit-content",
-  padding: "0 4px",
+type PolicyData = NonNullable<ReturnType<typeof useGetPolicy>["data"]>
+type Section = "Providers" | "Markets" | "Lenders"
 
-  borderColor: COLORS.athensGrey,
-}
-
-enum PolicyTabs {
-  DETAILS = "details",
-  MARKETS = "markets",
-  LENDERS = "lenders",
-}
-
-export default function PolicyPage() {
-  const { t } = useTranslation()
-  const urlParams = useSearchParams()
-  const policyAddress = urlParams.get("policy")
-
-  const { data, isLoading: isPolicyLoading } = useGetPolicy({
-    policy: policyAddress || undefined,
-    // eslint-disable-next-line camelcase
-    orderMarkets: SubgraphMarket_OrderBy.IsClosed,
-    directionMarkets: SubgraphOrderDirection.Asc,
-  })
-
-  const { data: hooksData, isLoading: isHooksDataLoading } =
-    useGetBorrowerHooksDataWithSubgraph()
-
-  const isLoading = isPolicyLoading || isHooksDataLoading
-
-  const policies = [
-    ...(hooksData?.hooksInstances.map((policy) => ({
-      id: policy.address,
-      name: policy.name || "Unnamed Policy",
-    })) ?? []),
-    ...(hooksData?.controller
-      ? [
-          {
-            id: hooksData.controller.address,
-            name: "V1 Markets",
-          },
-        ]
-      : []),
-  ]
-
-  const [selectedPolicy, setSelectedPolicy] = useState<SmallFilterSelectItem>({
-    id: "",
-    name: "",
-  })
-
-  const policyName = policies.find((policy) => policy.id === policyAddress)
-    ?.name
-
-  useEffect(() => {
-    if (policyName && policyAddress) {
-      setSelectedPolicy({
-        id: policyAddress,
-        name: policyName,
-      })
-    }
-  }, [data, policyName, policyAddress])
-
-  const accessControl = hasActivePullRoleProvider(
-    data?.hooksInstance?.roleProviders ?? [],
+function PolicyDirectory({ data, name }: { data: PolicyData; name: string }) {
+  const { hooksInstance: policy, controller, markets, lenders } = data
+  const contract = policy ?? controller!
+  const hooks = getAddress(contract.address)
+  const { chainId } = contract
+  const client = usePublicClient({ chainId })
+  const { address: wallet } = useAccount()
+  const safe = useOptionalSafeAppsSDK()
+  const sender = safe.connected ? safe.safe?.safeAddress : wallet
+  const [section, setSection] = useState<Section>(
+    policy ? "Providers" : "Markets",
   )
-    ? t("roleProviders.defaultPullProvider")
-    : t("roleProviders.manualApproval")
-
-  const [tab, setTab] = useState<PolicyTabs>(PolicyTabs.DETAILS)
-
-  const handleTabsChange = (
-    event: React.SyntheticEvent,
-    newTab: PolicyTabs,
-  ) => {
-    setTab(newTab)
-  }
-
-  const markets = data?.markets ?? []
-  const lenders = data?.lenders
-
   const dispatch = useAppDispatch()
+  const hasDraft = useAppSelector((state) =>
+    state.policyLenders.lenders.some(
+      (lender) => lender.status !== EditLenderFlowStatuses.OLD,
+    ),
+  )
 
-  const lendersList = useAppSelector((state) => state.policyLenders.lenders)
-
-  useEffect(() => {
-    if (lenders) {
-      const lendersData =
-        data?.lenders?.map((lender) => {
-          let isAuthorized: boolean
-          const { credential } = lender
-          if (credential) {
-            const { lastProvider } = credential
-            isAuthorized = !!lastProvider
-            return {
-              id: lender.address,
-              address: lender.address,
-              status: EditLenderFlowStatuses.OLD,
-              isAuthorized,
-            }
-          }
-          if (lender.isAuthorizedOnController) {
-            isAuthorized = true
-          } else {
-            isAuthorized = false
-          }
-          return {
-            id: lender.address,
-            address: lender.address,
-            status: EditLenderFlowStatuses.OLD,
-            isAuthorized,
-          }
-        }) ?? []
-
-      if (lendersList.length === 0) {
-        dispatch(setPolicyLenders(lendersData))
-      }
-      dispatch(setInitialPolicyLenders(lendersData))
-    }
-  }, [data, isPolicyLoading])
+  // Use both provider lists, including the borrower entry that indexed data can omit.
+  const live = useQuery({
+    queryKey: [
+      ...QueryKeys.Kyc.GET_ROLE_PROVIDER_ATTACHMENT(chainId, hooks),
+      "all",
+    ],
+    enabled: !!policy && !!client,
+    queryFn: () => readPolicyProviders(client as PublicClient, hooks),
+    refetchInterval: 15_000,
+  })
+  const providers =
+    live.data ?? policy?.roleProviders.filter((p) => p.isApproved) ?? []
+  const current = live.isSuccess && !!client
+  const manual =
+    policy && providers.some((p) => isBorrowerGrant(p, policy.borrower))
+  const selfOnboard = hasActivePullRoleProvider(providers)
+  const canEdit =
+    sender?.toLowerCase() === contract.borrower.toLowerCase() &&
+    (!!controller || (current && !!manual && !selfOnboard))
 
   useEffect(
     () => () => {
       dispatch(resetPolicyLendersState())
     },
-    [],
+    [dispatch],
   )
+  useEffect(() => {
+    if (hasDraft) return
+    const rows = lenders.map((lender) => ({
+      id: lender.address,
+      address: lender.address,
+      status: EditLenderFlowStatuses.OLD,
+      isAuthorized: lender.credential
+        ? !!lender.credential.lastProvider
+        : !!lender.isAuthorizedOnController,
+    }))
+    dispatch(setInitialPolicyLenders(rows))
+    dispatch(setPolicyLenders(rows))
+  }, [lenders, dispatch, hasDraft])
 
+  const counts = {
+    Providers: providers.length,
+    Markets: markets.length,
+    Lenders: lenders.filter(
+      (lender) =>
+        lender.credential?.lastProvider || lender.isAuthorizedOnController,
+    ).length,
+  }
+  const sections: Section[] = policy
+    ? ["Providers", "Markets", "Lenders"]
+    : ["Markets", "Lenders"]
   return (
-    <Box
-      sx={{
-        width: "100%",
-        height: `calc(100vh - ${pageCalcHeights.page})`,
-        display: "flex",
-        justifyContent: "space-between",
-        overflow: "hidden",
-        overflowY: "visible",
-      }}
-    >
-      <Box
-        sx={{
-          width: "100%",
-        }}
-      >
-        <Box sx={{ display: "flex", gap: "6px", padding: "40px 24px 0" }}>
-          <Typography variant="title2">Policy Info</Typography>
-
-          <PolicySelect
-            policies={policies}
-            selected={selectedPolicy}
-            setSelected={setSelectedPolicy}
+    <>
+      <PolicyDetails address={contract.address} kind={policy?.kind} />
+      <div className="sheet">
+        <div className="controls">
+          <div className="filters" role="group" aria-label="Policy sections">
+            {sections.map((key) => (
+              <button
+                type="button"
+                key={key}
+                aria-pressed={section === key}
+                onClick={() => setSection(key)}
+              >
+                {key}{" "}
+                <span>
+                  {key === "Providers" && live.isLoading ? "…" : counts[key]}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+        {policy && !current && section !== "Markets" && (
+          <div className="statusLine" role="status">
+            {live.isLoading ? (
+              "Checking attached providers…"
+            ) : (
+              <>
+                Could not refresh the provider list. Showing{" "}
+                {live.data ? "the last successful read" : "indexed data"}.{" "}
+                <Button onClick={() => live.refetch()}>Retry</Button>
+              </>
+            )}
+          </div>
+        )}
+        {section === "Providers" && policy && (
+          <MarketRoleProviders
+            policy={policy}
+            providers={providers}
+            markets={markets}
+            current={current}
           />
-        </Box>
-
-        <Tabs
-          value={tab}
-          onChange={handleTabsChange}
-          sx={{
-            marginTop: "16px",
-            height: "41px",
-            minHeight: "41px",
-
-            "& .MuiTabs-flexContainer": {
-              alignItems: "flex-end",
-            },
-          }}
-        >
-          <Box
-            sx={{
-              width: "24px",
-              minWidth: "24px",
-              height: "1px",
-              backgroundColor: COLORS.athensGrey,
-            }}
+        )}
+        {section === "Markets" && (
+          <MarketsTab markets={markets} isLoading={false} />
+        )}
+        {section === "Lenders" && (
+          <LendersTab
+            policy={policy}
+            controller={controller}
+            policyName={name}
+            canEdit={canEdit}
+            selfOnboard={selfOnboard}
           />
-          <Tab value={PolicyTabs.DETAILS} label="Details" sx={TabStyle} />
-          <Tab value={PolicyTabs.MARKETS} label="Markets" sx={TabStyle} />
-          <Tab value={PolicyTabs.LENDERS} label="Lenders" sx={TabStyle} />
-          <Box
-            sx={{
-              width: "100%",
-              height: "1px",
-              backgroundColor: COLORS.athensGrey,
-            }}
-          />
-        </Tabs>
+        )}
+      </div>
+    </>
+  )
+}
 
-        <Box sx={{ width: "100%", padding: "0 24px" }}>
-          {tab === PolicyTabs.DETAILS && (
-            <DetailsTab
-              name={policyName}
-              type={
-                (data?.hooksInstance?.kind ?? HooksKind.OpenTerm) ===
-                HooksKind.OpenTerm
-                  ? t("policyType.OpenTerm")
-                  : t("policyType.FixedTerm")
-              }
-              access={accessControl}
-              isLoading={isLoading}
-            />
+export default function PolicyPage() {
+  const input = useSearchParams().get("policy")
+  const policyAddress =
+    input && isAddress(input) && input !== zeroAddress
+      ? input.toLowerCase()
+      : undefined
+  const { chainId, isWrongNetwork, networkName } = useCurrentNetwork()
+  const { address } = useAccount()
+  const query = useGetPolicy({
+    policy: policyAddress,
+    // eslint-disable-next-line camelcase
+    orderMarkets: SubgraphMarket_OrderBy.IsClosed,
+    directionMarkets: SubgraphOrderDirection.Asc,
+  })
+  const choices = useGetBorrowerHooksDataWithSubgraph()
+  const policies = (choices.data?.hooksInstances ?? []).map((policy) => ({
+    id: policy.address,
+    name: policy.name || "Unnamed policy",
+  }))
+  if (choices.data?.controller)
+    policies.push({ id: choices.data.controller.address, name: "V1 Markets" })
+  const contract = query.data?.hooksInstance ?? query.data?.controller
+  const matches =
+    contract &&
+    contract.chainId === chainId &&
+    contract.address.toLowerCase() === policyAddress
+  const name =
+    policies.find((option) => option.id.toLowerCase() === policyAddress)
+      ?.name ||
+    (matches &&
+      (query.data?.hooksInstance?.name ||
+        (query.data?.controller && "V1 Markets"))) ||
+    "Unnamed policy"
+
+  const message = () => {
+    if (!address) return "Connect your wallet to view a policy."
+    if (isWrongNetwork)
+      return `Switch your wallet to ${networkName} to view this policy.`
+    if (!policyAddress)
+      return input
+        ? "Invalid policy address. Choose another policy."
+        : "Choose a policy to view its markets and lenders."
+    if (query.isError || (query.data && !matches))
+      return `Unable to load this policy on ${networkName}. Check the network and address.`
+    return null
+  }
+  const problem = message()
+  return (
+    <Box sx={policyStyle}>
+      <div className="toolbar">
+        <Typography component="h1" variant="title2">
+          {matches && !problem ? name : "Borrower policy"}
+        </Typography>
+        <PolicySelect
+          policies={policies}
+          selected={policyAddress}
+          loading={choices.isLoading}
+        />
+      </div>
+      {choices.isError && (
+        <div role="alert">
+          Could not load your policies.{" "}
+          <Button onClick={() => choices.refetch()}>Retry</Button>
+        </div>
+      )}
+      {problem && (
+        <div className="empty" role="status">
+          {problem}
+          {query.isError && (
+            <Button onClick={() => query.refetch()}>Retry</Button>
           )}
-
-          {tab === PolicyTabs.MARKETS && (
-            <MarketsTab markets={markets} isLoading={isLoading} />
-          )}
-
-          {tab === PolicyTabs.LENDERS && (
-            <LendersTab
-              isLoading={isLoading}
-              policyName={selectedPolicy.name}
-              policy={data?.hooksInstance}
-              controller={data?.controller}
-            />
-          )}
-        </Box>
-      </Box>
-
-      {tab === PolicyTabs.DETAILS && (
-        <GlossarySidebar step={CreateMarketSteps.POLICY} />
+        </div>
+      )}
+      {!problem && !matches && (
+        <Skeleton
+          aria-label="Loading policy"
+          variant="rounded"
+          height={160}
+          sx={{ bgcolor: COLORS.athensGrey }}
+        />
+      )}
+      {!problem && matches && query.data && (
+        <PolicyDirectory
+          key={`${chainId}-${policyAddress}-${address}`}
+          data={query.data}
+          name={name}
+        />
       )}
     </Box>
   )

@@ -1,4 +1,5 @@
 import { COLORS } from "@/theme/colors"
+import { getPinnedActionColumnSx } from "@/utils/dataGrid"
 
 const DATA_GRID_MIN_HEIGHT = "106px"
 
@@ -50,4 +51,5 @@ export const DataGridSx = {
   "& .MuiDataGrid-cell--textRight": {
     overflow: "hidden",
   },
+  ...getPinnedActionColumnSx(DATA_GRID_SIDE_PADDING),
 }

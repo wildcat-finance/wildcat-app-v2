@@ -49,12 +49,14 @@ export default function AuthWrapper({
   title,
   children,
   requiresAdmin,
+  loginMessage = "Log in with your wallet to access the admin panel.",
   chainId: chainIdOverride,
 }: {
   buttonText?: string
   title?: string
   children: React.ReactNode | React.ReactNode[]
   requiresAdmin?: boolean
+  loginMessage?: string
   chainId?: number
 }) {
   const { address } = useAccount()
@@ -87,7 +89,7 @@ export default function AuthWrapper({
       return (
         <PanelFallback
           title={title}
-          message="Log in with your wallet to access the admin panel."
+          message={loginMessage}
           action={
             <Button
               variant="contained"

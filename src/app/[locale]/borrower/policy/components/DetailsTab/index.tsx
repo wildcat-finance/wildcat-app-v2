@@ -1,79 +1,29 @@
-import * as React from "react"
+import { Box, Typography } from "@mui/material"
+import { HooksKind } from "@wildcatfi/wildcat-sdk"
 
-import { Box, Divider, Skeleton, Typography } from "@mui/material"
+import { PolicyAddress } from "@/components/RoleProviders/PolicyAddress"
+import { useSelectedNetwork } from "@/hooks/useSelectedNetwork"
 
-import { COLORS } from "@/theme/colors"
-
-export type DetailsTabProps = {
-  name?: string
-  type?: string
-  access?: string
-  isLoading: boolean
+const terms = {
+  [HooksKind.OpenTerm]: "Open term",
+  [HooksKind.FixedTerm]: "Fixed term",
+  [HooksKind.PeriodicTerm]: "Periodic term",
+  [HooksKind.Unknown]: "Unknown term",
 }
 
-export const DetailsTabItem = ({
-  label,
-  value,
+export function PolicyDetails({
+  address,
+  kind,
 }: {
-  label?: string
-  value?: string
-}) => (
-  <Box sx={{ display: "flex", flexDirection: "column", width: "100%" }}>
-    <Typography
-      variant="text3"
-      color={COLORS.santasGrey}
-      sx={{ marginBottom: "6px" }}
-    >
-      {label}
-    </Typography>
-    <Typography variant="text2" sx={{ marginBottom: "12px" }}>
-      {value ?? ""}
-    </Typography>
-    <Divider />
-  </Box>
-)
-
-export const DetailsTab = ({
-  name,
-  type,
-  access,
-  isLoading,
-}: DetailsTabProps) => (
-  <Box
-    sx={{
-      width: "100%",
-      display: "grid",
-      gridTemplateColumns: "1fr 1fr",
-      gap: "12px 16px",
-      marginTop: "44px",
-    }}
-  >
-    {isLoading && (
-      <>
-        <Skeleton
-          height="58px"
-          width="100%"
-          sx={{ bgcolor: COLORS.athensGrey }}
-        />
-        <Skeleton
-          height="58px"
-          width="100%"
-          sx={{ bgcolor: COLORS.athensGrey }}
-        />
-        <Skeleton
-          height="58px"
-          width="100%"
-          sx={{ bgcolor: COLORS.athensGrey }}
-        />
-      </>
-    )}
-
-    {!isLoading && (
-      <>
-        <DetailsTabItem label="Policy Name" value={name} />
-        <DetailsTabItem label="Access Requirements" value={access} />
-        <DetailsTabItem label="Market Type" value={type} />
-      </>
-    )}
-  </Box>
-)
+  address: string
+  kind?: HooksKind
+}) {
+  const network = useSelectedNetwork()
+  return (
+    <Box className="policyMeta">
+      <span className="badge">{kind ? terms[kind] : "V1 controller"}</span>
+      <Typography variant="text3">{network.name}</Typography>
+      <PolicyAddress address={address} label={kind ? "policy" : "controller"} />
+    </Box>
+  )
+}

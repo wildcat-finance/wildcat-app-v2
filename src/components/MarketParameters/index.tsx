@@ -13,6 +13,7 @@ import { useBlockExplorer } from "@/hooks/useBlockExplorer"
 import { useEthersProvider } from "@/hooks/useEthersSigner"
 import { useLiveNowSeconds } from "@/hooks/useLiveNowSeconds"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
+import { useVerifiedOnlyMarkets } from "@/hooks/useVerifiedOnlyMarkets"
 import { useAdoptionData } from "@/hooks/wrapper/useAdoptionData"
 import { formatDate } from "@/lib/mla"
 import { COLORS } from "@/theme/colors"
@@ -299,6 +300,8 @@ export const MarketParameters = ({
   })()
 
   const { hooksConfig } = market
+  const verifiedMarkets = useMemo(() => [market], [market])
+  const isVerifiedOnly = useVerifiedOnlyMarkets(market.chainId, verifiedMarkets)
   const depositAccess =
     hooksConfig?.depositRequiresAccess === false ? "open" : "restricted"
 
@@ -500,9 +503,13 @@ export const MarketParameters = ({
                 title={t(
                   "borrowerMarketDetails.parameters.depositAccess.label",
                 )}
-                value={t(
-                  `borrowerMarketDetails.parameters.depositAccess.${depositAccess}.text`,
-                )}
+                value={
+                  isVerifiedOnly(market)
+                    ? t("lenderKyc.markets.verifiedOnly")
+                    : t(
+                        `borrowerMarketDetails.parameters.depositAccess.${depositAccess}.text`,
+                      )
+                }
                 valueTooltipText={t(
                   `borrowerMarketDetails.parameters.depositAccess.${depositAccess}.tooltip`,
                 )}

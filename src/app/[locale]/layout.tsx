@@ -17,6 +17,7 @@ import {
   PageContainer,
   RootScaffold,
 } from "@/app/[locale]/layout-style"
+import { LenderKycDialogHost } from "@/app/[locale]/lender/components/LenderKyc/LenderKycDialogHost"
 import initTranslations from "@/app/i18n"
 import { DefaultedMarketsPrefetch } from "@/components/DefaultedMarketsPrefetch"
 import Header from "@/components/Header"
@@ -31,6 +32,7 @@ import { ToUReacceptanceModal } from "@/components/ToUReacceptanceModal"
 import TranslationsProvider from "@/components/TranslationsProvider"
 import { config } from "@/lib/config"
 import { getSanctionsDevOverride } from "@/lib/sanctionsDev"
+import { LenderVerificationProvider } from "@/providers/LenderVerificationProvider"
 import { RedirectsProvider } from "@/providers/RedirectsProvider"
 import { SafeNetworkSync, SafeProvider } from "@/providers/SafeProvider"
 import { SubgraphProvider } from "@/providers/SubgraphProvider"
@@ -88,18 +90,21 @@ export default async function RootLayout({
                     <RedirectsProvider>
                       <SubgraphProvider>
                         <Toaster position="bottom-center" />
-                        <Box sx={RootScaffold}>
-                          <Header />
-                          <Box sx={PageContainer}>
-                            <Box sx={ContentContainer}>
-                              <Sidebar />
-                              <Box sx={ContentArea}>{children}</Box>
-                              <Suspense>
-                                <HotjarConsent />
-                              </Suspense>
+                        <LenderVerificationProvider>
+                          <Box sx={RootScaffold}>
+                            <Header />
+                            <Box sx={PageContainer}>
+                              <Box sx={ContentContainer}>
+                                <Sidebar />
+                                <Box sx={ContentArea}>{children}</Box>
+                                <Suspense>
+                                  <HotjarConsent />
+                                </Suspense>
+                              </Box>
                             </Box>
                           </Box>
-                        </Box>
+                          <LenderKycDialogHost />
+                        </LenderVerificationProvider>
                         <HelpModal />
                         <SafeMessageCoordinator />
                         <ToUReacceptanceModal />
