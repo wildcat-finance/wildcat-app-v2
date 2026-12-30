@@ -23,6 +23,7 @@ export const TextfieldChip = ({
   return (
     <Box
       sx={{
+        display: "flex",
         padding: size === "regular" ? "8px 12px" : "6px 12px",
         borderRadius: "8px",
         backgroundColor: color || COLORS.hintOfRed,

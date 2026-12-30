@@ -91,12 +91,24 @@ export const MaturityModal = ({
 
   // todo: write hook for mutation
 
+  // Bounds on the UTC calendar, matching what `handleConfirm` writes. The old
+  // `maxDate` came from a local-mode dayjs, so the current maturity could land
+  // on the previous or next day and the borrower was offered a date the chain
+  // rejects as an increase - or denied the one it would accept.
+  const today = utcTodayAsPickerDate()
+
+  const isSelectableDate = (value: Dayjs) =>
+    value.isValid() && !value.isBefore(today, "day")
+
   const handleMaturityChange = (value: Dayjs | null) => {
     setMaturity(value)
 
-    const newPreview = value
-      ? marketAccount.previewSetFixedTermEndTime(pickerDateToUtcMaturity(value))
-      : undefined
+    const newPreview =
+      value && isSelectableDate(value)
+        ? marketAccount.previewSetFixedTermEndTime(
+            pickerDateToUtcMaturity(value),
+          )
+        : undefined
     setPreview(newPreview)
     if (newPreview && newPreview.status !== SetFixedTermEndTimeStatus.Ready) {
       const errorMessages: {
@@ -123,9 +135,17 @@ export const MaturityModal = ({
     }
   }
 
+  const handleMaturityBlur = () => {
+    if (maturity && !isSelectableDate(maturity)) {
+      setMaturityError("Enter a valid date")
+    }
+  }
+
   const handleOpen = () => {
     modal.handleOpenModal()
     setMaturity(undefined)
+    setMaturityError(undefined)
+    setPreview(undefined)
   }
 
   const handleConfirm = () => {
@@ -150,12 +170,6 @@ export const MaturityModal = ({
     market.hooksConfig?.kind === HooksKind.FixedTerm
       ? market.hooksConfig
       : undefined
-
-  // Bounds on the UTC calendar, matching what `handleConfirm` writes. The old
-  // `maxDate` came from a local-mode dayjs, so the current maturity could land
-  // on the previous or next day and the borrower was offered a date the chain
-  // rejects as an increase - or denied the one it would accept.
-  const today = utcTodayAsPickerDate()
 
   useEffect(() => {
     if (isError) {
@@ -192,7 +206,10 @@ export const MaturityModal = ({
         )}
 
         {showForm && (
-          <Box sx={{ width: "100%", height: "100%", padding: "12px 24px" }}>
+          <Box
+            onBlur={handleMaturityBlur}
+            sx={{ width: "100%", height: "100%", padding: "12px 24px" }}
+          >
             <ModalDataItem
               title="Current Maturity"
               value={
@@ -240,17 +257,18 @@ export const MaturityModal = ({
                   textField: {
                     sx: {
                       minWidth: "100%",
-                      "&.MuiFormControl-root.MuiTextField-root": {
-                        border: `1px solid ${COLORS.whiteLilac}`,
-                        borderRadius: "12px",
-                      },
-
                       "& .MuiInputBase-root.MuiFilledInput-root": {
                         fontFamily: "inherit",
                         fontSize: pxToRem(14),
                         lineHeight: lh(20, 14),
                         fontWeight: 500,
                         backgroundColor: "transparent",
+                        border: `1px solid ${COLORS.whiteLilac}`,
+                        borderRadius: "12px",
+
+                        "&.Mui-error": {
+                          borderColor: COLORS.wildWatermelon,
+                        },
 
                         "&:before, &:after": {
                           display: "none",
@@ -259,17 +277,27 @@ export const MaturityModal = ({
 
                       "& .MuiInputBase-input.MuiFilledInput-input": {
                         height: "20px",
-                        padding: "16px",
+                        padding: "15px",
+                      },
+
+                      "& .MuiInputLabel-root": {
+                        transform: "translate(16px, 16px) scale(1)",
                       },
                     },
                     helperText: maturityError,
                     error: Boolean(maturityError),
                     FormHelperTextProps: {
                       sx: {
-                        color: "wildWatermelon",
+                        margin: "4px 0 0",
+                        fontFamily: "inherit",
                         fontSize: pxToRem(11),
                         lineHeight: lh(16, 11),
-                        letterSpacing: "normal",
+                        fontWeight: 500,
+                        letterSpacing: 0,
+
+                        "&.Mui-error": {
+                          color: COLORS.wildWatermelon,
+                        },
                       },
                     },
                   },

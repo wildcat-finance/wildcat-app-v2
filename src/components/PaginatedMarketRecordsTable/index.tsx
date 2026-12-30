@@ -197,6 +197,8 @@ export function PaginatedMarketRecordsTable({
   )
 
   if (isMobile && setIsOpen) {
+    if (!isLoading && !data?.records.length) return null
+
     const lendersName: { [key: string]: string } = JSON.parse(
       localStorage.getItem("lenders-name") || "{}",
     )
