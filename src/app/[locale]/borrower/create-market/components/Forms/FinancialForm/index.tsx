@@ -240,7 +240,7 @@ export const FinancialForm = ({ form, tokenAsset }: FinancialFormProps) => {
       >
         <NumberTextField
           label={t("createNewMarket.financial.minDeposit.placeholder")}
-          value={getValues("minimumDeposit")}
+          defaultValue={getValues("minimumDeposit")}
           onValueChange={(v) => {
             setValue("minimumDeposit", (v.floatValue as number) ?? 0)
           }}
