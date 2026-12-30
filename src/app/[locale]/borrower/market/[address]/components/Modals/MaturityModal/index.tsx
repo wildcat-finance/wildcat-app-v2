@@ -91,12 +91,24 @@ export const MaturityModal = ({
 
   // todo: write hook for mutation
 
+  // Bounds on the UTC calendar, matching what `handleConfirm` writes. The old
+  // `maxDate` came from a local-mode dayjs, so the current maturity could land
+  // on the previous or next day and the borrower was offered a date the chain
+  // rejects as an increase - or denied the one it would accept.
+  const today = utcTodayAsPickerDate()
+
+  const isSelectableDate = (value: Dayjs) =>
+    value.isValid() && !value.isBefore(today, "day")
+
   const handleMaturityChange = (value: Dayjs | null) => {
     setMaturity(value)
 
-    const newPreview = value
-      ? marketAccount.previewSetFixedTermEndTime(pickerDateToUtcMaturity(value))
-      : undefined
+    const newPreview =
+      value && isSelectableDate(value)
+        ? marketAccount.previewSetFixedTermEndTime(
+            pickerDateToUtcMaturity(value),
+          )
+        : undefined
     setPreview(newPreview)
     if (newPreview && newPreview.status !== SetFixedTermEndTimeStatus.Ready) {
       const errorMessages: {
@@ -123,9 +135,17 @@ export const MaturityModal = ({
     }
   }
 
+  const handleMaturityBlur = () => {
+    if (maturity && !isSelectableDate(maturity)) {
+      setMaturityError("Enter a valid date")
+    }
+  }
+
   const handleOpen = () => {
     modal.handleOpenModal()
     setMaturity(undefined)
+    setMaturityError(undefined)
+    setPreview(undefined)
   }
 
   const handleConfirm = () => {
@@ -150,12 +170,6 @@ export const MaturityModal = ({
     market.hooksConfig?.kind === HooksKind.FixedTerm
       ? market.hooksConfig
       : undefined
-
-  // Bounds on the UTC calendar, matching what `handleConfirm` writes. The old
-  // `maxDate` came from a local-mode dayjs, so the current maturity could land
-  // on the previous or next day and the borrower was offered a date the chain
-  // rejects as an increase - or denied the one it would accept.
-  const today = utcTodayAsPickerDate()
 
   useEffect(() => {
     if (isError) {
@@ -192,7 +206,10 @@ export const MaturityModal = ({
         )}
 
         {showForm && (
-          <Box sx={{ width: "100%", height: "100%", padding: "12px 24px" }}>
+          <Box
+            onBlur={handleMaturityBlur}
+            sx={{ width: "100%", height: "100%", padding: "12px 24px" }}
+          >
             <ModalDataItem
               title="Current Maturity"
               value={
