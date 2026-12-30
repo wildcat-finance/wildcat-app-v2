@@ -13,11 +13,6 @@ import {
 } from "@mui/material"
 import { Trans, useTranslation } from "react-i18next"
 
-import {
-  isLenderKycTermsOutdated,
-  useLenderKycCurrentTerms,
-  useLenderKycWalletStatus,
-} from "@/app/[locale]/lender/hooks/useLenderKyc"
 import Cross from "@/assets/icons/cross_icon.svg"
 import ExternalLink from "@/assets/icons/externalLink_icon.svg"
 import { Alert } from "@/components/Alert"
@@ -84,13 +79,10 @@ export const LenderKycDialog = ({
   const isMobile = useMobileResolution()
   const { safeConnected } = useSafeMessageSigning()
   const state = useLenderKycDialogState({ open, address, chainId })
-  const { data: walletStatus } = useLenderKycWalletStatus(address, chainId)
-  const termsQuery = useLenderKycCurrentTerms(open)
-  const currentTerms = walletStatus?.currentTerms
+  const { currentTerms, termsQuery } = state
   // Signed before the current terms were published: the next signature
   // accepts the new version, so say so and offer the new text first.
-  const hasUpdatedTerms =
-    isLenderKycTermsOutdated(walletStatus) && !state.isVerified
+  const hasUpdatedTerms = state.hasUpdatedTerms && !state.isVerified
   const isVerifiedWallet = useLenderVerificationStatus() === "verified"
   const title = isVerifiedWallet
     ? t("lenderKyc.modal.verifiedTitle")

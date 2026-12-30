@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import {
   isLenderKycTermsOutdated,
   SignLenderKycResult,
+  useLenderKycCurrentTerms,
   useLenderKycWalletStatus,
   usePendingSafeLenderKycDetails,
   useSignLenderKyc,
@@ -39,7 +40,7 @@ type FieldName = keyof LenderKycFieldErrors
 const hasSignedWithoutDetails = (status: LenderKycWalletStatus) =>
   status.hasSigned &&
   !status.hasSavedRecord &&
-  !isLenderKycTermsOutdated(status)
+  status.acceptedTerms?.version === status.currentTerms.version
 
 export const useLenderKycDialogState = ({
   open,
@@ -50,16 +51,22 @@ export const useLenderKycDialogState = ({
   address: string | undefined
   chainId: number
 }) => {
-  const { data: walletStatus } = useLenderKycWalletStatus(address, chainId)
+  const {
+    data: walletStatus,
+    isSuccess: hasWalletStatus,
+    refetch: refetchStatus,
+  } = useLenderKycWalletStatus(address, chainId)
+  const termsQuery = useLenderKycCurrentTerms(open)
+  const { refetch: refetchTerms } = termsQuery
   const signMutation = useSignLenderKyc()
   const queryClient = useQueryClient()
-  // Through the shared query cache, so the sidebar dot and the dialog's
-  // terms notice read the same answer the dialog acts on.
+  // Refresh on open even when the sidebar recently read the previous version.
   const fetchWalletStatus = useCallback(
     (wallet: string, network: number) =>
       queryClient.fetchQuery({
         queryKey: QueryKeys.LenderKyc.GET_WALLET_STATUS(network, wallet),
         queryFn: () => lenderKycApi.getWalletStatus(wallet, network),
+        staleTime: 0,
         retry: false,
       }),
     [queryClient],
@@ -81,14 +88,15 @@ export const useLenderKycDialogState = ({
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>(
     {},
   )
-  const [termsAccepted, setTermsAccepted] = useState(false)
-  const [verifiedDetails, setVerifiedDetails] =
-    useState<LenderKycDetails | null>(null)
+  const [termsChecked, setTermsChecked] = useState(false)
+  const [signedDetails, setSignedDetails] = useState<LenderKycDetails | null>(
+    null,
+  )
   const [savedAt, setSavedAt] = useState<string>()
   const [lastOutcome, setLastOutcome] = useState<LenderKycOutcome>()
   const [isEditing, setIsEditing] = useState(false)
   const [signError, setSignError] = useState<LenderKycSignError | null>(null)
-  const [isUnavailable, setIsUnavailable] = useState(false)
+  const [apiUnavailable, setIsUnavailable] = useState(false)
   const [mismatchSigner, setMismatchSigner] = useState<string | null>(null)
   const [showInvalid, setShowInvalid] = useState(false)
   const [pendingSafeDetails, setPendingSafeDetails] =
@@ -101,8 +109,8 @@ export const useLenderKycDialogState = ({
     setMode("new")
     setDetails(EMPTY_LENDER_KYC_DETAILS)
     setTouched({})
-    setTermsAccepted(false)
-    setVerifiedDetails(null)
+    setTermsChecked(false)
+    setSignedDetails(null)
     setSavedAt(undefined)
     setLastOutcome(undefined)
     setIsEditing(false)
@@ -113,13 +121,6 @@ export const useLenderKycDialogState = ({
     setPendingSafeDetails(null)
     resetSign()
   }, [resetSign])
-
-  const restoreSignedWithoutDetails = useCallback(() => {
-    setDetails(EMPTY_LENDER_KYC_DETAILS)
-    setVerifiedDetails(EMPTY_LENDER_KYC_DETAILS)
-    setTermsAccepted(true)
-    setLastOutcome("skipped")
-  }, [])
 
   useEffect(() => {
     if (!open || !address) return undefined
@@ -138,14 +139,12 @@ export const useLenderKycDialogState = ({
           : undefined
       if (
         status &&
-        hasSignedWithoutDetails(status) &&
-        (!pending || isLenderKycDetailsEmpty(pending))
+        pending &&
+        (!hasSignedWithoutDetails(status) || !isLenderKycDetailsEmpty(pending))
       ) {
-        restoreSignedWithoutDetails()
-      } else if (pending) {
         setPendingSafeDetails(pending)
         setDetails(pending)
-        setTermsAccepted(true)
+        setTermsChecked(true)
       }
       statusKnownRef.current = !!status
       setMode(status?.hasSavedRecord ? "returning" : "new")
@@ -167,14 +166,7 @@ export const useLenderKycDialogState = ({
     return () => {
       sessionRef.current += 1
     }
-  }, [
-    open,
-    address,
-    chainId,
-    resetForm,
-    fetchWalletStatus,
-    restoreSignedWithoutDetails,
-  ])
+  }, [open, address, chainId, resetForm, fetchWalletStatus])
 
   const fieldErrors = useMemo(
     () => validateLenderKycDetails(details),
@@ -182,13 +174,38 @@ export const useLenderKycDialogState = ({
   )
   const hasFieldErrors = Object.keys(fieldErrors).length > 0
 
-  const isLoading = !isReady
+  // A publication can land between the two reads. Refresh both once on
+  // disagreement and don't offer a signature against mismatched text.
+  const termsMismatch =
+    hasWalletStatus &&
+    termsQuery.isSuccess &&
+    walletStatus.currentTerms.version !== termsQuery.data.version
+  useEffect(() => {
+    if (!open || !isReady || !termsMismatch) return
+    refetchStatus({ cancelRefetch: false })
+    refetchTerms({ cancelRefetch: false })
+  }, [open, isReady, termsMismatch, refetchStatus, refetchTerms])
+
+  // A prior signature is valid for the accepted version only. Derive the
+  // shortcut from live queries so a refresh can revoke it without losing edits.
+  const canRestore =
+    isReady &&
+    !signedDetails &&
+    !pendingSafeDetails &&
+    hasWalletStatus &&
+    hasSignedWithoutDetails(walletStatus)
+  const restored = canRestore && termsQuery.isSuccess && !termsMismatch
+  const verifiedDetails =
+    signedDetails ?? (restored ? EMPTY_LENDER_KYC_DETAILS : null)
+  const termsAccepted = termsChecked || restored
+  const isLoading = !isReady || (canRestore && termsQuery.isFetching)
+  const isUnavailable = apiUnavailable || termsMismatch
   const isSigning = signMutation.isPending || isCheckingStatus
   const hasUpdatedTerms = isLenderKycTermsOutdated(walletStatus)
   const isReturningLocked = mode === "returning" && !verifiedDetails
   const isDirty =
     !!verifiedDetails && !areLenderKycDetailsEqual(details, verifiedDetails)
-  const canContinue = !!verifiedDetails && !isDirty && !isSigning
+  const canContinue = !!verifiedDetails && !isLoading && !isDirty && !isSigning
   const fieldsReadOnly = !!verifiedDetails && !isEditing
   const resumesSafeRequest =
     !!pendingSafeDetails &&
@@ -231,13 +248,13 @@ export const useLenderKycDialogState = ({
   const applySignResult = useCallback((result: SignLenderKycResult) => {
     if (result.kind === "ownership") {
       setDetails(result.profile.details)
-      setVerifiedDetails(result.profile.details)
+      setSignedDetails(result.profile.details)
       setSavedAt(result.profile.savedAt)
-      setTermsAccepted(true)
+      setTermsChecked(true)
       setLastOutcome("unchanged")
     } else {
       setDetails(result.result.profile.details)
-      setVerifiedDetails(result.result.profile.details)
+      setSignedDetails(result.result.profile.details)
       setSavedAt(result.result.profile.savedAt)
       setLastOutcome(result.result.outcome)
     }
@@ -287,7 +304,7 @@ export const useLenderKycDialogState = ({
         return
       }
       if (hasSignedWithoutDetails(status) && isLenderKycDetailsEmpty(details)) {
-        restoreSignedWithoutDetails()
+        setTermsChecked(false)
         return
       }
     }
@@ -348,7 +365,6 @@ export const useLenderKycDialogState = ({
     applySignResult,
     refreshPendingSafeDetails,
     fetchWalletStatus,
-    restoreSignedWithoutDetails,
   ])
 
   const continueToSoma = useCallback(() => {
@@ -361,12 +377,15 @@ export const useLenderKycDialogState = ({
   }, [])
 
   return {
+    termsQuery,
+    currentTerms: walletStatus?.currentTerms,
+    hasUpdatedTerms,
     mode,
     details,
     termsAccepted,
-    setTermsAccepted,
+    setTermsAccepted: setTermsChecked,
     savedAt,
-    lastOutcome,
+    lastOutcome: restored ? "skipped" : lastOutcome,
     signError,
     isUnavailable,
     mismatchSigner,

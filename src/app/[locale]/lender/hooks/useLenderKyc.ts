@@ -200,7 +200,7 @@ export const useLenderKycCurrentTerms = (enabled: boolean) =>
     queryFn: () => lenderKycApi.getCurrentTerms(),
     enabled,
     retry: false,
-    staleTime: 60_000,
+    staleTime: 0,
     refetchOnWindowFocus: false,
   })
 
