@@ -179,15 +179,18 @@ jest.mock("./components/mobile/MobileMarketActions", () => ({
   MobileMarketActions: ({
     isLiveMarketReady,
     isDefaultStatusUnknown,
+    verifiedOnly,
     verificationAction,
   }: {
     isLiveMarketReady: boolean
     isDefaultStatusUnknown: boolean
+    verifiedOnly: boolean
     verificationAction?: LenderMarketAction
   }) => (
     <div
       data-live={isLiveMarketReady}
       data-default-unknown={isDefaultStatusUnknown}
+      data-verified-only={verifiedOnly}
       data-verification-action={verificationAction}
     >
       Account actions
@@ -477,6 +480,7 @@ describe("lender market authorization loading", () => {
       mountPage()
 
       const actions = await screen.findByText("Account actions")
+      expect(actions.dataset.verifiedOnly).toBe(String(verifiedOnly))
       expect(actions.dataset.verificationAction).toBe(
         LenderMarketAction.GetVerified,
       )

@@ -13,11 +13,6 @@ import {
 } from "@mui/material"
 import { Trans, useTranslation } from "react-i18next"
 
-import {
-  isLenderKycTermsOutdated,
-  useLenderKycCurrentTerms,
-  useLenderKycWalletStatus,
-} from "@/app/[locale]/lender/hooks/useLenderKyc"
 import Cross from "@/assets/icons/cross_icon.svg"
 import ExternalLink from "@/assets/icons/externalLink_icon.svg"
 import { Alert } from "@/components/Alert"
@@ -29,7 +24,7 @@ import { useSafeMessageSigning } from "@/hooks/useSafeMessageSigning"
 import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { COLORS } from "@/theme/colors"
 import { dayjs } from "@/utils/dayjs"
-import { formatUnixMsAsDate, trimAddress } from "@/utils/formatters"
+import { trimAddress } from "@/utils/formatters"
 import { buildLenderKycMessage } from "@/utils/lenderKycMessage"
 
 import { DisclosurePanel } from "./components/DisclosurePanel"
@@ -84,13 +79,10 @@ export const LenderKycDialog = ({
   const isMobile = useMobileResolution()
   const { safeConnected } = useSafeMessageSigning()
   const state = useLenderKycDialogState({ open, address, chainId })
-  const { data: walletStatus } = useLenderKycWalletStatus(address, chainId)
-  const termsQuery = useLenderKycCurrentTerms(open)
-  const currentTerms = walletStatus?.currentTerms
+  const { currentTerms, termsQuery } = state
   // Signed before the current terms were published: the next signature
   // accepts the new version, so say so and offer the new text first.
-  const hasUpdatedTerms =
-    isLenderKycTermsOutdated(walletStatus) && !state.isVerified
+  const hasUpdatedTerms = state.hasUpdatedTerms && !state.isVerified
   const isVerifiedWallet = useLenderVerificationStatus() === "verified"
   const title = isVerifiedWallet
     ? t("lenderKyc.modal.verifiedTitle")
@@ -158,8 +150,17 @@ export const LenderKycDialog = ({
           plaintextSha256: t("lenderKyc.modal.messagePreviewTerms"),
         },
         details: state.details,
+        acceptsTerms: !state.isReturningLocked || hasUpdatedTerms,
       }),
-    [address, chainId, state.isReturningLocked, state.details, currentTerms, t],
+    [
+      address,
+      chainId,
+      state.isReturningLocked,
+      state.details,
+      currentTerms,
+      hasUpdatedTerms,
+      t,
+    ],
   )
 
   const signErrorNotice: { color: AlertColor; text: string } | null =
@@ -410,7 +411,7 @@ export const LenderKycDialog = ({
             variant="text3"
             sx={{ maxWidth: "none" }}
             text={t("lenderKyc.modal.notices.loaded", {
-              date: formatUnixMsAsDate(Date.parse(state.savedAt)),
+              date: dayjs(state.savedAt).format("MMMM DD, YYYY, HH:mm"),
             })}
           />
         )}
@@ -423,11 +424,10 @@ export const LenderKycDialog = ({
           />
         )}
 
-        {state.isReturningLocked ? (
+        {state.isReturningLocked && hasUpdatedTerms && (
           <KycTermsStatement onOpenTerms={showTerms} />
-        ) : (
-          renderForm()
         )}
+        {!state.isReturningLocked && renderForm()}
       </>
     )
   }
@@ -579,6 +579,16 @@ export const LenderKycDialog = ({
             variant="text3"
             sx={{ maxWidth: "none" }}
             text={successNotice}
+          />
+        )}
+        {state.canContinue && !isVerifiedWallet && (
+          <Alert
+            color="blue"
+            variant="text3"
+            sx={{ maxWidth: "none" }}
+            text={t("lenderKyc.modal.notices.nextAtSoma", {
+              address: trimmedAddress,
+            })}
           />
         )}
         <Button

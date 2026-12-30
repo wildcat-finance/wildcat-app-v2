@@ -20,6 +20,8 @@ import { VerificationShieldIcon } from "@/components/VerifiedOnly/VerificationSh
 import { COLORS } from "@/theme/colors"
 
 import {
+  BannerNotStartedFrameSx,
+  BannerPendingFrameSx,
   ButtonSx,
   MenuLoaderSx,
   MenuNotStartedCardSx,
@@ -44,20 +46,41 @@ import {
   StickyPendingTextSx,
 } from "./style"
 
-export type LenderKycMobileCardPlacement = "menu" | "sticky"
+export type LenderKycMobileCardPlacement = "menu" | "banner" | "sticky"
+
+const NotStartedFrames = {
+  menu: MenuNotStartedFrameSx,
+  banner: BannerNotStartedFrameSx,
+  sticky: StickyNotStartedFrameSx,
+}
+
+const PendingFrames = {
+  menu: MenuPendingFrameSx,
+  banner: BannerPendingFrameSx,
+  sticky: StickyPendingFrameSx,
+}
 
 type LenderKycMobileCardProps = {
   placement: LenderKycMobileCardPlacement
+  verifiedOnly?: boolean
   onOpenDialog?: () => void
 }
 
 const NotStartedCard = ({
   placement,
+  verifiedOnly,
   onOpenDialog,
 }: LenderKycMobileCardProps) => {
   const { t } = useTranslation()
   const openVerificationDialog = useOpenVerificationDialog()
-  const isMenu = placement === "menu"
+  const isMenu = placement !== "sticky"
+  const showMarketCopy = placement === "sticky" && verifiedOnly
+  const title = showMarketCopy
+    ? t("lenderKyc.marketPage.bannerTitle")
+    : t("lenderKyc.sidebar.title")
+  const description = showMarketCopy
+    ? t("lenderKyc.marketPage.bannerDescription")
+    : t("lenderKyc.sidebar.description")
 
   const handleClick = (event: MouseEvent) => {
     openVerificationDialog(event)
@@ -67,11 +90,11 @@ const NotStartedCard = ({
   return (
     <Box
       component="aside"
-      aria-label={t("lenderKyc.sidebar.title")}
+      aria-label={title}
       sx={isMenu ? MenuNotStartedCardSx : StickyNotStartedCardSx}
     >
       <KycCardBackground
-        frameSx={isMenu ? MenuNotStartedFrameSx : StickyNotStartedFrameSx}
+        frameSx={NotStartedFrames[placement]}
         imageSx={isMenu ? NotStartedImageSx : StickyNotStartedImageSx}
         picture={NotStartedBackground.src}
       />
@@ -80,7 +103,7 @@ const NotStartedCard = ({
         <Box sx={isMenu ? MenuNotStartedTitleSx : StickyNotStartedTitleSx}>
           <VerificationShieldIcon tone="white" size={isMenu ? 24 : 16} />
           <Typography variant="mobText2SemiBold" color={COLORS.white}>
-            {t("lenderKyc.sidebar.title")}
+            {title}
           </Typography>
         </Box>
 
@@ -92,7 +115,7 @@ const NotStartedCard = ({
           {isMenu ? (
             <KycSomaText i18nKey="lenderKyc.menu.description" />
           ) : (
-            t("lenderKyc.sidebar.description")
+            description
           )}
         </Typography>
       </Box>
@@ -113,9 +136,12 @@ const NotStartedCard = ({
   )
 }
 
-const PendingCard = ({ placement, onOpenDialog }: LenderKycMobileCardProps) => {
+const PendingCard = ({
+  placement,
+  onOpenDialog,
+}: Omit<LenderKycMobileCardProps, "verifiedOnly">) => {
   const { t } = useTranslation()
-  const isMenu = placement === "menu"
+  const isMenu = placement !== "sticky"
 
   return (
     <Box
@@ -124,7 +150,7 @@ const PendingCard = ({ placement, onOpenDialog }: LenderKycMobileCardProps) => {
       sx={isMenu ? MenuPendingCardSx : StickyPendingCardSx}
     >
       <KycCardBackground
-        frameSx={isMenu ? MenuPendingFrameSx : StickyPendingFrameSx}
+        frameSx={PendingFrames[placement]}
         imageSx={PendingImageSx}
         picture={PendingBackground.src}
       />
@@ -161,6 +187,7 @@ const PendingCard = ({ placement, onOpenDialog }: LenderKycMobileCardProps) => {
 export const LenderKycMobileCard = ({
   state,
   placement,
+  verifiedOnly,
   onOpenDialog,
 }: LenderKycMobileCardProps & {
   state: Exclude<LenderKycVerificationState, "verified">
@@ -168,5 +195,9 @@ export const LenderKycMobileCard = ({
   state === "pending" ? (
     <PendingCard placement={placement} onOpenDialog={onOpenDialog} />
   ) : (
-    <NotStartedCard placement={placement} onOpenDialog={onOpenDialog} />
+    <NotStartedCard
+      placement={placement}
+      verifiedOnly={verifiedOnly}
+      onOpenDialog={onOpenDialog}
+    />
   )

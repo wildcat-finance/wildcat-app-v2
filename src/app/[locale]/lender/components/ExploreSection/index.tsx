@@ -8,10 +8,12 @@ import { useTranslation } from "react-i18next"
 
 import { ExploreMarketsTable } from "@/app/[locale]/lender/components/ExploreSection/ExploreMarketsTable"
 import { TrendingMarketsCarousel } from "@/app/[locale]/lender/components/ExploreSection/TrendingMarketsCarousel"
+import { LenderKycMobileCard } from "@/app/[locale]/lender/components/LenderKyc/LenderKycMobileCard"
 import { WrongNetworkAlert } from "@/components/WrongNetworkAlert"
 import { useCurrentNetwork } from "@/hooks/useCurrentNetwork"
 import { useMobileResolution } from "@/hooks/useMobileResolution"
 import { useIsSelectedNetworkRehydrated } from "@/hooks/useSelectedNetwork"
+import { useLenderVerificationStatus } from "@/providers/lenderVerificationContext"
 import { ROUTES } from "@/routes"
 import { useAppDispatch } from "@/store/hooks"
 import {
@@ -26,6 +28,7 @@ export const ExploreSection = () => {
   const isSelectedNetworkRehydrated = useIsSelectedNetworkRehydrated()
   const { isWrongNetwork } = useCurrentNetwork()
   const isMobile = useMobileResolution()
+  const verificationState = useLenderVerificationStatus()
   const dispatch = useAppDispatch()
   useEffect(() => setMounted(true), [])
   useEffect(() => {
@@ -84,7 +87,19 @@ export const ExploreSection = () => {
         >
           {isMobile ? (
             <ExploreMarketsTable
-              mobileHeaderTop={<TrendingMarketsCarousel />}
+              mobileHeaderTop={
+                <>
+                  <TrendingMarketsCarousel />
+                  {verificationState && verificationState !== "verified" && (
+                    <Box sx={{ padding: "8px 8px 16px" }}>
+                      <LenderKycMobileCard
+                        state={verificationState}
+                        placement="banner"
+                      />
+                    </Box>
+                  )}
+                </>
+              }
             />
           ) : (
             <>

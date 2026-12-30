@@ -28,16 +28,18 @@ import {
   TextColumnSx,
 } from "./style"
 
-const NotStartedBanner = () => {
+const NotStartedBanner = ({ verifiedOnly }: { verifiedOnly: boolean }) => {
   const { t } = useTranslation()
   const openVerificationDialog = useOpenVerificationDialog()
+  const title = verifiedOnly
+    ? t("lenderKyc.marketPage.bannerTitle")
+    : t("lenderKyc.sidebar.title")
+  const description = verifiedOnly
+    ? t("lenderKyc.marketPage.bannerDescription")
+    : t("lenderKyc.sidebar.description")
 
   return (
-    <Box
-      component="section"
-      aria-label={t("lenderKyc.sidebar.title")}
-      sx={NotStartedBannerSx}
-    >
+    <Box component="section" aria-label={title} sx={NotStartedBannerSx}>
       <KycCardBackground
         frameSx={NotStartedBackgroundFrameSx}
         imageSx={NotStartedBackgroundImageSx}
@@ -50,10 +52,10 @@ const NotStartedBanner = () => {
 
       <Box sx={{ ...TextColumnSx, gap: "2px" }}>
         <Typography variant="text2" color={COLORS.white}>
-          {t("lenderKyc.sidebar.title")}
+          {title}
         </Typography>
         <Typography variant="text4" color={COLORS.white} sx={{ opacity: 0.8 }}>
-          {t("lenderKyc.sidebar.description")}
+          {description}
         </Typography>
       </Box>
 
@@ -112,6 +114,13 @@ const PendingBanner = () => {
 
 export const LenderKycMarketBanner = ({
   state,
+  verifiedOnly,
 }: {
   state: Exclude<LenderKycVerificationState, "verified">
-}) => (state === "pending" ? <PendingBanner /> : <NotStartedBanner />)
+  verifiedOnly: boolean
+}) =>
+  state === "pending" ? (
+    <PendingBanner />
+  ) : (
+    <NotStartedBanner verifiedOnly={verifiedOnly} />
+  )

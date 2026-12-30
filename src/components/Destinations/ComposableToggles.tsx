@@ -34,6 +34,12 @@ export const ComposableChip = ({
         stopRowNavigation(event)
         onToggle()
       }}
+      onFocusVisible={(event) =>
+        event.currentTarget.scrollIntoView({
+          block: "nearest",
+          inline: "nearest",
+        })
+      }
       onMouseDown={(event) => event.stopPropagation()}
       onAuxClick={stopRowNavigation}
       onKeyDown={(event) => {
