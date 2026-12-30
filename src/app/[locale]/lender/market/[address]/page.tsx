@@ -911,7 +911,7 @@ export default function LenderMarketDetails({
             />
           </Box>
 
-          <Box id="marketHistory">
+          <Box id="marketHistory" sx={{ "&:empty": { display: "none" } }}>
             <PaginatedMarketRecordsTable
               market={market}
               setIsOpen={setIsMobileHistoryOpen}
