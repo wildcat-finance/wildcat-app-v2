@@ -157,7 +157,7 @@ export const MarketPolicyForm = ({
   const handleMaturityDateBlur = () => {
     if (partialDate) {
       setError("fixedTermEndTime", {
-        message: t("createNewMarket.policy.expiration.incomplete"),
+        message: t("createNewMarket.policy.expiration.invalid"),
       })
     }
   }
