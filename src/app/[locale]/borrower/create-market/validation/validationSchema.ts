@@ -91,6 +91,7 @@ export const baseMarketSchemaFields = {
   }),
   namePrefix: z
     .string()
+    .trim()
     .min(3)
     .refine(isLetterNumberSpace.validate, isLetterNumberSpace.message),
   symbolPrefix: z
