@@ -240,17 +240,18 @@ export const MaturityModal = ({
                   textField: {
                     sx: {
                       minWidth: "100%",
-                      "&.MuiFormControl-root.MuiTextField-root": {
-                        border: `1px solid ${COLORS.whiteLilac}`,
-                        borderRadius: "12px",
-                      },
-
                       "& .MuiInputBase-root.MuiFilledInput-root": {
                         fontFamily: "inherit",
                         fontSize: pxToRem(14),
                         lineHeight: lh(20, 14),
                         fontWeight: 500,
                         backgroundColor: "transparent",
+                        border: `1px solid ${COLORS.whiteLilac}`,
+                        borderRadius: "12px",
+
+                        "&.Mui-error": {
+                          borderColor: COLORS.wildWatermelon,
+                        },
 
                         "&:before, &:after": {
                           display: "none",
@@ -259,17 +260,27 @@ export const MaturityModal = ({
 
                       "& .MuiInputBase-input.MuiFilledInput-input": {
                         height: "20px",
-                        padding: "16px",
+                        padding: "15px",
+                      },
+
+                      "& .MuiInputLabel-root": {
+                        transform: "translate(16px, 16px) scale(1)",
                       },
                     },
                     helperText: maturityError,
                     error: Boolean(maturityError),
                     FormHelperTextProps: {
                       sx: {
-                        color: "wildWatermelon",
+                        margin: "4px 0 0",
+                        fontFamily: "inherit",
                         fontSize: pxToRem(11),
                         lineHeight: lh(16, 11),
-                        letterSpacing: "normal",
+                        fontWeight: 500,
+                        letterSpacing: 0,
+
+                        "&.Mui-error": {
+                          color: COLORS.wildWatermelon,
+                        },
                       },
                     },
                   },
