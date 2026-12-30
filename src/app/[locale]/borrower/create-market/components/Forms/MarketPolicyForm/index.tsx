@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 
 import {
   Box,
@@ -15,6 +15,7 @@ import { DesktopDatePicker } from "@mui/x-date-pickers"
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs"
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider"
 import { useQuery } from "@tanstack/react-query"
+import type { Dayjs } from "dayjs"
 import { useRouter } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import type { PublicClient } from "viem"
@@ -52,7 +53,6 @@ import { useAppDispatch } from "@/store/hooks"
 import {
   CreateMarketSteps,
   setCreatingStep,
-  setIsDisabled,
   setIsValid,
 } from "@/store/slices/createMarketSidebarSlice/createMarketSidebarSlice"
 import { COLORS } from "@/theme/colors"
@@ -114,7 +114,11 @@ export const MarketPolicyForm = ({
     control,
     watch,
     unregister,
+    setError,
+    clearErrors,
   } = form
+
+  const [partialDate, setPartialDate] = useState<Dayjs | null>(null)
 
   const policyWatch = watch("policy")
   const policyNameWatch = watch("policyName")
@@ -126,6 +130,37 @@ export const MarketPolicyForm = ({
   const allowTermReductionWatch = watch("allowTermReduction")
 
   const isFixedTerm = marketTypeWatch === "fixedTerm"
+
+  useEffect(() => {
+    if (!isFixedTerm) setPartialDate(null)
+  }, [isFixedTerm])
+
+  const pickerDate = fixedTermEndTimeWatch
+    ? utcMaturityToPickerDate(fixedTermEndTimeWatch)
+    : partialDate
+
+  const handleMaturityDateChange = (date: Dayjs | null) => {
+    if (date?.isValid()) {
+      setPartialDate(null)
+      setValue("fixedTermEndTime", pickerDateToUtcMaturity(date), {
+        shouldTouch: true,
+        shouldValidate: true,
+      })
+      return
+    }
+
+    setPartialDate(date)
+    setValue("fixedTermEndTime", undefined, { shouldTouch: true })
+    clearErrors("fixedTermEndTime")
+  }
+
+  const handleMaturityDateBlur = () => {
+    if (partialDate) {
+      setError("fixedTermEndTime", {
+        message: t("createNewMarket.policy.expiration.invalid"),
+      })
+    }
+  }
 
   const disableFields = !(
     policyWatch === "createNewPolicy" || policyWatch === ""
@@ -240,23 +275,7 @@ export const MarketPolicyForm = ({
 
   useEffect(() => {
     dispatch(setIsValid({ step: CreateMarketSteps.POLICY, valid: isFormValid }))
-
-    if (isFormValid) {
-      dispatch(
-        setIsDisabled({ steps: [CreateMarketSteps.BASIC], disabled: false }),
-      )
-    } else {
-      const allStepsToDisable = [
-        CreateMarketSteps.BASIC,
-        CreateMarketSteps.CONFIRM,
-        CreateMarketSteps.LRESTRICTIONS,
-        CreateMarketSteps.FINANCIAL,
-        CreateMarketSteps.MLA,
-      ]
-
-      dispatch(setIsDisabled({ steps: allStepsToDisable, disabled: true }))
-    }
-  }, [isFormValid, isFixedTerm])
+  }, [isFormValid])
 
   return (
     <Box sx={FormContainer}>
@@ -456,32 +475,16 @@ export const MarketPolicyForm = ({
               marginTop: "8px",
             }}
           >
-            <Box sx={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+            <Box
+              onBlur={handleMaturityDateBlur}
+              sx={{ display: "flex", flexDirection: "column", gap: "2px" }}
+            >
               <LocalizationProvider dateAdapter={AdapterDayjs}>
                 <DesktopDatePicker
                   label="e.g. 25/12/2024"
                   format="DD/MM/YYYY"
-                  value={
-                    fixedTermEndTimeWatch
-                      ? utcMaturityToPickerDate(fixedTermEndTimeWatch)
-                      : null
-                  }
-                  onChange={(v) => {
-                    if (v && v.isValid()) {
-                      setValue("fixedTermEndTime", pickerDateToUtcMaturity(v), {
-                        shouldTouch: true,
-                        shouldValidate: true,
-                      })
-                    } else if (!v) {
-                      setValue(
-                        "fixedTermEndTime",
-                        undefined as unknown as number,
-                        {
-                          shouldTouch: true,
-                        },
-                      )
-                    }
-                  }}
+                  value={pickerDate}
+                  onChange={handleMaturityDateChange}
                   minDate={tomorrow}
                   maxDate={maxDate}
                   slots={{
@@ -510,17 +513,18 @@ export const MarketPolicyForm = ({
                     textField: {
                       sx: {
                         minWidth: "342px",
-                        "&.MuiFormControl-root.MuiTextField-root": {
-                          border: `1px solid ${COLORS.whiteLilac}`,
-                          borderRadius: "12px",
-                        },
-
                         "& .MuiInputBase-root.MuiFilledInput-root": {
                           fontFamily: "inherit",
                           fontSize: pxToRem(14),
                           lineHeight: lh(20, 14),
                           fontWeight: 500,
                           backgroundColor: "transparent",
+                          border: `1px solid ${COLORS.whiteLilac}`,
+                          borderRadius: "12px",
+
+                          "&.Mui-error": {
+                            borderColor: COLORS.wildWatermelon,
+                          },
 
                           "&:before, &:after": {
                             display: "none",
@@ -529,17 +533,27 @@ export const MarketPolicyForm = ({
 
                         "& .MuiInputBase-input.MuiFilledInput-input": {
                           height: "20px",
-                          padding: "16px",
+                          padding: "15px",
+                        },
+
+                        "& .MuiInputLabel-root": {
+                          transform: "translate(16px, 16px) scale(1)",
                         },
                       },
                       helperText: errors.fixedTermEndTime?.message,
                       error: Boolean(errors.fixedTermEndTime),
                       FormHelperTextProps: {
                         sx: {
-                          color: "wildWatermelon",
+                          margin: "4px 0 0",
+                          fontFamily: "inherit",
                           fontSize: pxToRem(11),
                           lineHeight: lh(16, 11),
-                          letterSpacing: "normal",
+                          fontWeight: 500,
+                          letterSpacing: 0,
+
+                          "&.Mui-error": {
+                            color: COLORS.wildWatermelon,
+                          },
                         },
                       },
                     },

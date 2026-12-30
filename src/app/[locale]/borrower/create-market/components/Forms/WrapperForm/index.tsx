@@ -12,7 +12,6 @@ import { useAppDispatch } from "@/store/hooks"
 import {
   CreateMarketSteps,
   setCreatingStep,
-  setIsDisabled,
   setIsValid,
 } from "@/store/slices/createMarketSidebarSlice/createMarketSidebarSlice"
 
@@ -38,12 +37,6 @@ export const WrapperForm = ({
 
   useEffect(() => {
     dispatch(setIsValid({ step: CreateMarketSteps.WRAPPER, valid: true }))
-    dispatch(
-      setIsDisabled({
-        steps: [CreateMarketSteps.WRAPPER],
-        disabled: false,
-      }),
-    )
   }, [])
 
   return (

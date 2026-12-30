@@ -102,14 +102,16 @@ export function useNewMarketHooksData(form: NewMarketFormType) {
         }
       }
     }
-  }, [hooksData, policyValue, onlyKyc])
+  }, [hooksData, policyValue, onlyKyc, marketType])
 
   useEffect(() => {
     if (marketType === "standard") {
       form.setValue("allowClosureBeforeTerm", undefined)
       form.setValue("allowTermReduction", undefined)
+      form.setValue("fixedTermEndTime", undefined)
+      form.clearErrors("fixedTermEndTime")
     }
-  }, [marketType, form.setValue])
+  }, [marketType, form.setValue, form.clearErrors])
 
   return {
     selectedHooksInstance,

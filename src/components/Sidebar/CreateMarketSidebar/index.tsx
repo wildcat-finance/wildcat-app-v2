@@ -7,6 +7,7 @@ import { ContentContainer } from "@/components/Sidebar/style"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import {
   CreateMarketSteps,
+  isCreateMarketStepOpen,
   setCreatingStep,
 } from "@/store/slices/createMarketSidebarSlice/createMarketSidebarSlice"
 import { COLORS } from "@/theme/colors"
@@ -131,14 +132,14 @@ export const CreateMarketSidebar = () => {
       <BackButton title={t("createNewMarket.buttons.sidebar")} />
 
       <Box sx={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-        {steps.map((step) => (
+        {steps.map((step, index) => (
           <CreateMarketSidebarButton
             number={step.number}
             title={step.title}
             state={step.step === currentStep ? "active" : "opened"}
             valid={step.valid}
             onClick={() => handleSetStep(step.step)}
-            disabled={step.disabled}
+            disabled={!isCreateMarketStepOpen(steps, index)}
           />
         ))}
       </Box>

@@ -14,7 +14,6 @@ import { useAppDispatch } from "@/store/hooks"
 import {
   CreateMarketSteps,
   setCreatingStep,
-  setIsDisabled,
   setIsValid,
 } from "@/store/slices/createMarketSidebarSlice/createMarketSidebarSlice"
 import { COLORS } from "@/theme/colors"
@@ -52,19 +51,6 @@ export const PeriodsForm = ({ form }: PeriodsFormProps) => {
     dispatch(
       setIsValid({ step: CreateMarketSteps.PERIODS, valid: isFormValid }),
     )
-
-    if (isFormValid) {
-      dispatch(
-        setIsDisabled({
-          steps: [CreateMarketSteps.CONFIRM],
-          disabled: !isFormValid,
-        }),
-      )
-    } else {
-      const allStepsToDisable = [CreateMarketSteps.CONFIRM]
-
-      dispatch(setIsDisabled({ steps: allStepsToDisable, disabled: true }))
-    }
   }, [isFormValid])
 
   return (

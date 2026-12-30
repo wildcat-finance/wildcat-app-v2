@@ -1826,7 +1826,8 @@
         "glossary": "[TO FILL IN]"
       },
       "expiration": {
-        "label": "Fixed Term Maturity Date [00:00 UTC]"
+        "label": "Fixed Term Maturity Date [00:00 UTC]",
+        "invalid": "Enter a valid date"
       },
       "earlyClose": {
         "label": "Permit Early Termination",
@@ -1917,6 +1918,7 @@
         "glossary": "A required percentage of market funds that must remain liquid and unavailable for borrowing."
       },
       "minDeposit": {
+        "aboveCapacity": "Can't exceed maximum borrowing capacity",
         "label": "Minimum Deposit",
         "explainer": "Optional parameter: default value 0.",
         "placeholder": "0",

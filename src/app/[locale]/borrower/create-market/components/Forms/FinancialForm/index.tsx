@@ -11,7 +11,6 @@ import { useAppDispatch } from "@/store/hooks"
 import {
   CreateMarketSteps,
   setCreatingStep,
-  setIsDisabled,
   setIsValid,
 } from "@/store/slices/createMarketSidebarSlice/createMarketSidebarSlice"
 import { COLORS } from "@/theme/colors"
@@ -45,6 +44,7 @@ export const FinancialForm = ({ form, tokenAsset }: FinancialFormProps) => {
   const baseAprWatch = watch("annualInterestBips")
   const penaltyAprWatch = watch("delinquencyFeeBips")
   const ratioWatch = watch("reserveRatioBips")
+  const minimumDepositWatch = watch("minimumDeposit")
   const delinquencyGracePeriodWatch = watch("delinquencyGracePeriod")
   const withdrawalBatchDurationWatch = watch("withdrawalBatchDuration")
   const delinquencyGracePeriodNumber = Number(delinquencyGracePeriodWatch)
@@ -62,8 +62,14 @@ export const FinancialForm = ({ form, tokenAsset }: FinancialFormProps) => {
     !errors.withdrawalBatchDuration &&
     delinquencyGracePeriodNumber < withdrawalBatchDurationNumber
 
+  const isDepositAboveCapacity =
+    !!capacityWatch &&
+    !!minimumDepositWatch &&
+    minimumDepositWatch > capacityWatch
+
   const isFormValid =
     !!capacityWatch &&
+    !isDepositAboveCapacity &&
     !errors.maxTotalSupply &&
     !!baseAprWatch &&
     !errors.annualInterestBips &&
@@ -80,22 +86,6 @@ export const FinancialForm = ({ form, tokenAsset }: FinancialFormProps) => {
     dispatch(
       setIsValid({ step: CreateMarketSteps.FINANCIAL, valid: isFormValid }),
     )
-
-    if (isFormValid) {
-      dispatch(
-        setIsDisabled({
-          steps: [CreateMarketSteps.LRESTRICTIONS],
-          disabled: !isFormValid,
-        }),
-      )
-    } else {
-      const allStepsToDisable = [
-        CreateMarketSteps.CONFIRM,
-        CreateMarketSteps.LRESTRICTIONS,
-      ]
-
-      dispatch(setIsDisabled({ steps: allStepsToDisable, disabled: true }))
-    }
   }, [isFormValid])
 
   return (
@@ -250,13 +240,16 @@ export const FinancialForm = ({ form, tokenAsset }: FinancialFormProps) => {
       >
         <NumberTextField
           label={t("createNewMarket.financial.minDeposit.placeholder")}
-          max={getValues("maxTotalSupply")}
-          value={getValues("minimumDeposit")}
+          defaultValue={getValues("minimumDeposit")}
           onValueChange={(v) => {
             setValue("minimumDeposit", (v.floatValue as number) ?? 0)
           }}
-          error={Boolean(errors.minimumDeposit)}
-          helperText={errors.minimumDeposit?.message}
+          error={isDepositAboveCapacity}
+          helperText={
+            isDepositAboveCapacity
+              ? t("createNewMarket.financial.minDeposit.aboveCapacity")
+              : undefined
+          }
           decimalScale={tokenAsset?.decimals}
           thousandSeparator
           style={{ maxWidth: "50%" }}

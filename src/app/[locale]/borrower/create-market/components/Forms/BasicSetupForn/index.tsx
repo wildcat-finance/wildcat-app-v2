@@ -15,7 +15,6 @@ import { useAppDispatch } from "@/store/hooks"
 import {
   CreateMarketSteps,
   setCreatingStep,
-  setIsDisabled,
   setIsValid,
 } from "@/store/slices/createMarketSidebarSlice/createMarketSidebarSlice"
 
@@ -73,25 +72,6 @@ export const BasicSetupForm = ({
 
   useEffect(() => {
     dispatch(setIsValid({ step: CreateMarketSteps.BASIC, valid: isFormValid }))
-
-    if (isFormValid) {
-      dispatch(
-        setIsDisabled({
-          steps: [CreateMarketSteps.FINANCIAL],
-          disabled: !isFormValid,
-        }),
-      )
-    } else {
-      const allStepsToDisable = [
-        CreateMarketSteps.BRESTRICTIONS,
-        CreateMarketSteps.CONFIRM,
-        CreateMarketSteps.LRESTRICTIONS,
-        CreateMarketSteps.FINANCIAL,
-        CreateMarketSteps.MLA,
-      ]
-
-      dispatch(setIsDisabled({ steps: allStepsToDisable, disabled: true }))
-    }
   }, [isFormValid])
 
   return (

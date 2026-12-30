@@ -10,7 +10,6 @@ import { useAppDispatch } from "@/store/hooks"
 import {
   CreateMarketSteps,
   setCreatingStep,
-  setIsDisabled,
   setIsValid,
 } from "@/store/slices/createMarketSidebarSlice/createMarketSidebarSlice"
 
@@ -38,12 +37,6 @@ export const LenderRestrictionsForm = ({
 
   useEffect(() => {
     dispatch(setIsValid({ step: CreateMarketSteps.LRESTRICTIONS, valid: true }))
-    dispatch(
-      setIsDisabled({
-        steps: [],
-        disabled: false,
-      }),
-    )
   }, [])
 
   return (
