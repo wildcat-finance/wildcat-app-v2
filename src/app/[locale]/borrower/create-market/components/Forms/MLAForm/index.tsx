@@ -17,7 +17,6 @@ import { useAppDispatch } from "@/store/hooks"
 import {
   CreateMarketSteps,
   setCreatingStep,
-  setIsDisabled,
   setIsValid,
 } from "@/store/slices/createMarketSidebarSlice/createMarketSidebarSlice"
 
@@ -62,18 +61,11 @@ export const MlaForm = ({ form }: MLAFormProps) => {
       })) ?? []),
   ]
 
-  useEffect(() => {
-    dispatch(setIsValid({ step: CreateMarketSteps.MLA, valid: !!mlaWatch }))
+  const isFormValid = !!mlaWatch && !isLoadingTemplates
 
-    if (mlaWatch) {
-      dispatch(
-        setIsDisabled({
-          steps: [CreateMarketSteps.MLA],
-          disabled: !mlaWatch,
-        }),
-      )
-    }
-  }, [mlaWatch])
+  useEffect(() => {
+    dispatch(setIsValid({ step: CreateMarketSteps.MLA, valid: isFormValid }))
+  }, [isFormValid])
 
   return (
     <Box sx={FormContainer}>
@@ -121,7 +113,7 @@ export const MlaForm = ({ form }: MLAFormProps) => {
       <FormFooter
         backOnClick={handleBackClick}
         nextOnClick={handleNextClick}
-        disableNext={!mlaWatch || isLoadingTemplates}
+        disableNext={!isFormValid}
       />
     </Box>
   )

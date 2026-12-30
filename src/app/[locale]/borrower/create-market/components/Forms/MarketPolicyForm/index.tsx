@@ -52,7 +52,6 @@ import { useAppDispatch } from "@/store/hooks"
 import {
   CreateMarketSteps,
   setCreatingStep,
-  setIsDisabled,
   setIsValid,
 } from "@/store/slices/createMarketSidebarSlice/createMarketSidebarSlice"
 import { COLORS } from "@/theme/colors"
@@ -240,23 +239,7 @@ export const MarketPolicyForm = ({
 
   useEffect(() => {
     dispatch(setIsValid({ step: CreateMarketSteps.POLICY, valid: isFormValid }))
-
-    if (isFormValid) {
-      dispatch(
-        setIsDisabled({ steps: [CreateMarketSteps.BASIC], disabled: false }),
-      )
-    } else {
-      const allStepsToDisable = [
-        CreateMarketSteps.BASIC,
-        CreateMarketSteps.CONFIRM,
-        CreateMarketSteps.LRESTRICTIONS,
-        CreateMarketSteps.FINANCIAL,
-        CreateMarketSteps.MLA,
-      ]
-
-      dispatch(setIsDisabled({ steps: allStepsToDisable, disabled: true }))
-    }
-  }, [isFormValid, isFixedTerm])
+  }, [isFormValid])
 
   return (
     <Box sx={FormContainer}>

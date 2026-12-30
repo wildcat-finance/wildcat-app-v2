@@ -46,8 +46,8 @@ import { ROUTES } from "@/routes"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import {
   CreateMarketSteps,
+  resumeAtConfirmation,
   setInitialCreateState,
-  setCreatingStep,
 } from "@/store/slices/createMarketSidebarSlice/createMarketSidebarSlice"
 import {
   CreateMarketSigningDraft,
@@ -84,7 +84,7 @@ import {
   DeployNewV2MarketParams,
   useDeployV2Market,
 } from "./hooks/useDeployV2Market"
-import { useNewMarketForm } from "./hooks/useNewMarketForm"
+import { defaultMarketForm, useNewMarketForm } from "./hooks/useNewMarketForm"
 import { useNewMarketHooksData } from "./hooks/useNewMarketHooksData"
 import { useTokenMetadata } from "./hooks/useTokenMetadata"
 import { getMarketDurationsInSeconds } from "./utils/units"
@@ -359,7 +359,7 @@ export default function CreateMarketPage() {
       setTimeSigned(nextTimeSigned)
       setSalt(draft.salt)
       newMarketForm.reset(draft.formValues)
-      dispatch(setCreatingStep(CreateMarketSteps.CONFIRM))
+      dispatch(resumeAtConfirmation())
       return true
     },
     [
@@ -438,7 +438,7 @@ export default function CreateMarketPage() {
     }
     removeDraftRecords(signingDraft?.id)
     startFreshSigningContext()
-    newMarketForm.reset()
+    newMarketForm.reset(defaultMarketForm)
     dispatch(setInitialCreateState())
   }, [
     dispatch,
@@ -577,7 +577,7 @@ export default function CreateMarketPage() {
       removeDraftRecords(signingDraft.id)
       startFreshSigningContext()
       newMarketForm.reset(signingDraft.formValues)
-      dispatch(setCreatingStep(CreateMarketSteps.CONFIRM))
+      dispatch(resumeAtConfirmation())
       return
     }
     if (borrowerProfileChanged) {
@@ -591,7 +591,7 @@ export default function CreateMarketPage() {
       removeDraftRecords(signingDraft.id)
       startFreshSigningContext()
       newMarketForm.reset(signingDraft.formValues)
-      dispatch(setCreatingStep(CreateMarketSteps.CONFIRM))
+      dispatch(resumeAtConfirmation())
       return
     }
     newMarketForm.reset(signingDraft.formValues)
@@ -603,7 +603,7 @@ export default function CreateMarketPage() {
     setSignedFormFingerprint(
       getCreateMarketFormFingerprint(signingDraft.formValues),
     )
-    dispatch(setCreatingStep(CreateMarketSteps.CONFIRM))
+    dispatch(resumeAtConfirmation())
   }, [
     dispatch,
     getCurrentMlaBorrowerProfile,
@@ -767,6 +767,14 @@ export default function CreateMarketPage() {
 
     setIsValidatingSignature(true)
     try {
+      if (!(await newMarketForm.trigger())) {
+        setFinalOpen(false)
+        toastError(
+          "Some market settings are no longer valid. Go back and review them.",
+        )
+        return
+      }
+
       const selectedMla = newMarketForm.getValues("mla")
       let currentMessage: string
       let refreshedBorrowerProfile: BorrowerProfile | undefined

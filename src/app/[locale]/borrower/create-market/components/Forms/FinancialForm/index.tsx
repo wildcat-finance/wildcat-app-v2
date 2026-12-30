@@ -11,7 +11,6 @@ import { useAppDispatch } from "@/store/hooks"
 import {
   CreateMarketSteps,
   setCreatingStep,
-  setIsDisabled,
   setIsValid,
 } from "@/store/slices/createMarketSidebarSlice/createMarketSidebarSlice"
 import { COLORS } from "@/theme/colors"
@@ -80,22 +79,6 @@ export const FinancialForm = ({ form, tokenAsset }: FinancialFormProps) => {
     dispatch(
       setIsValid({ step: CreateMarketSteps.FINANCIAL, valid: isFormValid }),
     )
-
-    if (isFormValid) {
-      dispatch(
-        setIsDisabled({
-          steps: [CreateMarketSteps.LRESTRICTIONS],
-          disabled: !isFormValid,
-        }),
-      )
-    } else {
-      const allStepsToDisable = [
-        CreateMarketSteps.CONFIRM,
-        CreateMarketSteps.LRESTRICTIONS,
-      ]
-
-      dispatch(setIsDisabled({ steps: allStepsToDisable, disabled: true }))
-    }
   }, [isFormValid])
 
   return (
